@@ -71,7 +71,7 @@ function board(sel){const ps=SV.ps,fate=SV.me.fate;$('#board').innerHTML=`<h3 st
   <p class="num" style="margin:2px 0 10px">◆＝霊地の強さ ・ 文字＝分かっている拠点のクラス ・ 白い輪＝あなたの拠点 ・ 教会は戦闘禁止 ・ ♥＝マスターの体力</p>
   ${fate==='drop'?'<p class="warn">あなたはサーヴァントを失い、教会に保護されている。はぐれサーヴァントが現れれば再契約できるかもしれない</p>':fate==='dead'?'<p class="warn">あなたは命を落とした</p>':''}
   <div class="roster">${ps.map(p=>{const sh=p.me||p.known||!p.alive,n=node(p.base);
-  return`<div class="card row" style="${p.alive?'':'opacity:.45'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?' <span class="chip">同盟</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&sh?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
+  return`<div class="card row" style="${p.alive?'':'opacity:.45'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?` <span class="chip">同盟${p.ally.me?'（あなた）':p.me||p.known&&p.ally.known?'：'+esc(p.ally.c.name):''}</span>`:''}${p.alive&&p.id===SV.bounty?' <span class="chip r">討伐令</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&sh?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
   <div class="num">${p.alive&&(sh||p.ally)?(p.stray?`マスター不在・拠点 ${esc(n.name)}`:`${esc(p.name)}（${esc(POS[p.pos].name)}）${hearts(p.mhp,POS[p.pos].mhp)}・拠点 ${esc(n.name)}${p.ws?`（工房Lv${p.ws}）`:''}`):p.alive?'拠点 不明':''}</div>
   ${p.alive&&(sh||p.ally)?`<div class="num">HP${p.hp}/${mx(p)} ・ MP${p.mp}/${p.c.mp} ・ 令呪${p.cs}</div><div class="bar hp${p.hp<mx(p)*.3?' low':''}"><i style="width:${p.hp/mx(p)*100}%"></i></div>`:''}</div></div>`}).join('')}</div>
   ${SV.drop.length?`<p class="num" style="margin-top:8px">教会に保護されたマスター：${SV.drop.map(d=>esc(d.me?(d.name==='あなた'?'あなた':d.name+'（あなた）'):d.name)).join('・')}</p>`:''}
@@ -95,10 +95,31 @@ function assassinate(p,q){const r=35+POS[p.pos].asn-q.ws*10-POS[q.pos].guard;lea
   if(Math.random()*100<r){masterHit(q,1,`${p.me?'あなた':esc(p.known?p.c.name+'のマスター':p.c.cls+'のマスター')}の暗殺`);return true}
   SV.news.push(`${p.me?'あなたの':'ある'}暗殺は失敗した`);if(Math.random()<.4)masterHit(p,1,'暗殺の失敗、返り討ち');return false}
 
+/* ---------- 同盟・裏切り・監督役 ---------- */
+const trick=p=>{const P=(window.AI&&AI.persona||{})[p.c.name]||{};return P.trick!=null?P.trick:.3};
+const accept=(q,from)=>Math.random()<.3+.4*(1-q.hp/mx(q))+(from.pos==='ippan'||q.pos==='ippan'?.2:0)-(alive().length<=3?.3:0);
+function ally(a,b){a.ally=b;b.ally=a;learn(a,b);learn(b,a)}
+function breakAlly(p,why){const q=p.ally;if(!q)return;p.ally=q.ally=null;if(why)SV.news.push(why)}
+/* 同盟相手どうしは毎朝、知っている拠点を教え合う */
+function share(){for(const p of alive().filter(x=>x.ally&&x.ally.alive)){const q=p.ally;alive().forEach(r=>{if(r!==p&&knows(q,r))learn(p,r)})}}
+/* CPUの外交：同盟を持ちかける（相手があなたなら尋ねる）／裏切る（姑息な性格ほど、相手が弱るほど、残りが少ないほど） */
+async function diplomacy(){for(const p of shuffle(alive().filter(x=>!x.me&&!x.stray))){if(!p.alive)continue;
+    if(p.ally){const q=p.ally,w=q.hp<mx(q)*.4?.2:0,r=.03+trick(p)*.12+w+(alive().length<=3?.25:0);
+      if(Math.random()<r){breakAlly(p,q.me?`${esc(p.known?p.c.name:p.c.cls+'のサーヴァント')}のマスターが同盟を破った！ 今夜、奇襲に来るかもしれない`:p.known&&q.known||SV.auto?`${esc(nm(p))}のマスターが${esc(nm(q))}との同盟を破った`:'どこかで同盟が崩れたらしい');p.betray=q}continue}
+    if(alive().length<=3||Math.random()>.12+(p.hp<mx(p)*.6?.1:0))continue;
+    const c=shuffle(alive().filter(q=>q!==p&&!q.ally&&!q.stray&&knows(p,q)&&p.betray!==q))[0];if(!c)continue;
+    if(c.me&&!SV.auto){board();const r=await ask(`${esc(p.known?p.c.name:p.c.cls+'のサーヴァント')}のマスター（${esc(POS[p.pos].name)}）から同盟の申し出が来た`,[{id:'y',b:'受ける',k:'main',s:'互いに戦わず、拠点の情報を教え合う。同じ地点では共闘する。裏切られることもある'},{id:'n',b:'断る'}]);
+      if(r==='y'){ally(p,c);SV.news.push(`${esc(p.c.name)}のマスターと同盟を結んだ`)}else SV.news.push('同盟の申し出を断った');continue}
+    if(accept(c,p)){ally(p,c);if(SV.auto||p.known||c.known)SV.news.push(`${esc(nm(p))}と${esc(nm(c))}のマスターが手を組んだ`)}}}
+/* 監督役：3日目以降、最も強い組に討伐令。討ち取った組に令呪1画 */
+function overseer(){if(SV.bounty!=null&&SV.ps[SV.bounty].alive)return;SV.bounty=null;if(SV.day<3||alive().length<=3||Math.random()>.25)return;
+  const t=alive().filter(p=>!p.stray).sort((a,b)=>(b.kills||0)-(a.kills||0)||b.hp/mx(b)-a.hp/mx(a))[0];if(!t)return;SV.bounty=t.id;alive().forEach(p=>p!==t&&learn(p,t));
+  SV.news.push(`監督役が討伐令を出した：${esc(t.me?'あなたの'+t.c.name:t.c.name)}（拠点「${esc(node(t.base).name)}」）。討ち取った者には令呪1画`)}
+
 /* ---------- 昼 ---------- */
 async function day(){if(end())return;const al=alive();
   al.filter(p=>!p.stray).forEach(p=>recover(p,.1,.1+node(p.base).ley*.1));
-  await strays();if(end())return;
+  await strays();if(end())return;share();overseer();await diplomacy();
   al.filter(p=>p.alive&&p.pos==='seido'&&!p.stray).forEach(p=>{const u=shuffle(alive().filter(q=>q!==p&&!knows(p,q)))[0];if(u){learn(p,u);if(p.me)SV.news.push(`監督役からの密書：${esc(u.c.cls)}のサーヴァントは${esc(u.c.name)}、拠点は「${esc(node(u.base).name)}」`)}});
   const me=meP();
   if(me&&!SV.auto){board();const foes=alive().filter(p=>!p.me&&p!==me.ally),reach2=within(me.base,2),movable=within(me.base,me.pos==='kyokai'?2:1).filter(n=>canBase(me,n)),d=dist(me.base);
@@ -109,6 +130,7 @@ async function day(){if(end())return;const al=alive();
       {id:'ws',b:'工房を強化',s:`拠点での防衛戦で装甲+2/Lv（キャスターは+4）。暗殺もされにくくなる。今Lv${me.ws}`,dis:me.ws>=3},
       {id:'mv',b:'拠点を移す',s:movable.length?`移れる先：${movable.map(n=>n.name).join('・')}（工房はLv0から）`:'移れる拠点がない',dis:!movable.length},
       {id:'asn',b:'敵マスターを暗殺しに行く',k:'atk',s:tg.length?'2マス先までの、拠点の分かっている敵マスターを狙う。失敗すると返り討ちに遭うことも':'狙える相手がいない（偵察で拠点を突き止める）',dis:!tg.length},
+      {id:'betray',b:'同盟を破って奇襲する',k:'atk',s:me.ally?`今夜、${esc(me.ally.c.name)}の拠点「${esc(node(me.ally.base).name)}」を奇襲する（先攻・相手は最初の被弾まで回避−20）`:'同盟相手がいない',dis:!me.ally},
       {id:'ally',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray)}]);
     SV.news=[];
     if(id==='rest'){recover(me,.4,.6);me.mhp=Math.min(POS[me.pos].mhp,me.mhp+1);SV.news.push('あなたは休息した')}
@@ -117,8 +139,9 @@ async function day(){if(end())return;const al=alive();
       if(q&&q!==me){learn(me,q);SV.news.push(`偵察：「${esc(node(t).name)}」は${esc(q.c.name)}（${esc(q.c.cls)}・${q.stray?'マスター不在のはぐれ':esc(POS[q.pos].name)}）の拠点。HP${q.hp}/${mx(q)}`)}else SV.news.push(`偵察：「${esc(node(t).name)}」に拠点を構える者はいない`)}
     if(id==='mv'){const t=await ask('どこへ移る？',movable.map(n=>({id:n.id,b:esc(n.name),s:`霊地${'◆'.repeat(n.ley)||'なし'} ・ ${esc(n.tip)}`})));me.base=t;me.ws=0;SV.news.push(`拠点を「${esc(node(t).name)}」へ移した`)}
     if(id==='asn'){const t=await ask('誰を狙う？',tg.map(q=>({id:String(q.id),k:'atk',b:`${esc(q.c.name)}のマスター`,s:`${esc(POS[q.pos].name)}・体力${hearts(q.mhp,POS[q.pos].mhp)}・工房Lv${q.ws}・成功率${Math.max(5,35+POS[me.pos].asn-q.ws*10-POS[q.pos].guard)}%`})));assassinate(me,SV.ps[+t])}
+    if(id==='betray'){const q=me.ally;breakAlly(me,`${esc(q.c.name)}のマスターとの同盟を破った`);me.betray=q}
     if(id==='ally'){const t=await ask('誰に同盟を持ちかける？',foes.filter(p=>p.known&&!p.stray).map(p=>({id:String(p.id),b:esc(p.c.name),s:`${esc(POS[p.pos].name)}・HP${p.hp}/${mx(p)}`})));const q=SV.ps[+t];
-      const ok=Math.random()<.3+.4*(1-q.hp/mx(q))+(me.pos==='ippan'?.2:0);if(ok){me.ally=q;q.ally=me;SV.news.push(`${esc(q.c.name)}のマスターと同盟を結んだ`)}else SV.news.push(`${esc(q.c.name)}のマスターは同盟を断った`)}}
+      const ok=accept(q,me);if(ok){ally(me,q);SV.news.push(`${esc(q.c.name)}のマスターと同盟を結んだ`)}else SV.news.push(`${esc(q.c.name)}のマスターは同盟を断った`)}}
   else{SV.news=SV.news.filter(n=>/はぐれ|再契約|消えた|密書/.test(n));if(!SV.auto&&!SV.skip){board();const r=await ask(`${SV.day}日目：あなたは戦いを見守っている`,[{id:'n',b:'次の日へ',k:'main'},{id:'s',b:'決着まで飛ばす'}]);if(r==='s')SV.skip=1}}
   alive().filter(p=>(!p.me||SV.auto)&&!p.stray).forEach(cpuDay);
   return night()}
@@ -130,24 +153,32 @@ function cpuDay(p){if(!p.alive||p.stray)return;if(p.hp<mx(p)*.5||p.mp<p.c.mp*.3|
   else{const b=within(p.base,p.pos==='kyokai'?2:1).filter(n=>canBase(p,n)&&n.ley>node(p.base).ley)[0];if(b){p.base=b.id;p.ws=0}else if(p.ws<3)p.ws++}}
 
 /* ---------- 夜 ---------- */
-function cpuDest(p){if(p.hp<mx(p)*.5&&!p.stray)return p.base;const P=(window.AI&&AI.persona||{})[p.c.name]||{},agg=P.agg!=null?P.agg:.5;
+function cpuDest(p){if(p.betray&&p.betray.alive){p.amb=p.betray;p.betray=null;return p.amb.base}p.betray=null;
+  if(p.hp<mx(p)*.5&&!p.stray)return p.base;const P=(window.AI&&AI.persona||{})[p.c.name]||{},agg=P.agg!=null?P.agg:.5;
   if(Math.random()>.3+.5*agg+(alive().length<=3?.3:0)+(p.stray?.3:0))return p.base;const d=dist(p.base);
-  const tg=alive().filter(q=>q!==p&&q!==p.ally&&knows(p,q)&&d[q.base]<=reach()&&node(q.base).kind!=='church').sort((a,b)=>a.hp/mx(a)+d[a.base]*.15-b.hp/mx(b)-d[b.base]*.15)[0];if(tg)return tg.base;
+  const sc=q=>q.hp/mx(q)+d[q.base]*.15-(q.id===SV.bounty?.4:0),tg=alive().filter(q=>q!==p&&q!==p.ally&&knows(p,q)&&d[q.base]<=reach()&&node(q.base).kind!=='church').sort((a,b)=>sc(a)-sc(b))[0];if(tg)return tg.base;
   const pt=shuffle(within(p.base,2).filter(n=>n.kind!=='church'&&!baseAt(n.id)))[0];return pt?pt.id:p.base}
 async function night(){const al=alive(),me=meP();let mine=me&&me.base;
   if(me&&!SV.auto){const opts=[{id:me.base,b:`拠点「${esc(node(me.base).name)}」で迎え撃つ`,s:`工房Lv${me.ws}の守りで戦える。拠点を離れると、他所で戦っている間にマスターが狙われることがある`}].concat(within(me.base,reach()).filter(n=>n.kind!=='church').map(n=>{const q=baseAt(n.id);return{id:n.id,k:q&&q.known&&q!==me.ally?'atk':'',b:`${esc(n.name)}へ出撃`,s:q&&(q.known||q===me.ally)?(q===me.ally?'同盟相手の拠点':`${esc(q.c.name)}の拠点を攻める（相手に工房Lv${q.ws}の守り）`):esc(n.tip)}}));
     board();mine=await ask(`${SV.day}日目・夜：サーヴァントをどこへ向かわせる？`,opts);board(mine)}
+  if(me&&!SV.auto&&me.betray){me.amb=me.betray.alive?me.betray:null;me.betray=null;if(me.amb)mine=me.amb.base}
   al.forEach(p=>p.dest=p.me&&!SV.auto?mine:cpuDest(p));
+  for(const p of al.filter(x=>x.ally&&(!x.me||SV.auto)&&x.dest===x.base&&x.hp>=mx(x)*.5)){const q=p.ally,t=baseAt(q.dest);if(q.dest!==q.base&&t&&t!==p&&Math.random()<.5)p.dest=q.dest} // 同盟相手の出撃に加勢
   const pairs=[],used=new Set(),ok=(x,y)=>x!==y&&x.ally!==y&&!used.has(x)&&!used.has(y);
   for(const n of MAP.nodes){if(n.kind==='church')continue;const g=shuffle(al.filter(p=>p.dest===n.id));if(g.length<2)continue;
-    const def=g.find(p=>p.base===n.id);if(def){const at=g.find(q=>q!==def&&ok(def,q));if(at){pairs.push([at,def,n]);used.add(at);used.add(def)}}
+    const def=g.find(p=>p.base===n.id);if(def){const at=g.find(q=>q!==def&&q.amb===def&&ok(def,q))||g.find(q=>q!==def&&ok(def,q));if(at){pairs.push([at,def,n]);used.add(at);used.add(def)}}
     for(const p of g){if(used.has(p))continue;const q=g.find(x=>ok(p,x));if(q){pairs.push([p,q,n]);used.add(p);used.add(q)}}}
   for(const p of al.filter(x=>!used.has(x)&&x.dest!==x.base)){const q=baseAt(p.dest);if(q&&q!==p&&ok(p,q)){pairs.push([p,q,node(p.dest)]);used.add(p);used.add(q);q.back=1}} // 拠点を攻められた組は戻って迎え撃つ
   /* 主が他所で戦っている拠点に乗り込んだサーヴァントは、マスターを直接狙う（工房Lvごとに−10%） */
   const raids=al.filter(p=>!used.has(p)&&p.dest!==p.base).map(p=>[p,baseAt(p.dest)]).filter(([p,q])=>q&&q!==p&&q!==p.ally&&used.has(q)&&!q.stray);
   pairs.sort((u,v)=>(u[0].me||u[1].me)-(v[0].me||v[1].me));
-  for(const [x,y,n] of pairs){await fight(x,y,n);const dx=!x.alive,dy=!y.alive;
+  const fought=[];
+  for(const [x,y,n] of pairs){const am=x.amb===y?x:y.amb===x?y:null;await fight(x,y,n,am);const dx=!x.alive,dy=!y.alive;fought.push([x,y,n]);if(am)SV.news.push(`${SV.day}日目・夜：${esc(nm(am))}が元同盟相手を奇襲した`);
     SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：${y.back?'（拠点へ引き返して迎撃）':''}${esc(nm(x))} 対 ${esc(nm(y))} → ${dx&&dy?'相打ち':dx?`${esc(nm(y))}の勝利。${esc(nm(x))}は脱落`:dy?`${esc(nm(x))}の勝利。${esc(nm(y))}は脱落`:'決着つかず、両者退いた'}`);x.back=y.back=0}
+  /* 共闘：同じ地点にいた同盟相手が、生き残った敵に続けて挑む */
+  for(const [x,y,n] of fought){for(const [l,w] of [[x,y],[y,x]]){if(!w.alive)continue;const h=al.find(p=>p.alive&&p!==l&&p.ally===l&&!used.has(p)&&(p.dest===n.id||p.base===n.id&&p.dest===p.base)&&p!==w);
+      if(!h||l.alive&&!(l.hp<mx(l)*.3))continue;used.add(h);await fight(h,w,n);SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：共闘——${esc(nm(h))}が続けて${esc(nm(w))}に挑んだ → ${!h.alive&&!w.alive?'相打ち':!w.alive?`${esc(nm(w))}は脱落`:!h.alive?`${esc(nm(h))}は脱落`:'決着つかず'}`)}}
+  al.forEach(p=>p.amb=null);
   for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-POS[q.pos].guard)masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`);else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
   if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(++SV.quiet>=2){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
   if(SV.me.fate!=='pair'&&!SV.auto&&SV.told!==SV.me.fate){SV.told=SV.me.fate;board();await ask(SV.me.fate==='drop'?'サーヴァントを失った。あなたは教会に保護された':'あなたは命を落とした',[{id:'n',b:SV.me.fate==='drop'?'教会で再起を待つ':'残りの戦いを見届ける',k:'main'}])}
@@ -156,11 +187,12 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
 function fighter(p,n){const m=E().F(p.c,!p.me||SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();if(p.serious)m.serious=1;
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
-function fight(a,b,n){const watch=(a.me||b.me)&&!SV.auto;learn(a,b);learn(b,a);
-  return new Promise(res=>{const A=fighter(a,n),B=fighter(b,n);
-    const g={f:[A,B],over:false,cur:null,sim:!watch,surv:true,final:alive().length<=2,opt:{...E().OPT},done:k=>{
+function fight(a,b,n,amb){const watch=(a.me||b.me)&&!SV.auto;learn(a,b);learn(b,a);
+  return new Promise(res=>{const A=fighter(a,n),B=fighter(b,n),first=amb===a?A:amb===b?B:null;if(first)(first===A?B:A).fat=20;
+    const g={f:[A,B],over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,opt:{...E().OPT},done:k=>{
       [[a,A],[b,B]].forEach(([p,m])=>{p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}
         if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&g.f[1-k]===m)){p.alive=false;servantDown(p)}});
+      for(const [p,q] of [[a,b],[b,a]])if(!q.alive&&p.alive){p.kills=(p.kills||0)+1;if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
       E().setG(null);res(k)}};
     E().setG(g);if(watch){$('#board').innerHTML=`<p class="num" style="margin:4px 0 6px">${SV.day}日目・夜 ・ ${esc(n.name)}${A.states['P:工房（防衛）']||B.states['P:工房（防衛）']?' ・ 拠点の防衛戦':''}</p>`+E().boardHTML();E().draw()}E().run()})}
 
