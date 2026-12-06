@@ -9,14 +9,14 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
-  ally:()=>'味方用（1対1では使えない）',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃'};
+  ally:()=>'味方用（1対1では使えない）',shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃'};
 const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];
   note.replace(/(\d)\/(\d)/g,'$1÷$2').split(/[\/:、。]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
     let hit=false;const t=(re,fn)=>{const m=seg.match(re);if(m){fn(m);hit=true;return true}return false};
     if(NOOP.test(seg)){hit=true}
-    if(/選べる/.test(seg)){un.push(seg);return}
+    if(/選べる/.test(seg)){if(/威力2倍/.test(seg))f.aim=1;else un.push(seg);return}
     if(/以外の攻撃を.*無効/.test(seg)){f.infinity=1;return}
     t(/消費全MP/,()=>f.mpAll=1);t(/自身.{0,3}ロスト/,()=>f.selfLost=1);t(/【(.+?)】\s*永久消失/,m=>f.loseP=m[1]);
     const stun=t(/毎ターン.*行動不能/,()=>f.stunEach=1)||t(/(?:(\d+)\s*(?:[tT]|ターン))?\s*(?:完全)?(?:行動不能|スタン)/,m=>f.stun=+(m[1]||1));
@@ -29,7 +29,10 @@ function fx(note){
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
     t(/MP消費\s*0/,()=>f.free=1);
     t(/次T.*MP半減/,()=>f.halfNext=1);
-    t(/飛び道具回避\s*\+\s*(\d+)/,m=>f.evaRanged=+m[1])||t(/回避\s*\+\s*(\d+)/,m=>f.evaUp=+m[1]);
+    t(/最大\s*(\d+)\s*連射/,m=>f.shots=+m[1])||t(/任意回数連射/,()=>f.shots=99);
+    t(/スペシャル発生率\s*\+\s*(\d+)/,m=>f.spUp=+m[1]);
+    t(/完全遮断/,()=>f.barrier=1);
+    t(/回避・相殺に?\s*\+\s*(\d+)/,m=>f.defUp=+m[1])||t(/飛び道具回避\s*\+\s*(\d+)/,m=>f.evaRanged=+m[1])||t(/回避\s*\+\s*(\d+)/,m=>f.evaUp=+m[1]);
     t(/^近接$/,()=>f.melee=1);t(/^射撃$/,()=>f.ranged=1);
     t(/ダメ(?:ージ)?ダイス\s*\+\s*(\d+)(?![D\d])/i,m=>f.dieUp=+m[1])||t(/ダメ(?:ージ)?(?:ダイス)?に?\s*\+\s*(\d+D\d+|\d+)/i,m=>f.dmgPlus=m[1].toUpperCase());
     t(/判定\s*\+\s*(\d+)/,m=>f.rateUp=+m[1]);
@@ -69,13 +72,13 @@ function guts(name,rate,note){const g={name,rate,hp:1,max:1,pen:0,over:0};let m;
   return g}
 function parse(src){
   const text=String(src).normalize('NFKC');
-  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',sdVars:{},shield:0,parry:0,checks:{},acts:[],autos:[],passives:[],guts:[],skipped:[],src:String(src)};
-  const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield'};
+  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',sdVars:{},startChecks:[],reroll:null,altEva:null,burnout:null,boss:0,shield:0,parry:0,checks:{},acts:[],autos:[],passives:[],guts:[],skipped:[],src:String(src)};
+  const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield',ボス:'boss'};
   let once=false,lastState=null;const dm=[],heals=[];
   for(const raw of text.split(/\r?\n/)){
     const l=raw.trim();if(!l)continue;let m;
     if(l.startsWith('//')){once=/1回/.test(l);continue}
-    if(/(^|\s)(HP|名前)\s*:/.test(l)){const re=/(名前|クラス|HP|MP|装甲|SP|回避|相殺|シールド)\s*:\s*(\S+)/g;let k;while((k=re.exec(l))){const key=MAP[k[1]];ch[key]=(key==='name'||key==='cls')?k[2]:(+k[2]||0)}continue}
+    if(/(^|\s)(HP|名前)\s*:/.test(l)){const re=/(名前|クラス|HP|MP|装甲|SP|回避|相殺|シールド|ボス)\s*:\s*(\S+)/g;let k;while((k=re.exec(l))){const key=MAP[k[1]];ch[key]=(key==='name'||key==='cls')?k[2]:(+k[2]||0)}continue}
     if((m=l.match(/^【パッシブ\s*:\s*(.+?)】\s*(?:\((.*)\))?\s*$/))){const p={name:base(m[1]),fx:fx(m[2]||'')};
       if((p.fx.heal||p.fx.mpRegen)&&/ターン(?:終了|開始)時|毎ターン/.test(m[2]||''))ch.autos.push({type:p.fx.heal?'hp':'mp',f:p.fx.heal||String(p.fx.mpRegen),key:p.name,state:null,start:/開始時/.test(m[2]),mp:p.fx.mpUse||0});
       else ch.passives.push(p);continue}
@@ -87,20 +90,24 @@ function parse(src){
       if(name.startsWith('パリィ')){ch.parry=+m[1]||0;continue}
       if(name.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(/HP\s*0/.test(note)){ch.guts.push(guts(base(name),+m[1]||0,note));continue}
+      if(/^毎ターン開始時/.test(note)){ch.startChecks.push({name:base(name),rate:+m[1]||0,fx:fx(note)});continue}
+      if(/振り直/.test(note)){ch.reroll={name:base(name),rate:+m[1]||0};continue}
+      if(/特殊回避|完全遮断/.test(note)||/^回避\s*:/.test(name)){ch.altEva={name:base(name.replace(/^回避\s*:\s*/,'')),rate:+m[1]||0,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),barrier:/完全遮断/.test(note)};continue}
       const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),fx:fx(note),dmg:null,vars:[]};
       if(a.fx.turns){a.stateName=a.fx.state||a.base;lastState=a.stateName}
       ch.acts.push(a);continue}
     if((m=l.match(/^(\S+?)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/))){
       const f=m[1].replace(/\{装甲\}\+?/,'').toUpperCase(),key=m[2],note=m[3]||'';
       if(/^相殺(?:値)?判定$/.test(key)||/^相殺判定\s*:[^(]*$/.test(key)&&!/宝具/.test(key)){ch.sd=f;continue}
-      if((m=key.match(/^相殺判定\s*\((.+?)時?\)$/))){ch.sdVars[m[1]]=f;continue}
+      if((m=key.match(/^相殺判定\s*:?\s*(?:宝具)?\s*\((.+?)時?\)$/))){ch.sdVars[m[1]]=f;continue}
       if(/^相殺判定/.test(key)){ch.skipped.push(l+'（特殊な相殺は未対応）');continue}
       if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
+      if(/焼尽|焼き切れ/.test(key)){const d=ch.acts.find(x=>/領域展開/.test(x.name)&&x.stateName);ch.burnout={f,key:base(key),state:d?d.stateName:null};continue}
       if(/回復/.test(key+note)){heals.push({f,key,note,line:l});continue}
       if(/追加ダメージ/.test(key)){dm.push({f,key:key.replace(/追加ダメージ\s*:?\s*/,''),note,line:l,extra:1});continue}
       if(/ターン終了時|自動/.test(key+note)){ch.autos.push({type:'dmg',f,key,state:lastState,fx:fx(note)});continue}
-      dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),note,line:l});continue}
+      dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),note,line:l,addArmor:/^\{装甲\}/.test(l)});continue}
     ch.skipped.push(l)}
   const alias=x=>(x.name.match(/\((.+)\)/)||x.name.match(/「(.+?)」/)||[])[1],alias2=x=>(x.name.match(/「(.+?)」/)||[])[1],cp=x=>x.replace(/[\s:・]/g,'');
   const find=k=>ch.acts.find(x=>x.name===k)||ch.acts.find(x=>alias(x)===k||alias2(x)===k)||ch.acts.find(x=>x.base===k)||ch.acts.find(x=>x.name.includes(k));
@@ -113,7 +120,7 @@ function parse(src){
     if(!a&&v){a=ch.acts.find(x=>x.name===v[1]||x.base===v[1]);if(a)variant=v[2]}
     if(!a)a=ch.acts.find(x=>x.base===d.key)||ch.acts.find(x=>x.name.includes(d.key))||ch.acts.find(x=>!x.dmg&&cp(x.name).includes(cp(d.key)));
     if(!a){ch.skipped.push(d.line+'（対応する技が見つからない）');continue}
-    if(variant)a.vars.push({state:variant,f:d.f});else if(!a.dmg){a.dmg=d.f;merge(a,d.note)}else ch.skipped.push(d.line+'（ダメージ式が重複）')}
+    if(variant)a.vars.push({state:variant,f:d.f});else if(!a.dmg){a.dmg=d.f;if(d.addArmor)a.addArmor=1;merge(a,d.note)}else ch.skipped.push(d.line+'（ダメージ式が重複）')}
   for(const h of heals){
     const res=/魔力|MP回復/.test(h.key)&&!/HP/.test(h.key)?'mp':'hp',drain=/吸収/.test(h.key),tg=(h.key.match(/:\s*(.+)$/)||[])[1];
     const x2=(h.note.match(/「(.+?)」展開中は効果2倍/)||[])[1]||null;
@@ -122,7 +129,7 @@ function parse(src){
       if(a.fx.turns&&(drain||/毎ターン/.test(a.note)))ch.autos.push({type:drain?'drain':res,f:h.f,key:a.base,state:a.stateName});else a.heal={f:h.f,res};continue}
     if(/ターン(?:終了|開始)時|自動|毎ターン/.test(h.key+h.note)){ch.autos.push({type:res,f:h.f,key:h.key,state:null,x2,start:/開始時/.test(h.note)});continue}
     const fxn=fx(h.note);ch.acts.push({name:h.key,base:h.key,rate:100,note:h.note,mp:+((h.note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:false,fx:fxn,dmg:null,vars:[],heal:{f:h.f,res}})}
-  ch.acts.forEach(a=>{if(!a.heal&&a.fx.heal)a.heal={f:a.fx.heal,res:'hp'};a.kind=(a.dmg||a.fx.copy)?'atk':a.fx.ally?'ally':a.heal?'heal':'buff'});
+  ch.acts.forEach(a=>{if(!a.heal&&a.fx.heal)a.heal={f:a.fx.heal,res:'hp'};a.kind=/相殺.*成功時.*反撃/.test(a.note)?'soCounter':a.fx.aim?'aim':(a.dmg||a.fx.copy)?'atk':a.fx.ally?'ally':a.heal?'heal':'buff'});
   if(!ch.name)ch.name=ch.acts[0]?ch.acts[0].base:'名無し';
   if(!ch.cls)ch.cls=ch.name[0];
   return ch}

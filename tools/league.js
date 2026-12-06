@@ -6,9 +6,10 @@ global.localStorage={getItem:()=>null,setItem(){}};
 global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
 for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));
 const N=+process.argv[2]||100,hp=+process.argv[3]||1;
-setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:hp,fat:false});const n=R.length,W=R.map(()=>0),G=R.map(()=>0);let rows=[];
+setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:hp,fat:false});const n=R.length,W=R.map(()=>0),G=R.map(()=>0),BW={},BG={};let rows=[];
  for(let a=0;a<n;a++){let row=[];for(let b=0;b<n;b++){if(a===b){row.push('  - ');continue}if(b<a){row.push(null);continue}let w=[0,0];
    for(let i=0;i<N;i++)await new Promise(res=>{T.setG({f:[T.F(R[a],true),T.F(R[b],true)],over:false,sim:true,opt:{...T.OPT},done:(k)=>{if(k!==null)w[k]++;res()}});T.run()});
-   row.push(String(Math.round(w[0]/N*100)).padStart(4));W[a]+=w[0];W[b]+=w[1];G[a]+=N;G[b]+=N}rows.push(row)}
+   row.push(String(Math.round(w[0]/N*100)).padStart(4));if(!R[a].boss&&!R[b].boss){W[a]+=w[0];W[b]+=w[1];G[a]+=N;G[b]+=N}else{const k=R[a].boss?a:b,wk=R[a].boss?w[0]:w[1];BW[k]=(BW[k]||0)+wk;BG[k]=(BG[k]||0)+N}}rows.push(row)}
  for(let a=0;a<n;a++)for(let b=0;b<a;b++)rows[a][b]='   ?';
- console.log('総合勝率（全員と'+N+'戦ずつ, HP×'+hp+'）');R.map((r,i)=>[r.name,W[i]/G[i]]).sort((x,y)=>y[1]-x[1]).forEach(([nm,v])=>console.log(' '+(v*100).toFixed(0).padStart(3)+'% '+nm))},100);
+ console.log('総合勝率（ボスを除く全員と'+N+'戦ずつ, HP×'+hp+'）');R.map((r,i)=>[r.name,W[i]/G[i]]).filter((x,i)=>!R[i].boss).sort((x,y)=>y[1]-x[1]).forEach(([nm,v])=>console.log(' '+(v*100).toFixed(0).padStart(3)+'% '+nm));
+ Object.keys(BW).forEach(k=>console.log(' ボス '+R[k].name+'：通常キャラ相手の勝率 '+(BW[k]/BG[k]*100).toFixed(0)+'%'))},100);
