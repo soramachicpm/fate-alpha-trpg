@@ -239,6 +239,9 @@ body.battle .sig{width:34px;height:34px;font-size:16px}body.battle .field{height
 @media(max-width:999px){body.battle .card .row .num{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body.battle .field{height:84px}body.battle .tok{top:6px;width:40px;height:40px;margin-left:-20px;font-size:18px}body.battle .track{top:26px}body.battle .dice{bottom:5px}body.battle .dice .g{height:9px;margin-top:3px}
  body.battle .arena{gap:6px}body.battle .grid2{gap:6px}body.battle .dlab{top:16px}body.battle .tok.sm{top:10px;width:32px;height:32px;margin-left:-16px;font-size:15px}}
+/* 間合いの表示は帯の上端に（印章と重ならないように） */
+.dlab{top:4px;font-size:11px;line-height:16px;padding:0 8px}.tok{top:24px}.tok.sm{top:28px}.track{top:48px}body.battle .field{height:118px}
+@media(max-width:999px){body.battle .field{height:96px}body.battle .dlab{top:2px}body.battle .tok{top:20px}body.battle .tok.sm{top:24px}body.battle .track{top:40px}}
 body.battle #ctl .btns{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:6px}
 body.battle #ctl .btn{min-height:44px;padding:7px 10px}body.battle #ctl .btn small{font-size:12px}
 body.battle #ctl .btns.fixed{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
