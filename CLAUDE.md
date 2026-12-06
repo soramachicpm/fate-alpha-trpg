@@ -290,6 +290,7 @@ node tools/sim.js            # 同梱の先頭2キャラで HP×2（標準）/ H
 node tools/sim.js 0 1 2000   # キャラ番号と試合数を指定
 node tools/league.js 150 2   # 全キャラ総当たりの総合勝率（1組150戦、HP×2）
 node tools/scan.js 20        # 睨み合い・様子見の多い組、長期戦の組を探す（平均様子見率は約12%）
+node tools/scan.js 150 party # 2対2をランダムな組で（様子見率は約14%、40R以上はほぼヘラクレスの蘇生）
 ```
 
 ルールやAIを変えたら、これで勝率と決着ラウンド数を確認してから push する。
