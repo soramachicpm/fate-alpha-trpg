@@ -46,6 +46,7 @@ function parse(src){
       if(key==='相殺判定'){ch.sd=f;continue}
       if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
+      if(/回復/.test(key)){ch.skipped.push(l+'（回復は未対応）');continue}
       if(/ターン終了時|自動/.test(key+note)){ch.autos.push({f,key,state:lastState});continue}
       dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),line:l});continue}
     ch.skipped.push(l)}
@@ -55,7 +56,8 @@ function parse(src){
     if(h){const a=ch.acts.find(x=>x.base===h[1]||alias(x)===h[1]);if(a){(a.hits=a.hits||[]).push(d.f);if(!a.dmg)a.dmg=d.f;continue}}
     const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key)||ch.acts.find(x=>alias(x)===d.key),variant=null;
     if(!a&&v){a=ch.acts.find(x=>x.name===v[1]||x.base===v[1]);if(a)variant=v[2]}
-    if(!a)a=ch.acts.find(x=>x.base===d.key)||ch.acts.find(x=>x.name.includes(d.key));
+    const cp=x=>x.replace(/[\s:・]/g,'');
+    if(!a)a=ch.acts.find(x=>x.base===d.key)||ch.acts.find(x=>x.name.includes(d.key))||ch.acts.find(x=>!x.dmg&&cp(x.name).includes(cp(d.key)));
     if(!a){ch.skipped.push(d.line+'（対応する技が見つからない）');continue}
     if(variant)a.vars.push({state:variant,f:d.f});else if(!a.dmg)a.dmg=d.f;else ch.skipped.push(d.line+'（ダメージ式が重複）')}
   ch.acts.forEach(a=>a.kind=(a.dmg||a.fx.copy)?'atk':'buff');
