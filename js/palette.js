@@ -9,7 +9,7 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
-  ally:()=>'味方用（1対1では使えない）',shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
+  ally:()=>'味方用（1対1では使えない）',hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
 const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];
@@ -50,6 +50,7 @@ function fx(note){
     t(/被ダメージ\s*([\d.]+)\s*倍/,m=>f.vuln=+m[1]);
     t(/味方一人/,()=>f.ally=1);
     t(/HPを?\s*(\d+D\d+(?:\+\d+)?)\s*(?:自動)?回復/i,m=>f.heal=m[1].toUpperCase())||t(/自己回復|自身のHP回復|急速(?:回復|再生)|自己修復|即時(?:回復|再生)/,()=>f.healAct=1);
+    t(/HP\s*(\d+)\s*%以下(?:で|のみ|の時)?(?:発動|使用)?/,m=>f.hpBelow=+m[1]);
     t(/MP全回復/,()=>f.mpFull=1)||t(/MP\s*(\d+)\s*(?:自動)?回復/,m=>f.mpRegen=+m[1]);
     t(/MP\s*(\d+)\s*消費/,m=>f.mpUse=+m[1]);
     t(/与えたダメージの半分.*回復/,()=>f.drain=1);
@@ -114,6 +115,7 @@ function parse(src){
   const merge=(a,note)=>{if(!note||/(?:顕現|展開)中|中は/.test(note))return;const g=fx(note.replace(/^※/,''));for(const k in g)if(k!=='unknown'&&a.fx[k]===undefined)a.fx[k]=g[k];a.fx.unknown.push(...g.unknown)};
   for(const d of dm){
     if(d.extra){const a=ch.acts.find(x=>x.note.includes(d.key))||find(d.key);if(a&&a.dmg)a.crit=d.f;else if(!a)ch.skipped.push(d.line+'（対応する技が見つからない）');continue}
+    const vs=d.key.match(/^(.+?)\((?:相手|対)\s*:\s*(.+)\)$/);if(vs){const b=find(vs[1]);if(b){(b.vsVars=b.vsVars||[]).push({names:vs[2].split(/[・、,]/).map(x=>x.trim()).filter(Boolean),f:d.f});continue}}
     const h=d.key.match(/^(.+?)\((\d+)発目\)$/);
     if(h){const a=ch.acts.find(x=>x.base===h[1]||alias(x)===h[1]);if(a){(a.hits=a.hits||[]).push(d.f);if(!a.dmg)a.dmg=d.f;continue}}
     const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key)||ch.acts.find(x=>alias(x)===d.key||alias2(x)===d.key),variant=null;

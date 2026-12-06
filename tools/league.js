@@ -5,7 +5,7 @@ global.window=global;global.document={querySelector:s=>els[s]||(els[s]=mk()),cre
 global.localStorage={getItem:()=>null,setItem(){}};
 global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
 for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));
-const N=+process.argv[2]||100,hp=+process.argv[3]||1,np=process.argv[4]||'full',fat=process.argv[5]==='fat';
+const N=+process.argv[2]||100,hp=+process.argv[3]||2,np=process.argv[4]||'full',fat=process.argv[5]==='fat';
 setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:hp,fat,np});const n=R.length,W=R.map(()=>0),G=R.map(()=>0),BW={},BG={};let rows=[];
  for(let a=0;a<n;a++){let row=[];for(let b=0;b<n;b++){if(a===b){row.push('  - ');continue}if(b<a){row.push(null);continue}let w=[0,0];
    for(let i=0;i<N;i++)await new Promise(res=>{T.setG({f:[T.F(R[a],true),T.F(R[b],true)],over:false,sim:true,opt:{...T.OPT},done:(k)=>{if(k!==null)w[k]++;res()}});T.run()});
