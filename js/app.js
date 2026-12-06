@@ -97,6 +97,7 @@ async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a
   if(!good(r)){log('攻撃は外れた（MPは消費しない）','ng');return}
   if(r!=='sp')m.mp-=c;else if(c)log('スペシャル：MP消費なし','sp');
   if(a.fx.selfLost&&!counter)m.lost=1;
+  if(isNP(a)&&!counter){m.npUsed=(m.npUsed||0)+1;m.npRd=G.rd}
   applyFx(m,a,o);if(!a.fx.copy)m.last={n:a.name,f,r:rg,mi:!!a.fx.missile,sw:!!a.fx.sword};
   let sure=(a.fx.sure&&!a.fx.turns)||has(m,'sure'),dbl=false;const noEva=!!a.fx.noEva||has(m,'noEva')||has(o,'selfNoEva'),noSo=!!a.fx.noSo||has(m,'noSo');
   let picks=(r==='sp'?1:0)+(m.aim&&!counter?1:0);if(m.aim&&!counter){m.aim=0;log('狙いを定めた一撃','sp')}
@@ -138,7 +139,7 @@ async function soCounter(o,m,sc){const c=cost(o,sc),r=ccb(rate(o,sc.rate,1),sc.n
 /* 1ターンに何発も撃てる技（光弾雨・王の財宝）。2発目からは続けるか選ぶ */
 async function attackL(m,o,a,counter){await attack(m,o,a,counter);
   const n=a.fx.shots||1;for(let i=1;i<n&&!G.over&&!counter&&can(m,o,a);i++){
-    const go=m.ai?(n<99||i<5&&m.mp-cost(m,a)>=Math.max(0,...m.c.acts.filter(x=>x!==a&&isNP(x)).map(x=>cost(m,x)))):await ask(`「${esc(a.base)}」をもう1発撃つ？（${i+1}発目・MP${cost(m,a)}）`,[{id:'y',b:'撃つ',k:'atk'},{id:'n',b:'やめる'}])==='y';
+    const P=m.ai&&pers(m),go=m.ai?(n<99||i<(slowed(m,P)?P.pace.shots:5)&&m.mp-cost(m,a)>=Math.max(0,...m.c.acts.filter(x=>x!==a&&isNP(x)).map(x=>cost(m,x)))):await ask(`「${esc(a.base)}」をもう1発撃つ？（${i+1}発目・MP${cost(m,a)}）`,[{id:'y',b:'撃つ',k:'atk'},{id:'n',b:'やめる'}])==='y';
     if(!go)break;log(`— ${i+1}発目 —`,'sys2');await attack(m,o,a,false)}
   if(m.lost&&m.hp>0){m.hp=0;G.over=true;log(`${esc(m.c.name)}は力を使い果たし、消滅した`,'dmg');draw()}}
 async function counterAtk(m,o){const l=m.c.acts.filter(a=>a.kind==='atk'&&cost(m,a)===0&&formula(m,o,a));if(!l.length)return;
@@ -149,24 +150,93 @@ function aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps){const ar=arm(o,a),hit=v=>Math
   if(alOk){const al=o.c.altEva;L.alt=(1-al.rate/100)*hit(ar)+al.mp*.8}
   if(!noSo){const s=Math.min(1,soR(o,m,a)/100);let sa=ar+avg(sdF(o))+sum(o,'soUp');if(a.fx.halfSo)sa/=2;L.so=s*hit(sa)+(1-s)*hit(ar);
     (nps||[]).forEach((n,i)=>{const s2=Math.min(1,rate(o,n.rate,1)/100);L['np'+i]=s2*hit(ar+avg(formula(o,m,n))*(G.opt.np==='half'?.5:1))+(1-s2)*hit(ar)+cost(o,n)*.5})}
+  const p=pers(o);if(L.eva!=null)L.eva*=p.eva;if(L.so!=null)L.so*=p.so;if(L.alt!=null)L.alt*=p.alt;
   const k=Object.keys(L);return k.length?k.sort((x,y)=>L[x]-L[y])[0]:'none'}
 
-/* ---------- CPU ---------- */
-const score=(m,o,a)=>Math.max(1,expDmg(m,o,a)-arm(o,a))*Math.min(100,rate(m,a.rate,1))*(a.fx.noEva||a.fx.sure?1.2:1);
-const bestAtk=(m,o)=>m.c.acts.filter(a=>a.kind==='atk'&&can(m,o,a)&&!(a.fx.selfLost&&(m.hp>m.max*.25||expDmg(m,o,a)-arm(o,a)<o.hp+o.shield))&&!(a.fx.loseP&&m.states['P:'+a.fx.loseP]&&(expDmg(m,o,a)-arm(o,a)<o.hp+o.shield||m.hp>m.max*.5&&evaR(o,m,a)>30))).sort((x,y)=>score(m,o,y)-score(m,o,x))[0];
-const useful=(m,a)=>{const f=a.fx;return f.sure||f.normalX||f.rateUp||f.antiSure||f.free||(f.shield&&m.shield<=0)||f.armorUp||f.cut||f.oppEva||f.oppDef||f.oppSo||f.stun||f.stunEach||f.bind||f.mpFull||f.soUp||f.evaRanged||(f.turns&&(f.evaUp||f.hitUp||f.dieUp||f.dmgPlus))||m.c.autos.some(x=>x.state&&x.state===a.stateName)};
-function helper(m,o){return{A:k=>m.c.acts.find(a=>a.name.includes(k)),can:a=>can(m,o,a),cost:a=>cost(m,a),inState,avg,log,
-  tryB:async k=>{const a=m.c.acts.find(x=>x.kind==='buff'&&x.name.includes(k));if(a&&can(m,o,a)){await buff(m,a);await wait(400);return true}return false}}}
-async function aiTurn(m,o){await wait(500);const H=helper(m,o),pb=AI.playbooks[m.c.name];let atk=null;
-  if(!pb&&m.hp<m.max*.4){const h=m.c.acts.find(a=>a.kind==='heal'&&a.heal.res==='hp'&&can(m,o,a)),b=bestAtk(m,o);
-    if(h&&!(b&&expDmg(m,o,b)-arm(o,b)>=o.hp+o.shield)){await buff(m,h);return}}
-  const aim=m.c.acts.find(x=>x.kind==='aim');if(!pb&&aim&&can(m,o,aim)&&m.hp>m.max*.5){const b=bestAtk(m,o);if(b&&evaR(o,m,b)>=60){await buff(m,aim);return}}
-  if(pb)atk=await pb(m,o,H);
-  else for(const a of m.c.acts.filter(x=>x.kind==='buff')){if(can(m,o,a)&&useful(m,a)&&!(a.fx.stun&&(o.stun||o.stunImm))){await buff(m,a);await wait(400);if(G.over)return}}
-  if(!atk||!can(m,o,atk))atk=bestAtk(m,o);
-  if(!pb&&atk)for(const pw of m.c.acts.filter(x=>x.kind==='buff'&&!x.fx.turns&&(x.fx.dmgPlus||x.fx.dieUp||x.fx.hitUp))){
-    if(can(m,o,pw)&&m.mp>=cost(m,atk)+cost(m,pw)&&(atk.mp>0||m.mp-cost(m,pw)>=m.c.mp*.4)&&!(pw.fx.hpCost&&m.hp<=m.max*.4)){await buff(m,pw);await wait(400)}}
-  if(atk&&can(m,o,atk))await attackL(m,o,atk);else log(`${esc(m.c.name)}は様子を見た`)}
+/* ---------- CPU ----------
+   毎ターン、使える手すべてに「期待できる得（ダメージ換算）」の点数を付け、性格（js/ai.js の AI.persona）で補正して選ぶ。
+   定石で手順を固定せず、状況（HP・MP・相手の宝具・バフ）に応じて動く。点数には少しゆらぎを入れる */
+const PDEF={agg:.5,npRes:.3,caution:.5,trick:.3,rand:.15,eva:1,so:1,alt:1,desperate:.35,finish:.4};
+const pers=m=>Object.assign({},PDEF,(window.AI&&AI.persona||{})[m.c.name]||{});
+const effHP=(o,a)=>o.hp+(a&&a.fx.ignShield?0:o.shield);
+function withS(m,a,fn){ // 技を使った後の状態を仮に作って計算する
+  const f=a.fx,key=a.stateName||a.name,prev=m.states[key],t={dmg:m.tmp.dmg,die:m.tmp.die,hit:m.tmp.hit,eva:m.tmp.eva},sh=m.shield;
+  if(f.turns)m.states[key]={left:f.turns,fx:f};else{m.tmp={...m.tmp,dmg:[...m.tmp.dmg,...(f.dmgPlus?[f.dmgPlus]:[])],die:(m.tmp.die||0)+(f.dieUp||0),hit:(m.tmp.hit||0)+(f.hitUp||0)};if(f.evaUp)m.tmp.eva={v:f.evaUp,left:2}}
+  if(f.shield)m.shield=f.shield;
+  try{return fn()}finally{if(prev)m.states[key]=prev;else delete m.states[key];Object.assign(m.tmp,t);m.shield=sh}}
+/* 攻撃aが相手に与える期待ダメージ（相手が最善の防御を選ぶ前提） */
+function est(m,o,a,shots){const ex=expDmg(m,o,a);if(!ex)return 0;
+  let sure=(a.fx.sure&&!a.fx.turns)||has(m,'sure');if(sure&&has(o,'antiSure'))sure=false;
+  const blockE=sure||!!a.fx.noEva||has(m,'noEva')||has(o,'selfNoEva'),noSo=!!a.fx.noSo||has(m,'noSo'),ar=arm(o,a),hit=v=>Math.max(0,ex-v),L=[hit(ar)];
+  if(!blockE)L.push((1-Math.max(0,Math.min(100,evaR(o,m,a)))/100)*hit(ar));
+  if(!noSo){const s=Math.max(0,Math.min(1,soR(o,m,a)/100));let sa=ar+avg(sdF(o))+sum(o,'soUp');if(a.fx.halfSo)sa/=2;L.push(s*hit(sa)+(1-s)*hit(ar))}
+  if(o.c.parry&&rng(o,a)==='melee'&&!blockE)L.push((1-o.c.parry/100)*hit(ar));
+  const al=o.c.altEva;if(al&&o.mp>=al.mp&&(al.barrier?!pierce(a)&&!(o.burn>0):!blockE))L.push((1-al.rate/100)*hit(ar));
+  let v=Math.min(...L)*Math.max(0,Math.min(100,rate(m,a.rate,1)))/100*prod(m,'vuln')*prod(o,'cut');
+  if(a.fx.execute)v+=(o.hp<=a.fx.execute+v?o.hp*.3:0);
+  return v*(shots||1)}
+const shotsOf=(m,o,a,p)=>{const n=a.fx.shots||1;if(n<2)return 1;const c=cost(m,a)||1,cap=n<99?n:(p&&p.slow?p.pace.shots:5);return Math.max(1,Math.min(cap,Math.floor(m.mp/c)))};
+const atkList=(m,o)=>m.c.acts.filter(a=>a.kind==='atk'&&can(m,o,a)&&!a.fx.selfLost&&!a.fx.loseP);
+const threat=(m,o)=>Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))));
+function mpVal(m,o,p){const fr=Math.max(0,...atkList(m,o).filter(a=>!cost(m,a)).map(a=>est(m,o,a)));
+  const r=Math.max(0,...m.c.acts.filter(a=>a.kind==='atk'&&!a.fx.selfLost&&!a.fx.loseP&&cost(m,a)>0&&formula(m,o,a)).map(a=>(est(m,o,a)-fr)/cost(m,a)));
+  const rich=m.mp>=Math.max(1,...m.c.acts.map(a=>a.mp))*3?.3:1;return r*(1-p.agg)*.6*rich}
+/* ここぞ：倒し切れる・自分が追い込まれた・相手が宝具を撃ってきた・相手が瀕死 */
+const koko=(m,o,a,p)=>(expDmg(m,o,a)-arm(o,a))*prod(o,'cut')>=effHP(o,a)*.9||m.hp<=m.max*p.desperate||(o.npRd&&o.npRd>=G.rd-1)||o.hp<=o.max*p.finish;
+const slowed=(m,p)=>p.pace&&m.hp>m.max*p.pace.until;
+const cleanseVal=(m,o)=>Object.values(o.states).filter(s=>s.left>0&&DEBUFF.some(k=>s.fx[k])).length*15+(m.stun?20:0);
+function dispelVal(m,o){const ks=Object.keys(o.states).filter(k=>!k.startsWith('P:')&&o.states[k].left>0);if(!ks.length)return Math.min(o.shield,40)*.5;
+  const sv=ks.map(k=>[k,o.states[k]]),t0=threat(o,m),b0=Math.max(0,...atkList(m,o).map(x=>est(m,o,x))),T=Math.min(2,...sv.map(([,x])=>x.left));
+  ks.forEach(k=>delete o.states[k]);const t1=threat(o,m),b1=Math.max(0,...atkList(m,o).map(x=>est(m,o,x)));sv.forEach(([k,x])=>o.states[k]=x);
+  return Math.max(0,t0-t1)*T+Math.max(0,b1-b0)*T+Math.min(o.shield,40)*.5}
+function atkScore(m,o,a,p,mv){const sh=shotsOf(m,o,a,{...p,slow:slowed(m,p)});let s=est(m,o,a,sh);
+  if((expDmg(m,o,a)-arm(o,a))*sh>=effHP(o,a))s+=effHP(o,a)*.5*Math.min(100,rate(m,a.rate,1))/100;
+  if(a.fx.dispel)s+=dispelVal(m,o)*(.5+p.trick);
+  if(a.fx.stun&&!(o.stun||o.stunImm))s+=threat(o,m)*a.fx.stun*(.5+p.trick);
+  if(a.fx.halfNext&&!m.halfNext)s+=.5*Math.min(m.mp-cost(m,a),m.c.acts.filter(x=>x.kind==='buff'&&x.mp>=20&&!(x.once&&m.used[x.name])).reduce((t,x)=>t+x.mp,0))*(.5+p.caution);
+  if(a.fx.turns&&!a.fx.selfLost)s+=withS(m,{...a,fx:{...a.fx,shield:0}},()=>Math.max(0,...atkList(m,o).filter(x=>x!==a).map(x=>est(m,o,x))))*.3*Math.min(a.fx.turns,3)*(a.fx.oppDef||a.fx.oppEva?1:0);
+  s-=cost(m,a)*mv;if(a.fx.hpCost)s-=a.fx.hpCost*(.3+p.caution);
+  return s}
+function chooseAtk(m,o,p,mv){let held=null;const L=[];
+  for(const a of m.c.acts.filter(x=>x.kind==='atk'&&can(m,o,x))){
+    if(a.fx.selfLost&&(m.hp>m.max*.25||expDmg(m,o,a)-arm(o,a)<effHP(o,a)))continue;
+    if(a.fx.loseP&&m.states['P:'+a.fx.loseP]){const pr=p.pride&&((o.npRd&&o.npRd>=G.rd-1&&evaR(o,m,a)<60)||m.hp<=m.max*.5);if(!pr&&est(m,o,a)<effHP(o,a)*.6){held=held||a;continue}}
+    let s=atkScore(m,o,a,p,mv);
+    if(isNP(a)){if(slowed(m,p)&&((m.npUsed||0)>=p.pace.np||a.mp>p.pace.maxMp)){held=a;continue}if(!koko(m,o,a,p)){s*=1-p.npRes;if(p.npRes>=.5)held=held||a}}
+    L.push([a,s*(1+p.rand*(Math.random()*2-1))])}
+  L.sort((x,y)=>y[1]-x[1]);const best=L[0]&&L[0][0];
+  if(held&&best&&!isNP(best)&&m.holdLog!==G.rd&&(m.holdLog=G.rd))log(slowed(m,p)?`〔慢心〕${esc(m.c.name)}は本気を出さない`:`〔温存〕${esc(m.c.name)}は宝具を温存する`,'sys2');
+  return L[0]?L[0]:[null,0]}
+/* バフの点数：使った後の攻撃力の伸び＋受けるダメージの減り（慎重なほど重い）＋妨害の価値 − MPとHPの代価 */
+function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunImm))return-1;
+  const hor=Math.max(1,Math.min(4,Math.ceil(effHP(o)/Math.max(1,bestNow)))),T=f.turns?Math.min(f.turns>=900?4:f.turns,hor):1;
+  const off=Math.max(0,withS(m,a,()=>Math.max(0,...atkList(m,o).map(x=>est(m,o,x,shotsOf(m,o,x)))))-bestNow);
+  const inc=threat(o,m),incB=withS(m,a,()=>threat(o,m)),low=m.hp<m.max*.4?1.6:1;
+  let v=off*T+(inc-incB)*Math.min(T,3)*(.4+p.caution)*low;
+  if(f.stun)v+=inc*f.stun*(.6+p.trick);if(f.stunEach)v+=inc*T*(.6+p.trick);if(f.bind)v+=Math.max(0,...o.c.acts.filter(x=>isNP(x)&&can(o,m,x)).map(x=>est(o,m,x)))*.5*(.5+p.trick);
+  if(f.oppEva||f.oppDef||f.oppSo||f.vuln)v*=1+p.trick*.5;
+  m.c.autos.filter(x=>x.state&&x.state===a.stateName).forEach(x=>v+=(x.type==='dmg'?Math.max(0,avg(x.f)-arm(o)):x.type==='drain'?avg(x.f)*.6:avg(x.f)*.4)*T);
+  if(f.mpFull)v+=(m.c.mp-m.mp)*Math.max(mv,.3);
+  if(f.cleanse)v+=cleanseVal(m,o);
+  if(f.npHalf)v+=10;
+  if(a.once&&!(m.hp<m.max*.5||inc>=m.hp*.4||koko(m,o,a,p)))v*=.5;
+  if(a.mp>=20&&p.npRes>=.5&&!(m.hp<=m.max*.5||(o.npRd&&o.npRd>=G.rd-1)||inc>=m.hp*.4))v*=1-p.npRes;
+  v-=cost(m,a)*mv;if(f.hpCost)v-=m.hp<=f.hpCost+1?999:f.hpCost*(.3+p.caution)*(m.hp<m.max*.4?3:1);
+  return v}
+async function aiTurn(m,o){await wait(500);const p=pers(m);
+  const done=new Set(),buffs=async now=>{for(let i=0;i<5&&!G.over;i++){const mv=mpVal(m,o,p),bn=Math.max(0,...atkList(m,o).map(x=>est(m,o,x,shotsOf(m,o,x))));
+    const c=m.c.acts.filter(a=>a.kind==='buff'&&can(m,o,a)&&!done.has(a.name)&&(now||a.fx.turns||!(a.fx.dmgPlus||a.fx.dieUp||a.fx.hitUp||a.fx.evaUp))).map(a=>[a,buffVal(m,o,a,p,mv,bn)*(1+p.rand*(Math.random()*2-1))]).filter(x=>x[1]>.8).sort((x,y)=>y[1]-x[1])[0];
+    if(!c)break;done.add(c[0].name);await buff(m,c[0]);await wait(400)}};
+  await buffs(false);if(G.over)return;
+  const mv=mpVal(m,o,p);let [atk,s]=chooseAtk(m,o,p,mv);
+  const h=m.c.acts.filter(a=>a.kind==='heal'&&can(m,o,a)).map(a=>{const miss=a.heal.res==='hp'?m.max-m.hp:m.c.mp-m.mp,g=Math.min(avg(a.heal.f),miss)*Math.min(1,rate(m,a.rate)/100);
+    const w=a.heal.res==='hp'?(.3+p.caution)*(m.hp<m.max*.3?2.5:m.hp<m.max*.5?1.5:.5):Math.max(mv,.2);return[a,g*w+(a.fx.cleanse?cleanseVal(m,o):0)-cost(m,a)*mv]}).sort((x,y)=>y[1]-x[1])[0];
+  const kill=atk&&(expDmg(m,o,atk)-arm(o,atk))>=effHP(o,atk);
+  const hurt=h&&(h[0].heal.res==='mp'?m.mp<m.c.mp*.3:m.hp<m.max*(.3+.3*p.caution)||h[0].fx.cleanse&&cleanseVal(m,o)>=15);
+  if(h&&hurt&&!kill&&h[1]>Math.max(s,2)){await buff(m,h[0]);return}
+  const aim=m.c.acts.find(x=>x.kind==='aim');
+  if(aim&&atk&&can(m,o,aim)&&!kill&&m.hp>m.max*.4){const b=withS(m,{fx:{turns:1,sure:1},stateName:'_aim'},()=>est(m,o,atk));if(b>2*est(m,o,atk)*(1+p.agg*.3)){await buff(m,aim);return}}
+  if(atk){await buffs(true);if(G.over)return;const b=chooseAtk(m,o,p,mpVal(m,o,p))[0];if(b)atk=b;if(can(m,o,atk))await attackL(m,o,atk)}else log(`${esc(m.c.name)}は様子を見た`)}
 async function playerTurn(m,o){while(!G.over){const ops=m.c.acts.map(a=>({id:a.name,k:a.kind,dis:!can(m,o,a),b:`${a.kind==='buff'?'［バフ］':a.kind==='heal'?'［回復］':a.kind==='aim'?'［集中］':a.kind==='ally'?'［味方用］':a.kind==='soCounter'?'［相殺時の反撃］':''}${esc(a.name)}`,s:esc(`${rate(m,a.rate,a.kind==='atk')}% ・ MP${cost(m,a)} ・ ${desc(m,o,a)}`)}));
   ops.push({id:'__end',b:'ターン終了',s:'攻撃せずに終える'});
   const id=await ask('あなたのターン：バフは何回でも。攻撃か回復をすると終了',ops);if(id==='__end')return;const a=m.c.acts.find(x=>x.name===id);
