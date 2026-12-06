@@ -175,7 +175,12 @@ body.battle #ctl{flex:0 0 auto;position:relative;z-index:5;margin:6px calc(-1*ma
 .slotb.on{border-color:var(--bone);box-shadow:0 0 0 1px var(--bone)}.slotb .num{display:block}.slotb b{font-family:"Shippori Mincho B1",serif;font-size:17px}
 .vs{font:800 22px "Shippori Mincho B1",serif;color:var(--red)}
 .detail{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
-@media(max-width:420px){.detail{grid-template-columns:1fr}.detail svg{max-width:200px;margin:0 auto}}
+@media(max-width:600px){.detail{grid-template-columns:118px 1fr;gap:8px}.detail h3{font-size:17px}.detail .memo{font-size:13px;margin:4px 0}
+ .pickgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pk{padding:7px 2px;font-size:11px;gap:2px}.pk .sig{width:36px;height:36px;font-size:17px}
+ .slotb{padding:6px}.slotb b{font-size:15px}.slotb .sig{width:32px;height:32px;font-size:15px}}
+/* 対戦の準備：設定は開閉、戦闘開始は下に固定 */
+.pnl.opts{margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pnl.opts>summary .num{flex:1}
+.gobar{position:sticky;bottom:0;z-index:4;margin:12px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0b131500,#0b1315 30%)}.gobar .btn{width:100%}
 .radar text{font-size:9px;fill:var(--dim)}
 .memo{font-size:14px;color:var(--bone);margin:6px 0 0}
 /* サバイバル：昼のカード・朝の報せ・脱落・聖杯 */
@@ -248,9 +253,9 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=24"></script>
-<script src="js/palette.js?v=24"></script>
-<script src="js/ai.js?v=24"></script>
-<script src="js/app.js?v=24"></script>
-<script src="js/survival.js?v=24"></script>
+<script src="js/sfx.js?v=25"></script>
+<script src="js/palette.js?v=25"></script>
+<script src="js/ai.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
+<script src="js/survival.js?v=25"></script>
 </body></html>
