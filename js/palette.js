@@ -55,10 +55,10 @@ function parse(src){
       dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),line:l});continue}
     ch.skipped.push(l)}
   for(const d of dm){
-    const alias=x=>(x.name.match(/\((.+)\)/)||[])[1];
+    const alias=x=>(x.name.match(/\((.+)\)/)||x.name.match(/「(.+?)」/)||[])[1],alias2=x=>(x.name.match(/「(.+?)」/)||[])[1];
     const h=d.key.match(/^(.+?)\((\d+)発目\)$/);
     if(h){const a=ch.acts.find(x=>x.base===h[1]||alias(x)===h[1]);if(a){(a.hits=a.hits||[]).push(d.f);if(!a.dmg)a.dmg=d.f;continue}}
-    const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key)||ch.acts.find(x=>alias(x)===d.key),variant=null;
+    const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key)||ch.acts.find(x=>alias(x)===d.key||alias2(x)===d.key),variant=null;
     if(!a&&v){a=ch.acts.find(x=>x.name===v[1]||x.base===v[1]);if(a)variant=v[2]}
     const cp=x=>x.replace(/[\s:・]/g,'');
     if(!a)a=ch.acts.find(x=>x.base===d.key)||ch.acts.find(x=>x.name.includes(d.key))||ch.acts.find(x=>!x.dmg&&cp(x.name).includes(cp(d.key)));
