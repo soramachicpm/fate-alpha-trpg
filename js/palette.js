@@ -46,7 +46,7 @@ function parse(src){
       ch.acts.push(a);continue}
     if((m=l.match(/^(\S+?)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/))){
       const f=m[1].replace(/\{装甲\}\+?/,'').toUpperCase(),key=m[2],note=m[3]||'';
-      if(key==='相殺判定'||/^相殺判定\s*:[^(]*$/.test(key)&&!/宝具/.test(key)){ch.sd=f;continue}
+      if(key==='相殺判定'||key==='相殺値判定'||/^相殺判定\s*:[^(]*$/.test(key)&&!/宝具/.test(key)){ch.sd=f;continue}
       if(/^相殺判定/.test(key)){ch.skipped.push(l+'（特殊な相殺は未対応）');continue}
       if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
