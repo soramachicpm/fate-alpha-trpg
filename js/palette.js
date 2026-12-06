@@ -7,7 +7,7 @@ function fx(note){
   note.split(/[\/:]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
     let hit=false;const t=(re,fn)=>{const m=seg.match(re);if(m){fn(m);hit=true;return true}return false};
     t(/消費MP\s*\d+/,()=>{});
-    t(/(\d+)\s*[tT]/,m=>f.turns=+m[1]);
+    t(/(\d+)\s*[tT](?!\s*最大)/,m=>f.turns=+m[1]);
     t(/([^\d\s\x00-\x7F]+?)状態/,m=>f.state=m[1]);
     t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
@@ -37,19 +37,23 @@ function parse(src){
       const name=m[2],note=m[3]||'';
       if(name==='回避'){if(/^\d+$/.test(m[1]))ch.eva=+m[1];continue}
       if(name==='相殺'){ch.so=+m[1]||80;continue}
-      if(name==='魔力供給'){ch.skipped.push(l+'（使わない要素）');continue}
+      if(name.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),fx:fx(note),dmg:null,vars:[]};
       if(a.fx.turns){a.stateName=a.fx.state||a.base;lastState=a.stateName}
       ch.acts.push(a);continue}
     if((m=l.match(/^(\S+?)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/))){
       const f=m[1].replace(/\{装甲\}\+?/,'').toUpperCase(),key=m[2],note=m[3]||'';
       if(key==='相殺判定'){ch.sd=f;continue}
+      if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
       if(/ターン終了時|自動/.test(key+note)){ch.autos.push({f,key,state:lastState});continue}
       dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),line:l});continue}
     ch.skipped.push(l)}
   for(const d of dm){
-    const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key),variant=null;
+    const alias=x=>(x.name.match(/\((.+)\)/)||[])[1];
+    const h=d.key.match(/^(.+?)\((\d+)発目\)$/);
+    if(h){const a=ch.acts.find(x=>x.base===h[1]||alias(x)===h[1]);if(a){(a.hits=a.hits||[]).push(d.f);if(!a.dmg)a.dmg=d.f;continue}}
+    const v=d.key.match(/^(.+?)\((.+)\)$/);let a=ch.acts.find(x=>x.name===d.key)||ch.acts.find(x=>alias(x)===d.key),variant=null;
     if(!a&&v){a=ch.acts.find(x=>x.name===v[1]||x.base===v[1]);if(a)variant=v[2]}
     if(!a)a=ch.acts.find(x=>x.base===d.key)||ch.acts.find(x=>x.name.includes(d.key));
     if(!a){ch.skipped.push(d.line+'（対応する技が見つからない）');continue}
