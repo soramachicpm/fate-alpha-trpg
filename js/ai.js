@@ -14,7 +14,7 @@ window.AI={
   'セイバー':{agg:.6,npRes:.6,caution:.5,trick:.1,rand:.1},                    // 宝具はここぞで
   'カルナ':{agg:.6,npRes:.4,caution:.3,trick:0,rand:.1,pride:1},               // 高貴。相手の宝具・決死には装甲を捨ててでも
   'メディア':{agg:.3,npRes:.2,caution:.7,trick:.9,rand:.2},             // 姑息
-  'ギルガメッシュ':{agg:.5,npRes:.2,caution:.1,trick:.2,rand:.15,pace:{until:.6,np:2,shots:2,maxMp:20}}, // なめ切っている→削られると本気
+  'ギルガメッシュ':{agg:.5,npRes:.2,caution:.1,trick:.2,rand:.15,pace:{until:.6,np:2,shots:2,maxMp:20},serious:{agg:.8,npRes:.1,caution:.4,trick:.4}}, // なめ切っている→削られると本気
   'クー・フーリン':{agg:.6,npRes:.3,caution:.4,trick:0,rand:.15},             // 勝負を重んじる（小細工しない）
   'ジャンヌ・ダルク':{agg:.4,npRes:.6,caution:.6,trick:.2,rand:.1},           // 宝具はここぞで
   'モードレッド':{agg:.9,npRes:.1,caution:.1,trick:.1,rand:.2,so:.8},          // 激しい

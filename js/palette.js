@@ -5,7 +5,7 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定+${v}`,hitUp:v=>`命中+${v}`,
   oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',
   ignArmor:()=>'装甲無視',halfArmor:()=>'装甲半減',ignShield:()=>'シールド無視',halfSo:()=>'相殺値半減',execute:v=>`残りHP${v}以下で即死`,
-  armorUp:v=>`装甲+${v}`,soUp:v=>`相殺値+${v}`,cut:v=>`被ダメージ×${v}`,vuln:v=>`相手の被ダメージ×${v}`,selfNoEva:()=>'自分は回避不可',cutNP:v=>`宝具は×${v}`,noAtk:()=>'その間は攻撃できない',vsUp:v=>`格上には判定-${v}`,
+  armorUp:v=>`装甲+${v}`,soUp:v=>`相殺値+${v}`,cut:v=>`被ダメージ×${v}`,vuln:v=>`相手の被ダメージ×${v}`,selfNoEva:()=>'自分は回避不可',cutNP:v=>`宝具は×${v}`,noAtk:()=>'その間は攻撃できない',form:()=>'本気モードへ移行',meleeImm:()=>'近接攻撃を自動回避',healBlock:v=>`相手のHP回復を${v}T封印`,permBind:v=>`${v.join('・')}は脱出不可で永続`,halfShield:()=>'シールド半減',vsUp:v=>`格上には判定-${v}`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
@@ -24,8 +24,8 @@ function fx(note){
     t(/^※?「?(.+?)」?または縛り必須/,m=>f.need=[m[1]]);t(/より模倣$/,()=>{});t(/「(.+?)」展開中または「(.+?)」使用ターンのみ/,m=>f.need=[m[1],m[2]]);
     t(/消費全MP/,()=>f.mpAll=1);t(/自身.{0,3}ロスト/,()=>f.selfLost=1);t(/【(.+?)】\s*永久消失/,m=>f.loseP=m[1]);
     const stun=t(/毎ターン.*行動不能/,()=>f.stunEach=1)||t(/(?:(\d+)\s*(?:[tT]|ターン))?\s*(?:完全)?(?:行動不能|スタン)/,m=>f.stun=+(m[1]||1));
-    if(!stun)t(/(\d+)\s*(?:[tT]|ターン)(?!\s*最大)/,m=>f.turns=+m[1]);
-    t(/永続/,()=>f.turns=999);
+    if(!stun)t(/(\d+)\s*(?:[tT]|ターン)(?!\s*(?:最大|封印))/,m=>f.turns=+m[1]);
+    if(!/脱出不可/.test(seg))t(/永続/,()=>f.turns=999);
     t(/([^\d\s\x00-\x7F「」【】]+?)状態(?!異常)/,m=>{if(!/バフ|無敵|毒/.test(m[1]))f.state=m[1]});
     const sure=t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
     t(/「回避」使用不可/,()=>f.selfNoEva=1)||t(/回避・?宝具不可/,()=>{f.noEva=1;f.bind=1})||(!sure&&t(/回避不可/,()=>f.noEva=1));
@@ -52,7 +52,7 @@ function fx(note){
     t(/相殺値\s*\+\s*(\d+)/,m=>f.soUp=+m[1])||t(/装甲\s*\+\s*(\d+)/,m=>f.armorUp=+m[1]);
     t(/^宝具は\s*1÷(\d+)$/,m=>f.cutNP=1/+m[1])||t(/最終ダメージを\s*1÷(\d+)/,m=>f.cut=1/+m[1])||t(/(?:敵攻撃|ダメージ)半(?:減|分カット)/,()=>f.cut=.5);
     t(/被ダメージ\s*([\d.]+)\s*倍/,m=>f.vuln=+m[1]);
-    t(/味方一人/,()=>f.ally=1);t(/攻撃不可/,()=>f.noAtk=1);t(/格上には判定\s*-\s*(\d+)/,m=>f.vsUp=+m[1]);
+    t(/味方一人/,()=>f.ally=1);t(/攻撃不可/,()=>f.noAtk=1);t(/本気モードへ移行/,()=>f.form=1);t(/近接攻撃を自動回避/,()=>f.meleeImm=1);t(/^(.+?)(?:搭乗|展開)中のみ(?:使用可)?$/,m=>f.need=[m[1]]);t(/HP回復(?:効果)?を\s*(\d+)\s*T封印/,m=>f.healBlock=+m[1]);t(/脱出不可で永続\((.+?)\)$/,m=>f.permBind=m[1].split(/[・、,]/));t(/装甲・シールド半減/,()=>{f.halfArmor=1;f.halfShield=1});t(/格上には判定\s*-\s*(\d+)/,m=>f.vsUp=+m[1]);
     t(/HPを?\s*(\d+D\d+(?:\+\d+)?)\s*(?:自動)?回復/i,m=>f.heal=m[1].toUpperCase())||t(/自己回復|自身のHP回復|急速(?:回復|再生)|自己修復|即時(?:回復|再生)/,()=>f.healAct=1);
     t(/HP\s*(\d+)\s*%以下(?:で|のみ|の時)?(?:発動|使用)?/,m=>f.hpBelow=+m[1]);
     t(/MP全回復/,()=>f.mpFull=1)||t(/MP\s*(\d+)\s*(?:自動)?回復/,m=>f.mpRegen=+m[1]);
@@ -78,12 +78,12 @@ function guts(name,rate,note){const g={name,rate,hp:1,max:1,pen:0,over:0};let m;
 function parse(src){
   const text=String(src).normalize('NFKC');
   const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',sdVars:{},startChecks:[],reroll:null,altEva:null,burnout:null,boss:0,shield:0,parry:0,checks:{},acts:[],autos:[],passives:[],guts:[],skipped:[],src:String(src)};
-  const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield',ボス:'boss'};
+  const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield',ボス:'boss',本気:'formFile'};
   let once=false,lastState=null;const dm=[],heals=[];
   for(const raw of text.split(/\r?\n/)){
     const l=raw.trim();if(!l)continue;let m;
     if(l.startsWith('//')){once=/1回/.test(l);continue}
-    if(/(^|\s)(HP|名前)\s*:/.test(l)){const re=/(名前|クラス|HP|MP|装甲|SP|回避|相殺|シールド|ボス)\s*:\s*(\S+)/g;let k;while((k=re.exec(l))){const key=MAP[k[1]];ch[key]=(key==='name'||key==='cls')?k[2]:(+k[2]||0)}continue}
+    if(/(^|\s)(HP|名前)\s*:/.test(l)){const re=/(名前|クラス|HP|MP|装甲|SP|回避|相殺|シールド|ボス|本気)\s*:\s*(\S+)/g;let k;while((k=re.exec(l))){const key=MAP[k[1]];ch[key]=(key==='name'||key==='cls'||key==='formFile')?k[2]:(+k[2]||0)}continue}
     if((m=l.match(/^【パッシブ\s*:\s*(.+?)】\s*(?:\((.*)\))?\s*$/))){const p={name:base(m[1]),fx:fx(m[2]||'')};
       if((p.fx.heal||p.fx.mpRegen)&&/ターン(?:終了|開始)時|毎ターン/.test(m[2]||''))ch.autos.push({type:p.fx.heal?'hp':'mp',f:p.fx.heal||String(p.fx.mpRegen),key:p.name,state:null,start:/開始時/.test(m[2]),mp:p.fx.mpUse||0});
       else ch.passives.push(p);continue}
