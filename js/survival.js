@@ -66,23 +66,39 @@ async function start(o){await loadMaps();if(o.map)MAP=MAPS.find(m=>m.file===o.ma
   return day()}
 
 /* ---------- 画面 ---------- */
-function mapSVG(sel){const me=meP(),W=MAP.w,H=MAP.h;
+function mapSVG(sel,tg){const me=meP(),W=MAP.w,H=MAP.h;
   const marks=id=>alive().filter(p=>p.base===id&&(p.me||p.known||p.ally)).map(p=>p.c.cls).join('');
   return`<svg class="map" viewBox="-10 -10 ${W+20} ${H+24}" role="img" aria-label="${esc(MAP.name)}の地図">
   ${MAP.edges.map(([a,b])=>{const A=node(a),B=node(b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`}).join('')}
-  ${MAP.nodes.map(n=>{const m=marks(n.id),mine=me&&me.base===n.id;return`<g class="nd k-${n.kind}${mine?' mine':''}${sel===n.id?' sel':''}"><circle cx="${n.x}" cy="${n.y}" r="${n.kind==='city'?6:9}"/>
+  ${MAP.nodes.map(n=>{const m=marks(n.id),mine=me&&me.base===n.id;const t=tg&&tg.has(n.id);return`<g class="nd k-${n.kind}${mine?' mine':''}${sel===n.id?' sel':''}${t?' tg':''}"${t?` data-n="${n.id}" role="button" tabindex="0" aria-label="${esc(n.name)}を選ぶ"`:''}>${t?`<circle class="hit" cx="${n.x}" cy="${n.y}" r="20"/>`:''}<circle cx="${n.x}" cy="${n.y}" r="${n.kind==='city'?6:9}"/>
   <text x="${n.x}" y="${n.y+21}">${esc(n.name)}</text>${m?`<text class="mk" x="${n.x}" y="${n.y-13}">${esc(m)}</text>`:''}${n.ley?`<text class="ley" x="${n.x+12}" y="${n.y+4}">${'◆'.repeat(n.ley)}</text>`:''}</g>`}).join('')}</svg>`}
 const grail=()=>SV.ps.filter(p=>!p.alive).length,finalNode=()=>node(MAP.final)||MAP.nodes.filter(n=>n.kind!=='church').sort((a,b)=>b.ley-a.ley)[0];
-function board(sel){const ps=SV.ps,fate=SV.me.fate;let brk=false;const dc=p=>{if(p.alive)return'';const c=p.seen?' dead':' shatter';if(!p.seen)brk=true;p.seen=1;return c};$('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span></h3>${mapSVG(sel)}
-  <p class="num" style="margin:2px 0 10px">◆＝霊地の強さ ・ 文字＝分かっている拠点のクラス ・ 白い輪＝あなたの拠点 ・ 教会は戦闘禁止 ・ ♥＝マスターの体力</p>
+/* 画面の開閉（朝の報せ・陣営）は localStorage に覚える */
+const UIK='seihai-ui',ui=()=>{try{return JSON.parse(localStorage.getItem(UIK))||{}}catch(e){return{}}};
+if(document.addEventListener)document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.ui)return;const o=ui();o[d.dataset.ui]=d.open;try{localStorage.setItem(UIK,JSON.stringify(o))}catch(x){}},true);
+/* 朝の報せ：種類ごとにアイコンを付け、あなたに関わる報せを目立たせる */
+const NK=[[/密書|偵察|使い魔/,'偵','tl'],[/討伐令|監督役|警告/,'監','gd'],[/暗殺|傷を負|命を落|命を/,'暗','rd'],[/同盟|証文/,'盟','gd'],[/はぐれ|再契約|保護/,'契','tl'],[/夜|戦い|撃破|脱落|聖杯|退い|撤退/,'戦','rd']];
+const newsHTML=()=>`<details class="news pnl" data-ui="news" ${ui().news===false?'':'open'}><summary><h3>朝の報せ<small>${SV.day}日目 ・ ${SV.news.length}件</small></h3></summary>${SV.news.map(n=>{const k=NK.find(([r])=>r.test(n))||[0,'報',''];return`<p class="nw ${k[2]}${/あなた/.test(n)?' me':''}"><i>${k[1]}</i><span>${n}</span></p>`}).join('')}</details>`;
+function board(sel,tg){if(document.body)document.body.classList.add('sv');const ps=SV.ps,fate=SV.me.fate;let brk=false;const dc=p=>{if(p.alive)return'';const c=p.seen?' dead':' shatter';if(!p.seen)brk=true;p.seen=1;return c};const me=meP();
+  const mini=p=>{const kb=p.me||p.known||p.ally;return`<span class="rs${p.alive?'':' out'}${p.me?' me':''}${p.ally?' al':''}" title="${esc(p.me||p.tn||!p.alive?p.c.name:nm(p))}"><span class="sig${dc(p)}">${esc(p.c.cls)}</span>${p.alive&&kb?`<i style="width:${Math.round(p.hp/mx(p)*100)}%"></i>`:''}</span>`};
+  $('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span></h3>
+  ${SV.news.length?newsHTML():''}
   ${fate==='drop'?'<p class="warn">あなたはサーヴァントを失い、教会に保護されている。はぐれサーヴァントが現れれば再契約できるかもしれない</p>':fate==='dead'?'<p class="warn">あなたは命を落とした</p>':''}
+  ${mapSVG(sel,tg)}
+  <details class="pnl lg" data-ui="legend" ${ui().legend?'open':''}><summary class="num">地図の見かた</summary><p class="num" style="margin:2px 0 6px">◆＝霊地の強さ ・ 文字＝分かっている拠点のクラス ・ 白い輪＝あなたの拠点 ・ 光る輪＝選べる地点（タップ） ・ 教会は戦闘禁止 ・ ♥＝マスターの体力</p></details>
+  <details class="pnl ros" data-ui="roster" ${ui().roster?'open':''}><summary><b>陣営</b><span class="rsl">${ps.map(mini).join('')}</span>${me?`<span class="num">あなた HP${me.hp}/${mx(me)} ・ MP${me.mp} ・ 令呪${me.cs} ・ ${hearts(me.mhp,POS[me.pos].mhp)}</span>`:''}</summary>
   <div class="roster">${ps.map(p=>{const sh=p.me||p.tn||!p.alive,kb=p.me||p.known||p.ally,n=node(p.base);
-  return`<div class="card row" style="${p.alive?'':'opacity:.7'}"><span class="sig${dc(p)}">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?` <span class="chip">同盟${p.geis?'（証文）':''}${p.ally.me?'（あなた）':p.me||p.tn&&p.ally.tn?'：'+esc(p.ally.c.name):''}</span>`:''}${p.alive&&p.id===SV.bounty?' <span class="chip r">討伐令</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&kb?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
+  return`<div class="card row" style="${p.alive?'':'opacity:.7'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?` <span class="chip">同盟${p.geis?'（証文）':''}${p.ally.me?'（あなた）':p.me||p.tn&&p.ally.tn?'：'+esc(p.ally.c.name):''}</span>`:''}${p.alive&&p.id===SV.bounty?' <span class="chip r">討伐令</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&kb?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
   <div class="num">${p.alive&&!sh?' <span class="chip">真名不明</span>':''}${p.alive&&p.warn?` <span class="chip r">警告${p.warn}</span>`:''}${p.alive&&kb?(p.stray?`マスター不在・拠点 ${esc(n.name)}`:`${esc(p.name)}（${esc(POS[p.pos].name)}）${hearts(p.mhp,POS[p.pos].mhp)}・拠点 ${esc(n.name)}${p.ws?`（工房Lv${p.ws}）`:''}`):p.alive?'拠点 不明':''}</div>
   ${p.alive&&kb?`<div class="num">HP${p.hp}/${mx(p)} ・ MP${p.mp}/${p.c.mp} ・ 令呪${p.cs}</div><div class="bar hp${p.hp<mx(p)*.3?' low':''}"><i style="width:${p.hp/mx(p)*100}%"></i></div>`:''}</div></div>`}).join('')}</div>
-  ${SV.drop.length?`<p class="num" style="margin-top:8px">教会に保護されたマスター：${SV.drop.map(d=>esc(d.me?(d.name==='あなた'?'あなた':d.name+'（あなた）'):d.name)).join('・')}</p>`:''}
-  ${SV.news.length?`<div class="news"><h3>朝の報せ<small>${SV.day}日目</small></h3>${SV.news.map(n=>`<p>${n}</p>`).join('')}</div>`:''}`;
+  ${SV.drop.length?`<p class="num" style="margin-top:8px">教会に保護されたマスター：${SV.drop.map(d=>esc(d.me?(d.name==='あなた'?'あなた':d.name+'（あなた）'):d.name)).join('・')}</p>`:''}</details>`;
   if(brk)setTimeout(()=>E().snd('break'),300)}
+/* 地図をタップして選ぶ：選べる地点を光らせ、押すと下の同じ選択肢を押したことにする */
+async function mapAsk(title,opts,sel){const tg=new Set(opts.filter(o=>o.nd&&!o.dis).map(o=>o.nd));board(sel,tg);const bd=$('#board');
+  const pick=g=>{const i=opts.findIndex(o=>o.nd===g.dataset.n&&!o.dis),b=i>=0&&$(`#ctl [data-i="${i}"]`);if(b)b.click()};
+  bd.onclick=e=>{const g=e.target.closest('[data-n]');if(g)pick(g)};bd.onkeydown=e=>{const g=e.target.closest&&e.target.closest('[data-n]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g)}};
+  const mp=bd.querySelector('svg.map');if(mp&&mp.scrollIntoView&&!SV.auto)mp.scrollIntoView({block:'start',behavior:'smooth'});
+  const r=await ask(`${title}<small class="hint">地図の光る地点をタップ（下からも選べる）</small>`,opts);bd.onclick=bd.onkeydown=null;return r}
 const ask=(t,o,c)=>E().ask(t,o,c);
 
 /* ---------- マスターの生死 ---------- */
@@ -148,10 +164,10 @@ async function day(){if(end())return;const al=alive();
     SV.news=[];
     if(id==='rest'){recover(me,.4,.6);me.mhp=Math.min(POS[me.pos].mhp,me.mhp+1);SV.news.push('あなたは休息した')}
     if(id==='ws'){me.ws++;SV.news.push(`工房を強化した（Lv${me.ws}）`)}
-    if(id==='scout'){const t=await ask('どこを偵察する？',reach2.filter(n=>n.kind!=='church').map(n=>({id:n.id,b:esc(n.name),s:esc(n.tip)})));const q=baseAt(t);
+    if(id==='scout'){const t=await mapAsk('どこを偵察する？',reach2.filter(n=>n.kind!=='church').map(n=>({id:n.id,nd:n.id,b:esc(n.name),s:esc(n.tip)})));const q=baseAt(t);
       if(q&&q!==me){learn(me,q);nameIt(me,q);SV.news.push(`偵察：「${esc(node(t).name)}」は${esc(q.c.name)}（${esc(q.c.cls)}・${q.stray?'マスター不在のはぐれ':esc(POS[q.pos].name)}）の拠点。HP${q.hp}/${mx(q)}`)}else SV.news.push(`偵察：「${esc(node(t).name)}」に拠点を構える者はいない`)}
-    if(id==='mv'){const t=await ask('どこへ移る？',movable.map(n=>({id:n.id,b:esc(n.name),s:`霊地${'◆'.repeat(n.ley)||'なし'} ・ ${esc(n.tip)}`})));me.base=t;me.ws=0;SV.news.push(`拠点を「${esc(node(t).name)}」へ移した`)}
-    if(id==='asn'){const t=await ask('誰を狙う？',tg.map(q=>({id:String(q.id),k:'atk',b:`${esc(q.c.name)}のマスター`,s:`${esc(POS[q.pos].name)}・体力${hearts(q.mhp,POS[q.pos].mhp)}・工房Lv${q.ws}・成功率${Math.max(5,35+POS[me.pos].asn-q.ws*10-POS[q.pos].guard)}%`})));assassinate(me,SV.ps[+t])}
+    if(id==='mv'){const t=await mapAsk('どこへ移る？',movable.map(n=>({id:n.id,nd:n.id,b:esc(n.name),s:`霊地${'◆'.repeat(n.ley)||'なし'} ・ ${esc(n.tip)}`})));me.base=t;me.ws=0;SV.news.push(`拠点を「${esc(node(t).name)}」へ移した`)}
+    if(id==='asn'){const t=await mapAsk('誰を狙う？',tg.map(q=>({id:String(q.id),nd:q.base,k:'atk',b:`${esc(q.c.name)}のマスター`,s:`${esc(POS[q.pos].name)}・体力${hearts(q.mhp,POS[q.pos].mhp)}・工房Lv${q.ws}・成功率${Math.max(5,35+POS[me.pos].asn-q.ws*10-POS[q.pos].guard)}%`})));assassinate(me,SV.ps[+t])}
     if(id==='eat')soulEat(me);
     if(id==='betray'){const q=me.ally;breakAlly(me,`${esc(q.c.name)}のマスターとの同盟を破った`);me.betray=q}
     if(id==='ally'){const t=await ask('誰に同盟を持ちかける？',foes.filter(p=>p.known&&!p.stray).map(p=>({id:String(p.id),b:esc(sn(p)),s:`${esc(POS[p.pos].name)}・HP${p.hp}/${mx(p)}`})));const q=SV.ps[+t];
@@ -176,8 +192,8 @@ function cpuDest(p){if(p.betray&&p.betray.alive){p.amb=p.betray;p.betray=null;re
 async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=al.length===2?finalNode():null;
   if(fin&&!SV.finTold){SV.finTold=1;SV.news.push(`残り2騎。聖杯は満ちようとしている——監督役が最後の決戦の地を告げた：「${esc(fin.name)}」`)}
   if(fin){if(me&&!SV.auto){board(fin.id);await ask(`${SV.day}日目・夜：最後の決戦`,[{id:'n',b:`「${esc(fin.name)}」へ向かう`,k:'atk',s:'聖杯を賭けた最後の戦い。退くことはできない'}])}al.forEach(p=>p.dest=fin.id)}
-  else if(me&&!SV.auto){const opts=[{id:me.base,b:`拠点「${esc(node(me.base).name)}」で迎え撃つ`,s:`工房Lv${me.ws}の守りで戦える。拠点を離れると、他所で戦っている間にマスターが狙われることがある`}].concat(within(me.base,reach()).filter(n=>n.kind!=='church').map(n=>{const q=baseAt(n.id);return{id:n.id,k:q&&q.known&&q!==me.ally?'atk':'',b:`${esc(n.name)}へ出撃`,s:q&&(q.known||q===me.ally)?(q===me.ally?'同盟相手の拠点':`${esc(sn(q))}の拠点を攻める（相手に工房Lv${q.ws}の守り）`):esc(n.tip)}}));
-    board();mine=await ask(`${SV.day}日目・夜：サーヴァントをどこへ向かわせる？`,opts);board(mine)}
+  else if(me&&!SV.auto){const opts=[{id:me.base,nd:me.base,b:`拠点「${esc(node(me.base).name)}」で迎え撃つ`,s:`工房Lv${me.ws}の守りで戦える。拠点を離れると、他所で戦っている間にマスターが狙われることがある`}].concat(within(me.base,reach()).filter(n=>n.kind!=='church').map(n=>{const q=baseAt(n.id);return{id:n.id,nd:n.id,k:q&&q.known&&q!==me.ally?'atk':'',b:`${esc(n.name)}へ出撃`,s:q&&(q.known||q===me.ally)?(q===me.ally?'同盟相手の拠点':`${esc(sn(q))}の拠点を攻める（相手に工房Lv${q.ws}の守り）`):esc(n.tip)}}));
+    mine=await mapAsk(`${SV.day}日目・夜：サーヴァントをどこへ向かわせる？`,opts);board(mine)}
   if(me&&!SV.auto&&me.betray){me.amb=me.betray.alive?me.betray:null;me.betray=null;if(me.amb)mine=me.amb.base}
   if(!fin)al.forEach(p=>p.dest=p.me&&!SV.auto?mine:cpuDest(p));
   if(!fin)for(const p of al.filter(x=>x.ally&&(!x.me||SV.auto)&&x.dest===x.base&&x.hp>=mx(x)*.5)){const q=p.ally,t=baseAt(q.dest);if(q.dest!==q.base&&t&&t!==p&&Math.random()<.5)p.dest=q.dest} // 同盟相手の出撃に加勢
