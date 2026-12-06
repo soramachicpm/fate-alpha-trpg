@@ -1,0 +1,30 @@
+{
+  "name": "京都",
+  "note": "千年の都・京都。北の山々と鴨川、碁盤の目の街に古い霊地が散らばる。地点名は実在の地名を下敷きにした架空の舞台",
+  "w": 400, "h": 260,
+  "nodes": [
+    {"id":"kurama",   "name":"鞍馬の山荘",     "x":205, "y":5,   "kind":"manor",  "ley":3, "for":["gosanke"], "tip":"御三家の山荘。鞍馬山の強い霊脈の上にある"},
+    {"id":"shimogamo","name":"糺の森の旧家",   "x":215, "y":65,  "kind":"manor",  "ley":2, "for":["gosanke"], "tip":"御三家の屋敷。古い社の森に守られる"},
+    {"id":"gion",     "name":"祇園の町家",     "x":285, "y":130, "kind":"manor",  "ley":2, "for":["gosanke"], "tip":"御三家の町家。花街の奥にある"},
+    {"id":"kita",     "name":"北白川の下宿",   "x":315, "y":60,  "kind":"home",   "ley":1, "for":["ippan"], "tip":"巻き込まれた学生の下宿"},
+    {"id":"arashi",   "name":"嵐山",           "x":20,  "y":110, "kind":"open",   "ley":2, "for":["*"], "tip":"竹林と渡月橋。人里離れた霊地"},
+    {"id":"nijo",     "name":"二条城",         "x":120, "y":110, "kind":"open",   "ley":2, "for":["*"], "tip":"堀に囲まれた城。夜は人がいない"},
+    {"id":"kamo",     "name":"鴨川の河原",     "x":235, "y":105, "kind":"open",   "ley":1, "for":["*"], "tip":"街を南北に貫く川。見通しがよい"},
+    {"id":"church",   "name":"三条の教会",     "x":175, "y":140, "kind":"church", "ley":1, "for":[], "tip":"監督役のいる中立地帯。戦闘禁止"},
+    {"id":"shisai",   "name":"教会裏の司祭館", "x":120, "y":165, "kind":"home",   "ley":1, "for":["seido"], "tip":"聖堂教会の代行者の宿所"},
+    {"id":"machi",    "name":"四条河原町",     "x":235, "y":155, "kind":"city",   "ley":0, "for":[], "tip":"京都一の繁華街。拠点にはできない"},
+    {"id":"kiyomizu", "name":"清水寺",         "x":320, "y":175, "kind":"open",   "ley":3, "for":["*"], "tip":"東山の古刹。都随一の霊地"},
+    {"id":"eki",      "name":"京都駅",         "x":190, "y":200, "kind":"city",   "ley":0, "for":[], "tip":"人の絶えない玄関口。拠点にはできない"},
+    {"id":"hotel",    "name":"駅前のホテル",   "x":272, "y":198, "kind":"hotel",  "ley":1, "for":["kyokai"], "tip":"外来の魔術師が借りるホテル"},
+    {"id":"toji",     "name":"東寺",           "x":120, "y":225, "kind":"open",   "ley":2, "for":["*"], "tip":"五重塔のそびえる寺。都の南の守り"},
+    {"id":"inari",    "name":"伏見稲荷",       "x":315, "y":240, "kind":"open",   "ley":3, "for":["*"], "tip":"千本鳥居の山。狐の霊地"},
+    {"id":"sake",     "name":"伏見の酒蔵",     "x":215, "y":240, "kind":"open",   "ley":0, "for":["*"], "tip":"古い酒蔵の並ぶ町。人目につかない"}
+  ],
+  "edges": [
+    ["kurama","shimogamo"],["kurama","arashi"],["kurama","kita"],["shimogamo","kita"],["shimogamo","kamo"],["kita","gion"],
+    ["kamo","gion"],["kamo","machi"],["kamo","church"],["arashi","nijo"],["nijo","church"],["nijo","shisai"],["church","shisai"],
+    ["church","machi"],["machi","gion"],["machi","eki"],["gion","kiyomizu"],["kiyomizu","inari"],["shisai","toji"],["eki","toji"],
+    ["eki","hotel"],["hotel","inari"],["hotel","sake"],["inari","sake"],["toji","sake"]
+  ],
+  "homes": {"gosanke":["kurama","shimogamo","gion"],"kyokai":["hotel","sake"],"seido":["shisai"],"ippan":["kita"]}
+}

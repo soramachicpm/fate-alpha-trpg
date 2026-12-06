@@ -4,7 +4,7 @@
    サーヴァントを失ったマスターは教会に保護され、はぐれと再契約すれば戦いに戻れる */
 {
 const E=()=>window.Engine,$=s=>document.querySelector(s),esc=s=>E().esc(s);
-const MAPS=['fuyuki'];
+let MAPS=null; // maps/index.json の一覧（作者が増やせる。書き方は maps/README.md）
 const POS={
   gosanke:{name:'御三家',desc:'自分の屋敷（霊地・工房Lv2）から始まる。屋敷は自分しか使えない',ws:2,mhp:3,asn:10,guard:0,title:'御三家の当主'},
   kyokai:{name:'魔術協会',desc:'外来の魔術師。空いている拠点へ2マス先まで移れる',ws:1,mhp:3,asn:10,guard:0,title:'魔術協会の魔術師'},
@@ -31,18 +31,20 @@ function learn(p,q){if(p.me)q.known=true;else p.kn.add(q.id)}
 const knows=(p,q)=>p.me?q.known:p.kn.has(q.id);
 const hearts=(n,m)=>'♥'.repeat(Math.max(0,n))+'♡'.repeat(Math.max(0,m-n));
 
-async function loadMap(id){const r=await fetch('maps/'+id+'.json',{cache:'no-cache'});return r.json()}
+async function loadMaps(){if(MAPS)return MAPS;let L=['fuyuki.json'];try{L=await(await fetch('maps/index.json',{cache:'no-cache'})).json()}catch(e){}
+  MAPS=[];for(const f of L){try{const m=await(await fetch('maps/'+f,{cache:'no-cache'})).json();m.file=f;MAPS.push(m)}catch(e){}}return MAPS}
 
 /* ---------- 準備 ---------- */
 async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).filter(([r])=>!r.boss);$('#board').innerHTML='';
-  if(!MAP)MAP=await loadMap(MAPS[0]);
-  c.innerHTML=`<h3>聖杯戦争サバイバル：${esc(MAP.name)}</h3><p class="lead">${esc(MAP.note)}</p>
+  await loadMaps();if(!MAP)MAP=MAPS[0];
+  c.innerHTML=`<h3>聖杯戦争サバイバル</h3><label>舞台</label><div class="btns">${MAPS.map(m=>`<button class="btn pick${m===MAP?' on':''}" data-map="${esc(m.file)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small></button>`).join('')}</div>
   <label for="svname">マスターの名前</label><input id="svname" class="inp" maxlength="12" value="あなた">
   <label>立場</label><div class="btns">${Object.entries(POS).map(([k,v],i)=>`<button class="btn pick${i?'':' on'}" data-pos="${k}"><b>${v.name}</b><small>${v.desc}（マスターの体力${v.mhp}）</small></button>`).join('')}</div>
   <label for="svme">召喚するサーヴァント（同じクラスは1騎まで。7騎目はイレギュラー）</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.cls)}：${esc(r.name)}</option>`).join('')}</select>
   <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
   let pos='gosanke';
-  c.onclick=e=>{const pb=e.target.closest('[data-pos]');if(pb){pos=pb.dataset.pos;c.querySelectorAll('[data-pos]').forEach(x=>x.classList.toggle('on',x===pb));return}
+  c.onclick=e=>{const mb=e.target.closest('[data-map]');if(mb){MAP=MAPS.find(m=>m.file===mb.dataset.map);c.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('on',x===mb));return}
+    const pb=e.target.closest('[data-pos]');if(pb){pos=pb.dataset.pos;c.querySelectorAll('[data-pos]').forEach(x=>x.classList.toggle('on',x===pb));return}
     const t=e.target.closest('[data-s]');if(!t)return;c.onclick=null;if(t.dataset.s==='back')return E().menu();
     const v=+$('#svme').value;start({me:v<0?L[Math.floor(Math.random()*L.length)][1]:v,pos,name:($('#svname').value||'あなた').trim()})}}
 
@@ -52,7 +54,7 @@ function pickServants(me){const R=E().ROSTER(),pool=R.map((r,i)=>i).filter(i=>!R
   for(const k of CLASSES.filter(k=>k!==mine.cls)){const c=shuffle(pool.filter(i=>R[i].cls===k&&!used.has(i)))[0];if(c!=null){out.push(c);used.add(c)}}
   const rest=shuffle(pool.filter(i=>!used.has(i)));while(out.length<7&&rest.length)out.push(rest.shift());return out}
 
-async function start(o){if(!MAP)MAP=await loadMap(MAPS[0]);const R=E().ROSTER(),sv=pickServants(o.me),seats=SEATS.slice();
+async function start(o){await loadMaps();if(o.map)MAP=MAPS.find(m=>m.file===o.map||m.name===o.map)||MAP;if(!MAP)MAP=MAPS[0];const R=E().ROSTER(),sv=pickServants(o.me),seats=SEATS.slice();
   seats.splice(seats.indexOf(o.pos),1);shuffle(seats);seats.unshift(o.pos);
   const homes={};Object.entries(MAP.homes).forEach(([k,v])=>homes[k]=shuffle(v.slice()));
   SV={day:1,auto:!!o.auto,news:[],quiet:0,drop:[],me:{name:o.name||'あなた',pos:o.pos,fate:'pair'},ps:sv.map((i,k)=>{const pos=seats[k],home=homes[pos].shift();
