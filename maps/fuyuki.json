@@ -1,0 +1,25 @@
+{
+  "name": "冬木",
+  "note": "地方都市・冬木。川を挟んで古い深山町と新しい新都に分かれる。地点名は原作を下敷きにした架空のもの",
+  "w": 400, "h": 260,
+  "nodes": [
+    {"id":"ryudo",  "name":"柳洞寺",       "x":55,  "y":40,  "kind":"open",   "ley":3, "for":["*"], "tip":"円蔵山の寺。冬木随一の霊地"},
+    {"id":"kyuka",  "name":"坂上の旧家",   "x":150, "y":38,  "kind":"manor",  "ley":2, "for":["gosanke"], "tip":"御三家の屋敷"},
+    {"id":"youkan", "name":"深山町の洋館", "x":135, "y":105, "kind":"manor",  "ley":3, "for":["gosanke"], "tip":"御三家の屋敷。強い霊脈の上に建つ"},
+    {"id":"mori",   "name":"郊外の森の城", "x":25,  "y":175, "kind":"manor",  "ley":2, "for":["gosanke"], "tip":"御三家の城。結界の森に囲まれる"},
+    {"id":"buke",   "name":"武家屋敷",     "x":95,  "y":175, "kind":"home",   "ley":1, "for":["ippan"], "tip":"巻き込まれた一般人の家。土蔵がある"},
+    {"id":"bridge", "name":"冬木大橋",     "x":205, "y":150, "kind":"city",   "ley":0, "for":[], "tip":"深山町と新都を結ぶ橋。拠点にはできない"},
+    {"id":"eki",    "name":"新都駅前",     "x":275, "y":125, "kind":"city",   "ley":0, "for":[], "tip":"人通りの多い繁華街。拠点にはできない"},
+    {"id":"hotel",  "name":"新都のホテル", "x":300, "y":50,  "kind":"hotel",  "ley":1, "for":["kyokai"], "tip":"外来の魔術師が借りる高層ホテル"},
+    {"id":"port",   "name":"港の倉庫街",   "x":235, "y":228, "kind":"open",   "ley":0, "for":["*"], "tip":"人気のない倉庫街。戦いの場になりやすい"},
+    {"id":"park",   "name":"新都中央公園", "x":330, "y":195, "kind":"open",   "ley":1, "for":["*"], "tip":"かつての大火災の跡地"},
+    {"id":"shisai", "name":"丘の上の司祭館","x":352, "y":92,  "kind":"home",   "ley":1, "for":["seido"], "tip":"聖堂教会の代行者の宿所"},
+    {"id":"church", "name":"冬木教会",     "x":375, "y":150, "kind":"church", "ley":1, "for":[], "tip":"監督役のいる中立地帯。戦闘禁止"}
+  ],
+  "edges": [
+    ["ryudo","kyuka"],["ryudo","buke"],["ryudo","mori"],["kyuka","youkan"],["youkan","buke"],["youkan","bridge"],
+    ["buke","mori"],["buke","bridge"],["bridge","eki"],["bridge","port"],["eki","hotel"],["eki","park"],["eki","church"],
+    ["park","port"],["park","church"],["hotel","shisai"],["shisai","church"]
+  ],
+  "homes": {"gosanke":["youkan","kyuka","mori"],"kyokai":["hotel","port"],"seido":["shisai"],"ippan":["buke"]}
+}

@@ -61,6 +61,12 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 @keyframes ban{0%{opacity:0;transform:scaleX(.3)}15%{opacity:1;transform:scaleX(1)}80%{opacity:1}100%{opacity:0}}
 .logbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .log.brief .full,.log .short{display:none}.log.brief .short{display:inline}.log.brief .dice{display:none}
+.map{width:100%;height:auto;display:block;background:#0e1a1d;border:1px solid var(--line);border-radius:12px}
+.map line{stroke:#2c4549;stroke-width:2}
+.map circle{fill:#122024;stroke:var(--teal);stroke-width:2}.map .k-manor circle{stroke:var(--gold)}.map .k-church circle{stroke:var(--bone);fill:#262626}.map .k-city circle{stroke:#6b7d7a}
+.map .mine circle{stroke:var(--ink);stroke-width:4}.map .sel circle{fill:var(--red)}
+.map text{fill:var(--dim);font-size:11px;text-anchor:middle}.map .mk{fill:var(--gold);font:800 13px "Shippori Mincho B1",serif}.map .ley{fill:#6f8fd0;font-size:7px;text-anchor:start}
+.inp{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1a1d;font-size:16px}
 .skip{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--dim)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
 @media(max-width:480px){.card{padding:10px}.sig{width:34px;height:34px;font-size:16px}}
@@ -73,7 +79,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 <div id="board"></div>
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
-<script src="js/palette.js?v=8"></script>
-<script src="js/ai.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/palette.js?v=9"></script>
+<script src="js/ai.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
+<script src="js/survival.js?v=9"></script>
 </body></html>

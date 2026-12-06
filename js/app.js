@@ -359,65 +359,6 @@ async function simulate(){const N=500,w=[0,0];let rds=0,q=0,dr=0;$('#simres').in
   G=null;const A=ROSTER[OPT.a].name,B=ROSTER[OPT.b].name;
   $('#simres').innerHTML=`<div class="card" style="margin-top:12px"><b>AI同士 ${N}戦（HP×${OPT.hpMul}・回避疲労${OPT.fat?'あり':'なし'}）</b><div class="num" style="margin-top:6px">${esc(A)} 勝率 ${(w[0]/N*100).toFixed(1)}% ・ ${esc(B)} 勝率 ${(w[1]/N*100).toFixed(1)}%${dr?` ・ 引き分け ${dr}`:''}<br>平均 ${(rds/N).toFixed(1)}ラウンドで決着 ・ 2ラウンド以内の決着 ${(q/N*100).toFixed(1)}%</div></div>`}
 
-/* ---------- 聖杯戦争サバイバル（最小版） ----------
-   7騎（自分＋CPU6騎、ボス除く）。昼に1つ行動（偵察・休息・同盟・奇襲）→ 夜に遭遇戦。
-   HP・MP・蘇生ストック・本気モードは夜をまたいで持ち越す。最後の1騎が勝者（同盟は2騎になったら決裂） */
-let SV=null;
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const svMax=p=>p.c.hp*OPT.hpMul,svAlive=()=>SV.ps.filter(p=>p.alive),svNm=p=>p.known?p.c.name:`${p.c.cls}のサーヴァント`;
-function svRecover(p,h,m){p.hp=Math.min(svMax(p),p.hp+Math.round(svMax(p)*h));p.mp=Math.min(p.c.mp,p.mp+Math.round(p.c.mp*m))}
-function svSetup(){const c=$('#ctl'),L=ROSTER.map((r,i)=>[r,i]).filter(([r])=>!r.boss);$('#board').innerHTML='';
-  c.innerHTML=`<h3>聖杯戦争サバイバル</h3><p class="lead">7騎で最後の1騎になるまで戦う。昼に1つ行動し、夜に遭遇した相手と戦う。HP・MPは持ち越し。</p>
-  <label for="svme">召喚するサーヴァント</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.name)}</option>`).join('')}</select>
-  <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
-  c.onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;c.onclick=null;if(t.dataset.s==='back')return menu();
-    const v=+$('#svme').value;svStart(v<0?L[Math.floor(Math.random()*L.length)][1]:v)}}
-function svStart(me,auto){const L=ROSTER.map((r,i)=>i).filter(i=>!ROSTER[i].boss&&i!==me);
-  SV={day:1,auto,news:[],ps:[me,...shuffle(L).slice(0,6)].map((i,k)=>({c:ROSTER[i],me:k===0,alive:true,known:k===0,ally:null,cs:3,hp:ROSTER[i].hp*OPT.hpMul,mp:ROSTER[i].mp,gl:null,serious:0}))};
-  return svDay()}
-function svBoard(){const ps=SV.ps;$('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目</h3><div class="roster">${ps.map(p=>{const sh=p.known||!p.alive;
-  return`<div class="card row" style="${p.alive?'':'opacity:.45'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:svNm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?' <span class="chip">同盟</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.alive&&(p.me||p.known)?` <span class="chip r">令呪${p.cs}</span>`:''}${p.alive?'':' <span class="chip r">脱落</span>'}
-  ${p.alive&&p.known?`<div class="num">HP${p.hp}/${svMax(p)} ・ MP${p.mp}/${p.c.mp}</div><div class="bar hp${p.hp<svMax(p)*.3?' low':''}"><i style="width:${p.hp/svMax(p)*100}%"></i></div>`:p.alive?'<div class="num">正体不明</div>':''}</div></div>`}).join('')}</div>
-  ${SV.news.length?`<div class="log" style="height:auto;max-height:200px">${SV.news.map(n=>`<p>${n}</p>`).join('')}</div>`:''}`}
-async function svDay(){const me=SV.ps[0];if(svEnd())return;
-  const al=svAlive();al.forEach(p=>svRecover(p,.1,.2));
-  let act='rest',tg=null;
-  if(me.alive&&!SV.auto){svBoard();const foes=al.filter(p=>!p.me&&p!==me.ally);
-    const id=await ask(`${SV.day}日目・昼：行動を1つ選ぶ`,[{id:'scout',b:'偵察',s:'正体不明の1騎のクラス以外（真名・HP・MP）を探る',dis:!foes.some(p=>!p.known)},{id:'rest',b:'休息',s:'HPを最大の40%、MPを60%回復'},
-      {id:'ally',b:'同盟を持ちかける',s:'成功すれば互いに戦わない。相手が弱っているほど応じやすい。最後の2騎で決裂',dis:!!me.ally||foes.length<2},{id:'amb',b:'奇襲',s:'今夜その相手と必ず戦う。先攻を取り、相手は最初の被弾まで回避−20',k:'atk',dis:!foes.length}]);
-    act=id;if(id==='ally'||id==='amb'){const t=await ask(id==='ally'?'誰に同盟を持ちかける？':'誰を奇襲する？',foes.map((p,i)=>({id:String(i),b:esc(svNm(p)),s:p.known?`HP${p.hp}/${svMax(p)}`:'正体不明'})).concat([{id:'x',b:'やめて休息する'}]));
-      if(t==='x')act='rest';else tg=foes[+t]}}
-  else if(me.alive)act=me.hp<svMax(me)*.5?'rest':'none';
-  SV.news=[];SV.amb=null;
-  if(me.alive){if(act==='rest'){svRecover(me,.4,.6);SV.news.push('あなたは休息した')}
-    if(act==='scout'){const u=shuffle(al.filter(p=>!p.me&&!p.known))[0];u.known=true;SV.news.push(`偵察：${esc(u.c.cls)}のサーヴァントの正体は${esc(u.c.name)}（HP${u.hp}/${svMax(u)}）`)}
-    if(act==='ally'){const ok=Math.random()<.3+.4*(1-tg.hp/svMax(tg));if(ok){me.ally=tg;tg.ally=me;tg.known=true;SV.news.push(`${esc(tg.c.name)}と同盟を結んだ`)}else SV.news.push(`${esc(svNm(tg))}は同盟を断った`)}
-    if(act==='amb')SV.amb=tg}
-  al.filter(p=>!p.me).forEach(p=>{p.hunt=false;if(p.hp<svMax(p)*.5||p.mp<p.c.mp*.3)svRecover(p,.4,.6);else p.hunt=Math.random()<.6});
-  return svNight()}
-function svEnd(){const al=svAlive();if(al.length===2&&al[0].ally===al[1]){al[0].ally=al[1].ally=null;SV.news.push('残り2騎。同盟は決裂した')}
-  if(al.length>1)return false;SV.over=true;const w=al[0];SV.ps.forEach(p=>p.known=true);if(SV.auto)return true;svBoard();
-  ask(w&&w.me?`聖杯を手にした——${esc(w.c.name)}の勝利`:`聖杯を手にしたのは${w?esc(w.c.name):'誰もいない'}`,[{id:'again',b:'もう一度召喚する',k:'main'},{id:'menu',b:'設定に戻る'}]).then(r=>r==='again'?svSetup():menu());return true}
-function svF(p){const m=F(p.c,!p.me||!!SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();if(p.serious)m.serious=1;return m}
-function svFight(a,b){const watch=(a.me||b.me)&&!SV.auto;if(a.me)b.known=true;if(b.me)a.known=true;
-  return new Promise(res=>{const A=svF(a),B=svF(b),first=SV.amb&&a.me&&b===SV.amb?A:null;if(first)B.fat=20;
-    G={f:[A,B],over:false,cur:null,sim:!watch,surv:true,final:svAlive().length<=2,first,opt:{...OPT},done:k=>{
-      [[a,A],[b,B]].forEach(([p,m])=>{p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}if(p.hp<=0||m.lost||(k!==null&&k!==undefined&&!G.retreat&&G.f[1-k]===m)){p.alive=false;if(p.ally){p.ally.ally=null;p.ally=null}}});
-      G=null;res(k)}};
-    if(watch)$('#board').innerHTML=boardHTML();draw();run()})}
-async function svNight(){const al=svAlive(),me=SV.ps[0],pairs=[],used=new Set(),ok=(x,y)=>x!==y&&x.ally!==y&&!used.has(x)&&!used.has(y);
-  const pair=(x,y)=>{pairs.push([x,y]);used.add(x);used.add(y)};
-  if(SV.amb&&SV.amb.alive)pair(me,SV.amb);
-  if(me.alive&&!used.has(me)&&Math.random()<.5){const c=shuffle(al.filter(p=>ok(me,p)&&p.hunt))[0];if(c)pair(c,me)}
-  for(const p of shuffle(al.filter(p=>!p.me&&p.hunt))){if(used.has(p))continue;const c=shuffle(al.filter(q=>!q.me&&ok(p,q)))[0];if(c)pair(p,c)}
-  if(!pairs.length){const L=shuffle(al.filter(p=>!p.me||!me.alive||SV.auto));for(const p of L){const c=L.find(q=>ok(p,q));if(c){pair(p,c);break}}}
-  if(!pairs.length&&me.alive){const c=al.find(p=>ok(me,p));if(c)pair(c,me)}
-  for(const [x,y] of pairs.sort((u,v)=>(u[0].me||u[1].me)-(v[0].me||v[1].me))){const k=await svFight(x,y);
-    const dx=!x.alive,dy=!y.alive;SV.news.push(`${SV.day}日目・夜：${esc(svNm(x))} 対 ${esc(svNm(y))} → ${dx&&dy?'相打ち':dx?`${esc(svNm(y))}の勝利。${esc(svNm(x))}は脱落`:dy?`${esc(svNm(x))}の勝利。${esc(svNm(y))}は脱落`:'決着つかず、両者退いた'}`)}
-  if(!pairs.length)SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);
-  if(me.alive===false&&!SV.auto&&!SV.toldDead){SV.toldDead=1;svBoard();await ask('あなたのサーヴァントは脱落した',[{id:'n',b:'残りの戦いを見届ける',k:'main'}])}
-  SV.day++;if(SV.day>60){SV.over=true;return}return svDay()}
-
 /* ---------- 設定画面 ---------- */
 function menu(){G=null;$('#board').innerHTML='';const c=$('#ctl');const sel=(id,v)=>`<select id="${id}">${ROSTER.map((r,i)=>`<option value="${i}"${i===v?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
   c.innerHTML=`<div class="grid2"><div><label for="sa">キャラA</label>${sel('sa',OPT.a)}</div><div><label for="sb">キャラB</label>${sel('sb',OPT.b)}</div></div>
@@ -427,7 +368,7 @@ function menu(){G=null;$('#board').innerHTML='';const c=$('#ctl');const sel=(id,
   <div id="simres"></div><h3 style="margin-top:22px">登録キャラ</h3><div class="roster">${ROSTER.map((r,i)=>`<div class="card row"><span class="sig">${esc(r.cls)}</span><div style="flex:1"><b>${esc(r.name)}</b>${r.custom?' <span class="chip">追加</span>':''}<div class="num">HP${r.hp} MP${r.mp} 装甲${r.armor} SP${r.sp} 回避${r.eva} ・ 技${r.acts.length}</div></div><button class="btn small" data-p="edit:${i}">中身</button></div>`).join('')}</div>`;
   const rd=()=>{OPT.a=+$('#sa').value;OPT.b=+$('#sb').value};
   c.onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;rd();const[p,v]=t.dataset.p.split(':');
-    if(p==='go'){c.onclick=null;start()}else if(p==='surv'){c.onclick=null;svSetup()}else if(p==='sim')simulate();else if(p==='add')editor('');else if(p==='edit')editor(ROSTER[+v].src);
+    if(p==='go'){c.onclick=null;start()}else if(p==='surv'){c.onclick=null;window.Survival.setup()}else if(p==='sim')simulate();else if(p==='add')editor('');else if(p==='edit')editor(ROSTER[+v].src);
     else{if(p==='ctl')OPT.ctl=v;if(p==='hp')OPT.hpMul=+v;if(p==='fat')OPT.fat=!OPT.fat;if(p==='cs')OPT.cs=!OPT.cs;menu()}}}
 const TEMPLATE=`//=== ステータス ===
 名前:クー・フーリン クラス:槍 HP:45 MP:50 装甲:4 SP:20 回避:60
@@ -460,6 +401,7 @@ async function boot(){let texts=[];try{const list=await(await fetch('chars/index
   await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await(await fetch('chars/'+c.formFile,{cache:'no-cache'})).text())}catch(e){}}));
   ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。</p>';editor('');return}
   OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);menu()}
-window.__test={svStart,SV:()=>SV,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
+window.Engine={ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},ask,draw,boardHTML,log,esc,menu,pers,$};
+window.__test={Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
 boot();
 }
