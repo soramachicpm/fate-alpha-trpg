@@ -213,7 +213,7 @@ function fight(TA,TB,n,amb){const ps=TA.concat(TB),watch=ps.some(p=>p.me)&&!SV.a
     const first=amb?M.get(amb):null;if(amb&&amb.amb&&M.get(amb.amb))M.get(amb.amb).fat=20;
     const mask=new Map(watch?ps.filter(q=>!q.me&&!q.tn&&!(meP()&&meP().ally===q)).map(q=>[q.c.name,`${q.c.cls}のサーヴァント`]):[]);
     const onNP=m=>{const p=P.get(m);np.add(p);ps.forEach(q=>{const o=M.get(q);if(o.team===m.team)return;o.tnk.add(m);
-        if(nameIt(q,p)&&watch){g.mask.delete(p.c.name);E().log(`真名看破——${esc(p.c.cls)}のサーヴァントの正体は${esc(p.c.name)}！`,'sp');E().draw()}})};
+        if(nameIt(q,p)&&watch){g.mask.delete(p.c.name);E().log(`真名看破——${esc(p.c.cls)}のサーヴァントの正体は${esc(p.c.name)}！`,'sp');E().say(m,'看破');E().draw()}})};
     const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,maxRd:SV.day<=2?5:0,mask,onNP,opt:{...E().OPT},done:k=>{
       ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.min(mx(p),Math.max(0,m.hp));p.mp=Math.max(0,m.mp);p.gl=m.gl;
         if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){p.alive=false;servantDown(p)}});

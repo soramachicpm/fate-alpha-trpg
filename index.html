@@ -53,6 +53,11 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 .arena{position:relative}
 .dist{text-align:center;margin:8px 0 0}.dist span{display:inline-block;padding:2px 14px;border-radius:20px;border:1px solid var(--line);color:var(--dim);font-size:14px}.dist span.near{border-color:var(--red);color:#f0a4ae}
 #fxl{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+.sayb{position:absolute;transform:translateX(-50%);max-width:78%;padding:7px 12px;border-radius:12px;background:#f3ead6;color:#1b1410;font:600 14px/1.45 "Shippori Mincho B1",serif;box-shadow:0 4px 14px #000a;animation:say 2.8s ease-out forwards;z-index:12}
+.sayb b{display:block;font-size:11px;color:#8a2a35;margin-bottom:1px}
+.sayb.top{top:4%}.sayb.bot{bottom:6%}
+@keyframes say{0%{opacity:0;transform:translate(-50%,6px)}8%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
+.log p.say{color:#f0dfb4}
 .pop{position:absolute;top:38%;transform:translateX(-50%);font:800 clamp(30px,8vw,46px)/1 "Shippori Mincho B1",serif;color:var(--ink);text-shadow:0 2px 10px #000;animation:pop 1.3s ease-out forwards}
 .pop.dmg{color:#ff8c9b}.pop.ok{color:#7fd8cf}.pop.ng{color:#8a9a97}.pop.sp{color:var(--gold)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
@@ -195,9 +200,9 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=20"></script>
-<script src="js/palette.js?v=20"></script>
-<script src="js/ai.js?v=20"></script>
-<script src="js/app.js?v=20"></script>
-<script src="js/survival.js?v=20"></script>
+<script src="js/sfx.js?v=21"></script>
+<script src="js/palette.js?v=21"></script>
+<script src="js/ai.js?v=21"></script>
+<script src="js/app.js?v=21"></script>
+<script src="js/survival.js?v=21"></script>
 </body></html>
