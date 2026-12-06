@@ -46,7 +46,7 @@ const dieUp=m=>sum(m,'dieUp')+(m.tmp.die||0);
 const plusF=m=>[...(m.tmp.dmg||[]),...act(m).filter(s=>s.fx.dmgPlus).map(s=>s.fx.dmgPlus)].join('+');
 const expDmg=(m,o,a)=>{const f=formula(m,o,a);return f?(avg(f)+dieN(f)*dieUp(m)+(a.addArmor?arm(m):0))*mult(m,a)+avg(plusF(m)):0};
 const burnt=(m,a)=>m.burn>0&&/術式|虚式|領域/.test(a.name);
-const can=(m,o,a)=>!!a&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&a.kind!=='ally'&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&cost(m,a)<=m.mp&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&has(o,'bind'))&&!(a.kind==='heal'&&a.heal.res==='hp'&&m.hp>=m.max&&!a.fx.cleanse);
+const can=(m,o,a)=>!!a&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&a.kind!=='ally'&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&cost(m,a)<=m.mp&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&has(o,'bind'))&&!(a.kind==='heal'&&a.heal.res==='hp'&&m.hp>=m.max&&!a.fx.cleanse);
 function desc(m,o,a){const p=[];if(a.kind==='atk'){if(a.fx.copy)p.push(o.last&&o.last.sw?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は剣・剣技ではないのでコピーできない`:'相手が剣・剣技で攻撃するとコピーできる');else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${x}`)}
   if(a.heal)p.push(`${a.heal.res==='mp'?'MP':'HP'}回復 ${a.heal.f}`);
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
@@ -86,7 +86,7 @@ function guts(o,over){for(const [i,g] of o.c.guts.entries()){const left=o.gl[i];
 function damage(o,v,k){if(o.shield>0&&v>0){if(k&&k.fx.ignShield)log('シールドを無視','sp');else{const s=Math.min(o.shield,v);o.shield-=s;v-=s;log(`シールドが${s}を受け止めた（残り${o.shield}）`,'ok')}}
   let dealt=0;if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);dealt=b-o.hp;o.fat=0;log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg');if(o.hp<=0)guts(o,v-b)}
   if(o.hp<=0)G.over=true;draw();return dealt}
-async function buff(m,a){const o=opp(m),c=cost(m,a),r=ccb(rate(m,a.rate),a.name);
+async function buff(m,a){const o=opp(m),c=cost(m,a),r=ccb(rate(m,a.rate),a.name);if(a.kind==='buff')m.bt[a.name]=1;
   if(good(r)){if(r!=='sp')m.mp-=c;else if(c)log('スペシャル：MP消費なし','sp');if(a.once)m.used[a.name]=1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o)}else log('不発。MPは消費しない','ng');draw()}
 const pierce=a=>!!(a.fx.dispel||/空間/.test(a.note||''));
 const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can(o,m,x));
@@ -249,7 +249,7 @@ async function autoFx(m,o,au){if(au.mp){if(m.mp<au.mp)return;m.mp-=au.mp}
   if(au.type==='drain'){const r=roll(au.f),v=Math.min(o.mp,r.t);o.mp-=v;log(`<span class="cmd">【${esc(au.key)}】</span> ${r.s} ＞ ${esc(o.c.name)}のMP −${v}`,'ok');if(v>0)heal(m,{f:String(v),res:m.hp<m.max?'hp':'mp'});return}
   if(au.type==='hp'&&m.hp>=m.max||au.type==='mp'&&m.mp>=m.c.mp)return;
   log(`<span class="cmd">【${esc(au.key)}】</span>`);heal(m,{f:au.f,res:au.type},au.x2&&stateLike(m,au.x2)?2:1)}
-async function turn(m,o){G.cur=m;m.half=m.halfNext;m.halfNext=0;draw();log(`${esc(m.c.name)}のターン`,'sys');if(m.half)log('反動：このターンの全行動MP半減');
+async function turn(m,o){G.cur=m;m.bt={};m.half=m.halfNext;m.halfNext=0;draw();log(`${esc(m.c.name)}のターン`,'sys');if(m.half)log('反動：このターンの全行動MP半減');
   for(const au of m.c.autos)if(au.start&&(!au.state||inState(m,au.state)))await autoFx(m,o,au);
   for(const sc of m.c.startChecks){const r=ccb(rate(m,sc.rate),sc.name);if(good(r)){m.states[sc.name]={left:2,fx:sc.fx};log(`${esc(sc.name)}：${esc(Palette.labels(sc.fx).join('・'))}`,'ok')}}
   let skip=false;
@@ -269,7 +269,7 @@ async function run(){const g=G,order=[...G.f].sort((a,b)=>b.c.sp-a.c.sp);log(`${
   G.cur=null;draw();log(draw60?(g.over?'相打ち':'60ラウンドで決着つかず'):`${esc(w.c.name)}の勝利`,'sys');
   const r=await ask(draw60?'引き分け':`決着：${esc(w.c.name)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'設定に戻る'}]);r==='again'?start():menu()}
 function F(c,ai){return{c,ai,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:Object.fromEntries((c.passives||[]).map(p=>['P:'+p.name,{left:Infinity,fx:p.fx}])),
-  tmp:{dmg:[]},used:{},half:0,halfNext:0,last:null,fat:0,stun:0,stunImm:0,pen:0,aim:0,burn:0,rr:c.reroll?1:0,gl:(c.guts||[]).map(g=>g.max)}}
+  tmp:{dmg:[]},used:{},bt:{},half:0,halfNext:0,last:null,fat:0,stun:0,stunImm:0,pen:0,aim:0,burn:0,rr:c.reroll?1:0,gl:(c.guts||[]).map(g=>g.max)}}
 function start(){const A=ROSTER[OPT.a],B=ROSTER[OPT.b];G={f:[F(A,OPT.ctl!=='a'),F(B,OPT.ctl!=='b')],over:false,cur:null,opt:{...OPT}};
   $('#board').innerHTML='<div class="grid2" id="cards"></div><div class="log" id="log" aria-live="polite"></div>';draw();run()}
 async function simulate(){const N=500,w=[0,0];let rds=0,q=0,dr=0;$('#simres').innerHTML='<p class="lead">計算中…</p>';await new Promise(r=>setTimeout(r,30));
