@@ -9,15 +9,19 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
-  ally:()=>'味方用（1対1では使えない）',hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
+  ally:()=>'味方用（1対1では使えない）',hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
 const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
-  const f={},un=[];
+  const f={},un=[];let sm;
+  if((sm=note.match(/([^\s:\/\[]+)\[HP\s*(\d+)\s*\/\s*MP\s*(\d+)\]\s*顕現/))){f.summon={name:sm[1],hp:+sm[2],mp:+sm[3]};note=note.replace(sm[0],'')}
   note.replace(/(\d)\/(\d)/g,'$1÷$2').split(/[\/:、。]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
     let hit=false;const t=(re,fn)=>{const m=seg.match(re);if(m){fn(m);hit=true;return true}return false};
     if(NOOP.test(seg)){hit=true}
     if(/選べる/.test(seg)){if(/威力2倍/.test(seg))f.aim=1;else un.push(seg);return}
     if(/以外の攻撃を.*無効/.test(seg)){f.infinity=1;return}
+    t(/^MP肩代わり$/,()=>f.mpPay=1);t(/^身代わり可?$/,()=>f.guard=1);t(/^(?:補助動作|手番消費なし)$/,()=>{});
+    if(/次ターン/.test(seg))f.next=1;t(/術式ダメージ\s*([\d.]+)\s*倍/,m=>f.jutsuX=+m[1]);t(/\d+\s*回まで/,()=>{});
+    t(/^※?「?(.+?)」?または縛り必須/,m=>f.need=[m[1]]);t(/より模倣$/,()=>{});t(/「(.+?)」展開中または「(.+?)」使用ターンのみ/,m=>f.need=[m[1],m[2]]);
     t(/消費全MP/,()=>f.mpAll=1);t(/自身.{0,3}ロスト/,()=>f.selfLost=1);t(/【(.+?)】\s*永久消失/,m=>f.loseP=m[1]);
     const stun=t(/毎ターン.*行動不能/,()=>f.stunEach=1)||t(/(?:(\d+)\s*(?:[tT]|ターン))?\s*(?:完全)?(?:行動不能|スタン)/,m=>f.stun=+(m[1]||1));
     if(!stun)t(/(\d+)\s*(?:[tT]|ターン)(?!\s*最大)/,m=>f.turns=+m[1]);
@@ -85,7 +89,9 @@ function parse(src){
       else ch.passives.push(p);continue}
     if((m=l.match(/^CCB<=\s*(\{[^}]*\}|\d+)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/i))){
       const name=m[2],note=m[3]||'';
-      if(name==='回避'){if(/^\d+$/.test(m[1]))ch.eva=+m[1];continue}
+      if(name==='回避'){if(/^\d+$/.test(m[1]))ch.eva=+m[1];const b=note.match(/MP\s*(\d+)\s*消費で判定\s*\+\s*(\d+)/);if(b)ch.evaBoost={mp:+b[1],v:+b[2]};continue}
+      if(/^回避\(.+中\)$/.test(name)){ch.skipped.push(l+'（その状態の判定補正で反映）');continue}
+      if(/リストに(?:新規)?追加/.test(note)){ch.mimic={name:base(name),rate:+m[1]||0};continue}
       if(/^(STR|DEX|CON|POW|INT|APP|SIZ|EDU)\s*×|^幸運$/.test(name)){ch.checks[name.replace(/\s*×.*/,'')]=+m[1]||0;continue}
       if(name==='相殺'||/^相殺[・:]/.test(name)){ch.so=+m[1]||80;continue}
       if(name.startsWith('パリィ')){ch.parry=+m[1]||0;continue}
@@ -94,7 +100,7 @@ function parse(src){
       if(/^毎ターン開始時/.test(note)){ch.startChecks.push({name:base(name),rate:+m[1]||0,fx:fx(note)});continue}
       if(/振り直/.test(note)){ch.reroll={name:base(name),rate:+m[1]||0};continue}
       if(/特殊回避|完全遮断/.test(note)||/^回避\s*:/.test(name)){ch.altEva={name:base(name.replace(/^回避\s*:\s*/,'')),rate:+m[1]||0,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),barrier:/完全遮断/.test(note)};continue}
-      const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),fx:fx(note),dmg:null,vars:[]};
+      const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),uses:+((note.match(/(\d+)\s*回まで/)||[0,0])[1]),fx:fx(note),dmg:null,vars:[]};
       if(a.fx.turns){a.stateName=a.fx.state||a.base;lastState=a.stateName}
       ch.acts.push(a);continue}
     if((m=l.match(/^(\S+?)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/))){
@@ -104,6 +110,7 @@ function parse(src){
       if(/^相殺判定/.test(key)){ch.skipped.push(l+'（特殊な相殺は未対応）');continue}
       if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
+      if(/発動回数/.test(key)){const d=ch.acts.filter(x=>/領域展開/.test(x.name)&&x.stateName).pop();ch.flurry={f,name:base(key.replace(/\s*:.*$/,'')),state:d?d.stateName:null,noSo:/相殺不可/.test(note),free:/MP\s*0/.test(note)};continue}
       if(/焼尽|焼き切れ/.test(key)){const d=ch.acts.find(x=>/領域展開/.test(x.name)&&x.stateName);ch.burnout={f,key:base(key),state:d?d.stateName:null};continue}
       if(/回復/.test(key+note)){heals.push({f,key,note,line:l});continue}
       if(/追加ダメージ/.test(key)){dm.push({f,key:key.replace(/追加ダメージ\s*:?\s*/,''),note,line:l,extra:1});continue}
