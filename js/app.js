@@ -42,7 +42,7 @@ const stateLike=(m,k)=>Object.keys(m.states).find(n=>m.states[n].left>0&&n.inclu
 const isNP=a=>a.kind==='atk'&&(a.mp>=20||/宝具/.test(a.note));
 /* 間合い（G.dist：far/near）。近接技は近い時だけ、射撃は近いと命中−10。宝具は1ターン溜めてから解放（m.charge） */
 const far=()=>!!(G&&G.dist==='far'),distPen=(o,a)=>G&&G.dist==='near'&&rng(o,a)==='ranged'?10:0;
-const ready=(m,a)=>!isNP(a)||!!m.csNP||!!(m.charge&&m.charge.a===a)||(a.fx.sword&&has(m,'free')); // UBW中の剣の投影は溜め不要
+const ready=(m,a)=>!isNP(a)||!!a.fx.quick||!!m.csNP||!!(m.charge&&m.charge.a===a)||(a.fx.sword&&has(m,'free')); // UBW中の剣の投影は溜め不要
 const chant=(m,a)=>a.kind==='buff'&&!!a.fx.free&&!(m.charge&&m.charge.a===a); // 固有結界（攻撃MP0のバフ）は1ターン詠唱してから
 const mvRate=(m,o)=>Math.max(20,Math.min(90,(far()?60:50)+(m.c.sp-o.c.sp)*5));
 const snd=n=>{if(G&&G.sim)return;if(window.SFX)SFX.play(n)};
