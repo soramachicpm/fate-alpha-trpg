@@ -171,15 +171,16 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;
     const def=g.find(p=>p.base===n.id);if(def){const at=g.find(q=>q!==def&&q.amb===def&&ok(def,q))||g.find(q=>q!==def&&ok(def,q));if(at){pairs.push([at,def,n]);used.add(at);used.add(def)}}
     for(const p of g){if(used.has(p))continue;const q=g.find(x=>ok(p,x));if(q){pairs.push([p,q,n]);used.add(p);used.add(q)}}}
   for(const p of al.filter(x=>!used.has(x)&&x.dest!==x.base)){const q=baseAt(p.dest);if(q&&q!==p&&ok(p,q)){pairs.push([p,q,node(p.dest)]);used.add(p);used.add(q);q.back=1}} // 拠点を攻められた組は戻って迎え撃つ
+  /* パーティー戦：同じ地点にいる同盟相手は、その戦いに加わる（2対1・2対2） */
+  const teams=pairs.map(([x,y,n])=>{const T=[[x],[y]];let ch=1;while(ch){ch=0;for(const p of al){if(used.has(p)||p.dest!==n.id)continue;
+      for(const k of [0,1])if(T[k].some(q=>q.ally===p)&&!T[1-k].some(q=>q.ally===p)){T[k].push(p);used.add(p);ch=1;break}}}return[T[0],T[1],n,x,y]});
   /* 主が他所で戦っている拠点に乗り込んだサーヴァントは、マスターを直接狙う（工房Lvごとに−10%） */
   const raids=al.filter(p=>!used.has(p)&&p.dest!==p.base).map(p=>[p,baseAt(p.dest)]).filter(([p,q])=>q&&q!==p&&q!==p.ally&&used.has(q)&&!q.stray);
-  pairs.sort((u,v)=>(u[0].me||u[1].me)-(v[0].me||v[1].me));
-  const fought=[];
-  for(const [x,y,n] of pairs){const am=x.amb===y?x:y.amb===x?y:null;await fight(x,y,n,am);const dx=!x.alive,dy=!y.alive;fought.push([x,y,n]);if(am)SV.news.push(`${SV.day}日目・夜：${esc(nm(am))}が元同盟相手を奇襲した`);
-    SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：${y.back?'（拠点へ引き返して迎撃）':''}${esc(nm(x))} 対 ${esc(nm(y))} → ${dx&&dy?'相打ち':dx?`${esc(nm(y))}の勝利。${esc(nm(x))}は脱落`:dy?`${esc(nm(x))}の勝利。${esc(nm(y))}は脱落`:'決着つかず、両者退いた'}`);x.back=y.back=0}
-  /* 共闘：同じ地点にいた同盟相手が、生き残った敵に続けて挑む */
-  for(const [x,y,n] of fought){for(const [l,w] of [[x,y],[y,x]]){if(!w.alive)continue;const h=al.find(p=>p.alive&&p!==l&&p.ally===l&&!used.has(p)&&(p.dest===n.id||p.base===n.id&&p.dest===p.base)&&p!==w);
-      if(!h||l.alive&&!(l.hp<mx(l)*.3))continue;used.add(h);await fight(h,w,n);SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：共闘——${esc(nm(h))}が続けて${esc(nm(w))}に挑んだ → ${!h.alive&&!w.alive?'相打ち':!w.alive?`${esc(nm(w))}は脱落`:!h.alive?`${esc(nm(h))}は脱落`:'決着つかず'}`)}}
+  const hasMe=t=>t[0].concat(t[1]).some(p=>p.me);teams.sort((u,v)=>hasMe(u)-hasMe(v));
+  const nms=T=>T.map(p=>esc(nm(p))).join('・'),dead=T=>T.filter(p=>!p.alive);
+  for(const [A,B,n,x,y] of teams){const am=x.amb===y?x:y.amb===x?y:null;await fight(A,B,n,am);if(am)SV.news.push(`${SV.day}日目・夜：${esc(nm(am))}が元同盟相手を奇襲した`);
+    const da=dead(A),db=dead(B),out=da.concat(db),party=A.length+B.length>2;
+    SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：${y.back?'（拠点へ引き返して迎撃）':''}${party?'共闘——':''}${nms(A)} 対 ${nms(B)} → ${da.length===A.length&&db.length===B.length?'相打ち':db.length===B.length?`${nms(A.filter(p=>p.alive))}の勝利`:da.length===A.length?`${nms(B.filter(p=>p.alive))}の勝利`:'決着つかず、両者退いた'}${out.length?`。${nms(out)}は脱落`:''}`);x.back=y.back=0}
   al.forEach(p=>p.amb=null);
   for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-POS[q.pos].guard)masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`);else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
   if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(++SV.quiet>=2){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
@@ -189,14 +190,16 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
 function fighter(p,n){const m=E().F(p.c,!p.me||SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();if(p.serious)m.serious=1;
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
-function fight(a,b,n,amb){const watch=(a.me||b.me)&&!SV.auto;learn(a,b);learn(b,a);
-  return new Promise(res=>{const A=fighter(a,n),B=fighter(b,n),first=amb===a?A:amb===b?B:null;if(first)(first===A?B:A).fat=20;
-    const g={f:[A,B],over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,opt:{...E().OPT},done:k=>{
-      [[a,A],[b,B]].forEach(([p,m])=>{p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}
-        if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&g.f[1-k]===m)){p.alive=false;servantDown(p)}});
-      for(const [p,q] of [[a,b],[b,a]])if(!q.alive&&p.alive){p.kills=(p.kills||0)+1;if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
+function fight(TA,TB,n,amb){const ps=TA.concat(TB),watch=ps.some(p=>p.me)&&!SV.auto;TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
+  return new Promise(res=>{const M=new Map();ps.forEach(p=>{const m=fighter(p,n);m.team=TA.includes(p)?0:1;M.set(p,m)});
+    const first=amb?M.get(amb):null;if(amb&&amb.amb&&M.get(amb.amb))M.get(amb.amb).fat=20;
+    const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,opt:{...E().OPT},done:k=>{
+      ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}
+        if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){p.alive=false;servantDown(p)}});
+      for(const [S,O] of [[TA,TB],[TB,TA]])for(const q of O.filter(q=>!q.alive)){const p=S.filter(p=>p.alive).sort((u,v)=>(v.me?1:0)-(u.me?1:0))[0];if(!p)continue;
+        p.kills=(p.kills||0)+1;if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
       E().setG(null);res(k)}};
-    E().setG(g);if(watch){$('#board').innerHTML=`<p class="num" style="margin:4px 0 6px">${SV.day}日目・夜 ・ ${esc(n.name)}${A.states['P:工房（防衛）']||B.states['P:工房（防衛）']?' ・ 拠点の防衛戦':''}</p>`+E().boardHTML();E().draw()}E().run()})}
+    E().setG(g);if(watch){$('#board').innerHTML=`<p class="num" style="margin:4px 0 6px">${SV.day}日目・夜 ・ ${esc(n.name)}${g.f.some(m=>m.states['P:工房（防衛）'])?' ・ 拠点の防衛戦':''}${ps.length>2?' ・ 共闘':''}</p>`+E().boardHTML();E().draw()}E().run()})}
 
 function end(){const al=alive();if(al.length===2&&al[0].ally===al[1]){al[0].ally=al[1].ally=null;SV.news.push('残り2組。同盟は決裂した')}
   if(al.length>1)return false;SV.over=true;SV.ps.forEach(p=>p.known=true);if(SV.auto)return true;const w=al[0];board();
