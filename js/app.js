@@ -12,7 +12,9 @@ const saveCustom=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const wait=ms=>(G&&G.sim)?Promise.resolve():new Promise(r=>setTimeout(r,ms*.6));
 const avg=f=>!f?0:f.split('+').reduce((s,t)=>{const x=t.match(/^(\d+)D(\d+)$/i);return s+(x?x[1]*(+x[2]+1)/2:+t||0)},0);
 function roll(f){let t=0;const p=[];f.split('+').forEach(s=>{const x=s.match(/^(\d+)D(\d+)$/i);if(x){const r=[];for(let i=0;i<+x[1];i++)r.push(1+Math.floor(Math.random()*+x[2]));t+=r.reduce((a,b)=>a+b,0);p.push(`[${r.join(',')}]`)}else{t+=+s||0;p.push(s)}});return{t,s:`${f} ＞ ${p.join('+')} ＞ ${t}`}}
-const log=(h,c='')=>{if(G&&G.sim)return;if(!c&&/^<span class="cmd">【/.test(h))c='dice';const l=$('#log');if(!l)return;const p=document.createElement('p');p.className=c;p.innerHTML=h;l.appendChild(p);l.scrollTop=l.scrollHeight};
+/* 真名を伏せる（サバイバル）：G.mask の 真名→「〇のサーヴァント」 に置き換えて表示 */
+const mask=h=>{if(G&&G.mask&&G.mask.size)for(const [k,v] of G.mask)h=h.split(k).join(v);return h};
+const log=(h,c='')=>{if(G&&G.sim)return;if(!c&&/^<span class="cmd">【/.test(h))c='dice';const l=$('#log');if(!l)return;const p=document.createElement('p');p.className=c;p.innerHTML=mask(h);l.appendChild(p);l.scrollTop=l.scrollHeight};
 function ccb(rt,name,spx=0){const v=1+Math.floor(Math.random()*100);const r=v<=rt?(v<=5+spx?'sp':'ok'):(v>=96?'fb':'ng');
   const lb={sp:'決定的成功（スペシャル）',ok:'成功',ng:'失敗',fb:'致命的失敗'}[r];log(`<span class="full"><span class="cmd">CCB&lt;=${rt} 【${esc(name)}】</span> (1D100&lt;=${rt}) ＞ ${v} ＞ </span><span class="short">【${esc(name)}】 </span><b class="${r}">${lb}</b>`);return r}
 const good=r=>r==='ok'||r==='sp';
@@ -45,7 +47,7 @@ function cost(m,a){if(a.fx.mpAll)return m.mp;if(a.kind==='atk'&&has(m,'free')&&(
   let c=a.mp;if(a.fx.mpAlt&&stateLike(m,a.fx.mpAlt.k))c=a.fx.mpAlt.mp;else if(isNP(a)&&has(m,'npHalf'))c=Math.ceil(c/2);
   if(m.half)c=Math.ceil(c/2);if(c>0&&has(m,'mpTenth'))c=Math.max(1,Math.floor(c/10));return c}
 const rate=(m,r,atk)=>r+sum(m,'rateUp')+(atk?sum(m,'hitUp')+(m.tmp.hit||0):0)-m.pen;
-const hitR=(m,o,a)=>rate(m,a.rate,1)-distPen(o,a);
+const hitR=(m,o,a)=>rate(m,a.rate,1)-distPen(o,a)+(m.tnk&&m.tnk.has(o)?5:0); // 真名看破：正体を知る相手に命中+5
 const rng=(m,a)=>a?(a.fx.copy?(m.last&&m.last.r):a.fx.ranged?'ranged':a.fx.melee?'melee':null):null;
 const missile=(d,k)=>!!k&&(k.fx.copy?!!(d.last&&d.last.mi):!!k.fx.missile); // 矢よけは投擲・遠距離武器（飛び道具）だけ
 const own=(k,key)=>k&&!k.fx.turns?(+k.fx[key]||0):0; // 攻撃そのものに付いた効果（状態にならないもの）
@@ -106,8 +108,8 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   ${ch}${m.tmp.eva&&m.tmp.eva.left>0?`<span class="chip">回避+${m.tmp.eva.v}</span>`:''}${m.tmp.dmg.length?`<span class="chip">ダメージ+${m.tmp.dmg.join('+')}</span>`:''}${m.tmp.die?`<span class="chip">ダイス毎+${m.tmp.die}</span>`:''}${sumOn(m)?`<span class="chip">${esc(m.sum.name)} HP${m.sum.hp} MP${m.sum.mp}</span>`:''}${m.pend.length?`<span class="chip">次ターン：${esc(m.pend.map(x=>x.n).join('・'))}</span>`:''}${m.cs?`<span class="chip r">令呪${m.cs}画</span>`:''}${m.csNP?'<span class="chip r">宝具即時解放</span>':''}${m.charge?`<span class="chip r">溜め：${esc(m.charge.a.base||m.charge.a.name)}</span>`:''}${m.serious?'<span class="chip">本気</span>':''}${m.hb>0?'<span class="chip r">HP回復封印</span>':''}${m.stun?'<span class="chip r">行動不能</span>':''}${m.aim?'<span class="chip">狙い済み</span>':''}${m.burn?`<span class="chip r">術式使用不可 残${m.burn}T</span>`:''}${m.pen?`<span class="chip r">判定−${m.pen}</span>`:''}${m.half||m.halfNext?'<span class="chip r">MP半減</span>':''}${m.fat?`<span class="chip r">回避疲労 −${m.fat}</span>`:''}</div>`}
 const boardHTML=()=>`<div class="arena"><div class="grid2" id="cards"></div><div id="dist" class="dist"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
 if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}});
-function draw(){if(!G||G.sim)return;const c=$('#cards');if(c){const T=[0,1].map(t=>G.f.filter(x=>x.team===t)),R=Math.max(T[0].length,T[1].length);let h='';for(let r=0;r<R;r++)h+=(T[0][r]?card(T[0][r]):'<div></div>')+(T[1][r]?card(T[1][r]):'<div></div>');c.innerHTML=h}const d=$('#dist');if(d)d.innerHTML=`<span class="${far()?'':'near'}">間合い：${far()?'遠い':'近い'}</span>`}
-function ask(title,opts){return new Promise(res=>{$('#ctl').innerHTML=`<h3>${title}</h3><div class="btns">${opts.map((o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}><b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`).join('')}</div>`;
+function draw(){if(!G||G.sim)return;const c=$('#cards');if(c){const T=[0,1].map(t=>G.f.filter(x=>x.team===t)),R=Math.max(T[0].length,T[1].length);let h='';for(let r=0;r<R;r++)h+=(T[0][r]?card(T[0][r]):'<div></div>')+(T[1][r]?card(T[1][r]):'<div></div>');c.innerHTML=mask(h)}const d=$('#dist');if(d)d.innerHTML=`<span class="${far()?'':'near'}">間合い：${far()?'遠い':'近い'}</span>`}
+function ask(title,opts){return new Promise(res=>{$('#ctl').innerHTML=mask(`<h3>${title}</h3><div class="btns">${opts.map((o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}><b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`).join('')}</div>`);
   $('#ctl').onclick=e=>{const t=e.target.closest('[data-i]');if(!t||t.disabled)return;$('#ctl').onclick=null;$('#ctl').innerHTML='<p class="lead">処理中…</p>';res(opts[+t.dataset.i].id)}})}
 
 /* ---------- 戦闘処理 ---------- */
@@ -129,7 +131,7 @@ const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can
 /* 防御の判定。黄金率（振り直し）を持っていれば、痛い攻撃のときだけ使う */
 function dchk(o,rt,name,big){let r=ccb(rt,name);if(!good(r)&&big&&o.rr>0&&o.c.reroll){o.rr--;const k=ccb(o.c.reroll.rate,o.c.reroll.name);if(good(k)){log('判定を振り直す','sp');r=ccb(rt,name)}}return r}
 async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free?0:cost(m,a),rg=rng(o,a);
-  if(isNP(a)&&!counter&&!free)await npFx(m,a);
+  if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);await npFx(m,a)}
   const r=ccb(hitR(m,o,a),a.name,sum(m,'spUp'));await wait(m.ai?350:150);
   if(!good(r)){log('攻撃は外れた（MPは消費しない）','ng');pop(o,'ミス','ng');return}
   if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses)m.used[a.name]=(m.used[a.name]||0)+1;
