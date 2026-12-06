@@ -40,9 +40,9 @@ async function loadMaps(){if(MAPS)return MAPS;let L=['fuyuki.json'];try{L=await(
 /* ---------- 準備 ---------- */
 async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).filter(([r])=>!r.boss);$('#board').innerHTML='';
   await loadMaps();if(!MAP)MAP=MAPS[0];
-  c.innerHTML=`<h3>聖杯戦争サバイバル</h3><label>舞台</label><div class="btns">${MAPS.map(m=>`<button class="btn pick${m===MAP?' on':''}" data-map="${esc(m.file)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small></button>`).join('')}</div>
+  c.innerHTML=`<h3>聖杯戦争サバイバル</h3><label>舞台</label><div class="btns two">${MAPS.map(m=>`<button class="btn pick${m===MAP?' on':''}" data-map="${esc(m.file)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small></button>`).join('')}</div>
   <label for="svname">マスターの名前</label><input id="svname" class="inp" maxlength="12" value="あなた">
-  <label>立場</label><div class="btns">${Object.entries(POS).map(([k,v],i)=>`<button class="btn pick${i?'':' on'}" data-pos="${k}"><b>${v.name}</b><small>${v.desc}（マスターの体力${v.mhp}）</small></button>`).join('')}</div>
+  <label>立場</label><div class="btns two">${Object.entries(POS).map(([k,v],i)=>`<button class="btn pick${i?'':' on'}" data-pos="${k}"><b>${v.name}</b><small>${v.desc}（マスターの体力${v.mhp}）</small></button>`).join('')}</div>
   <label for="svme">召喚するサーヴァント（同じクラスは1騎まで。7騎目はイレギュラー）</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.cls)}：${esc(r.name)}</option>`).join('')}</select>
   <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
   let pos='gosanke';
