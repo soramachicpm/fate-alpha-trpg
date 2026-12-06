@@ -61,6 +61,12 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 @keyframes ban{0%{opacity:0;transform:scaleX(.3)}15%{opacity:1;transform:scaleX(1)}80%{opacity:1}100%{opacity:0}}
 .logbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .log.brief .full,.log .short{display:none}.log.brief .short{display:inline}.log.brief .dice{display:none}
+.map{width:100%;height:auto;display:block;background:#0e1a1d;border:1px solid var(--line);border-radius:12px}
+.map line{stroke:#2c4549;stroke-width:2}
+.map circle{fill:#122024;stroke:var(--teal);stroke-width:2}.map .k-manor circle{stroke:var(--gold)}.map .k-church circle{stroke:var(--bone);fill:#262626}.map .k-city circle{stroke:#6b7d7a}
+.map .mine circle{stroke:var(--ink);stroke-width:4}.map .sel circle{fill:var(--red)}
+.map text{fill:var(--dim);font-size:11px;text-anchor:middle}.map .mk{fill:var(--gold);font:800 13px "Shippori Mincho B1",serif}.map .ley{fill:#6f8fd0;font-size:7px;text-anchor:start}
+.inp{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1a1d;font-size:16px}
 .skip{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--dim)}
 /* ---- 対峙レイアウト（相手が上・自分が下・真ん中に間合いの帯） ---- */
 .arena{display:grid;gap:8px}
@@ -71,6 +77,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 .field{position:relative;height:118px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#0d1a1d,#081012);overflow:hidden}
 .track{position:absolute;left:6%;right:6%;top:36px;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
 .tok{position:absolute;top:12px;width:50px;height:50px;margin-left:-25px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:3px double var(--bone);font:800 22px/1 "Shippori Mincho B1",serif;color:var(--bone);transition:left .55s cubic-bezier(.3,1.4,.5,1)}
+.tok.sm{width:40px;height:40px;margin-left:-20px;font-size:18px;top:16px}
 .tok.me{border-color:#e9a0ab;color:#f3c3ca}.tok.now{box-shadow:0 0 0 3px #ddd2ba55}
 .tok.charge::before{content:"";position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(var(--gold),transparent 30%,var(--red) 50%,transparent 80%,var(--gold));-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%);animation:spin 1.1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -96,7 +103,7 @@ button.chip{background:none;font:inherit;font-size:12px;cursor:pointer;line-heig
 #tip.on{display:block;animation:pop2 .2s}
 @keyframes pop2{from{opacity:0;transform:translate(-50%,8px)}}
 /* 行動ボタンを画面下に固定（戦闘中） */
-body.battle #ctl{position:sticky;bottom:0;z-index:5;margin:12px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0b1315f0,#0b1315);border-top:1px solid var(--line);max-height:42vh;overflow-y:auto}
+body.battle #ctl{position:sticky;bottom:0;z-index:5;margin:12px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0b1315f0,#0b1315);border-top:1px solid var(--line);max-height:56vh;overflow-y:auto}
 body.battle .log{height:min(32vh,300px)}
 #ctl>h3{font-size:16px}
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;cursor:pointer}.tabs button.on{background:var(--panel);border-color:var(--bone);color:var(--bone)}
@@ -150,14 +157,7 @@ body.battle .log{height:min(32vh,300px)}
 @media(max-width:420px){.detail{grid-template-columns:1fr}.detail svg{max-width:200px;margin:0 auto}}
 .radar text{font-size:9px;fill:var(--dim)}
 .memo{font-size:14px;color:var(--bone);margin:6px 0 0}
-/* サバイバル：夜の地図・昼のカード・朝の報せ */
-.map{position:relative;aspect-ratio:16/10;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 70% 20%,#1a2c40,#081012 70%)}
-.map svg{position:absolute;inset:0;width:100%;height:100%}
-.map .loc{position:absolute;transform:translate(-50%,-50%);font-size:11px;color:var(--dim);text-align:center;white-space:nowrap}
-.map .loc i{display:block;width:6px;height:6px;margin:0 auto 2px;border-radius:50%;background:var(--line)}
-.mt{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--bone);font:800 16px/1 "Shippori Mincho B1",serif;color:var(--bone);transition:left .8s,top .8s}
-.mt.me{border-color:#e9a0ab;color:#f3c3ca;box-shadow:0 0 12px #c62f45}.mt.al{border-color:var(--teal)}.mt.unk{border-style:dashed}.mt.unk::after{content:"？";position:absolute;right:-8px;top:-8px;font-size:11px;color:var(--gold)}
-.mt.fight{animation:pulse .8s ease-in-out infinite}
+/* サバイバル：昼のカード・朝の報せ・脱落・聖杯 */
 @keyframes pulse{50%{box-shadow:0 0 0 6px #c62f4566}}
 .btns.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
 .btns.cards .btn{min-height:150px;display:grid;align-content:center;justify-items:center;text-align:center;gap:4px;background:linear-gradient(160deg,#16282c,#0e1a1d);border:1px solid #3a5a5e}
@@ -195,8 +195,9 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=8"></script>
-<script src="js/palette.js?v=8"></script>
-<script src="js/ai.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/sfx.js?v=14"></script>
+<script src="js/palette.js?v=14"></script>
+<script src="js/ai.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+<script src="js/survival.js?v=14"></script>
 </body></html>

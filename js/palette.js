@@ -9,7 +9,7 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
-  ally:()=>'味方用（1対1では使えない）',hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
+  ally:()=>'味方用（1対1では使えない）',cover:()=>'味方のダメージを肩代わり',allyArmor:v=>`味方の装甲+${v}`,hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
 const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];let sm;
@@ -52,7 +52,7 @@ function fx(note){
     t(/相殺値\s*\+\s*(\d+)/,m=>f.soUp=+m[1])||t(/装甲\s*\+\s*(\d+)/,m=>f.armorUp=+m[1]);
     t(/^宝具は\s*1÷(\d+)$/,m=>f.cutNP=1/+m[1])||t(/最終ダメージを\s*1÷(\d+)/,m=>f.cut=1/+m[1])||t(/(?:敵攻撃|ダメージ)半(?:減|分カット)/,()=>f.cut=.5);
     t(/被ダメージ\s*([\d.]+)\s*倍/,m=>f.vuln=+m[1]);
-    t(/味方一人/,()=>f.ally=1);t(/攻撃不可/,()=>f.noAtk=1);t(/本気モードへ移行/,()=>f.form=1);t(/近接攻撃を自動回避/,()=>f.meleeImm=1);t(/^(.+?)(?:搭乗|展開)中のみ(?:使用可)?$/,m=>f.need=[m[1]]);t(/HP回復(?:効果)?を\s*(\d+)\s*T封印/,m=>f.healBlock=+m[1]);t(/脱出不可で永続\((.+?)\)$/,m=>f.permBind=m[1].split(/[・、,]/));t(/装甲・シールド半減/,()=>{f.halfArmor=1;f.halfShield=1});t(/格上には判定\s*-\s*(\d+)/,m=>f.vsUp=+m[1]);
+    t(/味方一人/,()=>f.ally=1);t(/味方ダメージ肩代わり/,()=>f.cover=1);t(/味方装甲\s*\+\s*(\d+)/,m=>f.allyArmor=+m[1]);t(/攻撃不可/,()=>f.noAtk=1);t(/本気モードへ移行/,()=>f.form=1);t(/近接攻撃を自動回避/,()=>f.meleeImm=1);t(/^(.+?)(?:搭乗|展開)中のみ(?:使用可)?$/,m=>f.need=[m[1]]);t(/HP回復(?:効果)?を\s*(\d+)\s*T封印/,m=>f.healBlock=+m[1]);t(/脱出不可で永続\((.+?)\)$/,m=>f.permBind=m[1].split(/[・、,]/));t(/装甲・シールド半減/,()=>{f.halfArmor=1;f.halfShield=1});t(/格上には判定\s*-\s*(\d+)/,m=>f.vsUp=+m[1]);
     t(/HPを?\s*(\d+D\d+(?:\+\d+)?)\s*(?:自動)?回復/i,m=>f.heal=m[1].toUpperCase())||t(/自己回復|自身のHP回復|急速(?:回復|再生)|自己修復|即時(?:回復|再生)/,()=>f.healAct=1);
     t(/HP\s*(\d+)\s*%以下(?:で|のみ|の時)?(?:発動|使用)?/,m=>f.hpBelow=+m[1]);
     t(/MP全回復/,()=>f.mpFull=1)||t(/MP\s*(\d+)\s*(?:自動)?回復/,m=>f.mpRegen=+m[1]);
