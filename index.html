@@ -50,6 +50,17 @@ textarea{font:14px/1.6 "M PLUS 1 Code",monospace;resize:vertical}
 .roster{display:grid;gap:8px;margin-top:10px}
 .warn{color:#f0a4ae;margin:8px 0 0}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:400;font-size:13px}td.r{text-align:right;white-space:nowrap}
+.arena{position:relative}
+.dist{text-align:center;margin:8px 0 0}.dist span{display:inline-block;padding:2px 14px;border-radius:20px;border:1px solid var(--line);color:var(--dim);font-size:14px}.dist span.near{border-color:var(--red);color:#f0a4ae}
+#fxl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;top:38%;transform:translateX(-50%);font:800 clamp(30px,8vw,46px)/1 "Shippori Mincho B1",serif;color:var(--ink);text-shadow:0 2px 10px #000;animation:pop 1.3s ease-out forwards}
+.pop.dmg{color:#ff8c9b}.pop.ok{color:#7fd8cf}.pop.ng{color:#8a9a97}.pop.sp{color:var(--gold)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.banner{position:absolute;left:0;right:0;top:30%;padding:14px 10px;text-align:center;background:linear-gradient(90deg,transparent,#3a0d16ee 20%,#3a0d16ee 80%,transparent);font:800 clamp(22px,6vw,34px)/1.2 "Shippori Mincho B1",serif;color:var(--gold);animation:ban 1.3s ease-out forwards}
+.banner small{display:block;font:400 13px "Zen Kaku Gothic New",sans-serif;color:var(--bone)}
+@keyframes ban{0%{opacity:0;transform:scaleX(.3)}15%{opacity:1;transform:scaleX(1)}80%{opacity:1}100%{opacity:0}}
+.logbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.log.brief .full,.log .short{display:none}.log.brief .short{display:inline}.log.brief .dice{display:none}
 .skip{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--dim)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
 @media(max-width:480px){.card{padding:10px}.sig{width:34px;height:34px;font-size:16px}}
@@ -62,7 +73,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 <div id="board"></div>
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
-<script src="js/palette.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/app.js"></script>
+<script src="js/palette.js?v=7"></script>
+<script src="js/ai.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body></html>
