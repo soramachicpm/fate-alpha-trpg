@@ -205,7 +205,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
   SV.day++;if(SV.day>40){SV.over=true;return}return day()}
 
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
-function fighter(p,n){const m=E().F(p.c,!p.me||SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();if(p.serious)m.serious=1;
+function fighter(p,n){const m=E().F(p.c,!p.me||SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
 function fight(TA,TB,n,amb){const ps=TA.concat(TB),watch=ps.some(p=>p.me)&&!SV.auto;TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
   return new Promise(res=>{const M=new Map(),P=new Map(),np=new Set();ps.forEach(p=>{const m=fighter(p,n);m.team=TA.includes(p)?0:1;M.set(p,m);P.set(m,p)});
@@ -215,7 +215,7 @@ function fight(TA,TB,n,amb){const ps=TA.concat(TB),watch=ps.some(p=>p.me)&&!SV.a
     const onNP=m=>{const p=P.get(m);np.add(p);ps.forEach(q=>{const o=M.get(q);if(o.team===m.team)return;o.tnk.add(m);
         if(nameIt(q,p)&&watch){g.mask.delete(p.c.name);E().log(`真名看破——${esc(p.c.cls)}のサーヴァントの正体は${esc(p.c.name)}！`,'sp');E().draw()}})};
     const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,maxRd:SV.day<=2?5:0,mask,onNP,opt:{...E().OPT},done:k=>{
-      ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}
+      ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.min(mx(p),Math.max(0,m.hp));p.mp=Math.max(0,m.mp);p.gl=m.gl;
         if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){p.alive=false;servantDown(p)}});
       for(const [S,O] of [[TA,TB],[TB,TA]])for(const q of O.filter(q=>!q.alive)){const p=S.filter(p=>p.alive).sort((u,v)=>(v.me?1:0)-(u.me?1:0))[0];if(!p)continue;
         p.kills=(p.kills||0)+1;if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
