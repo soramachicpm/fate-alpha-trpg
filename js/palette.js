@@ -9,7 +9,7 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
-  ally:()=>'味方用（1対1では使えない）',shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃'};
+  ally:()=>'味方用（1対1では使えない）',shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
 const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];
@@ -33,7 +33,7 @@ function fx(note){
     t(/スペシャル発生率\s*\+\s*(\d+)/,m=>f.spUp=+m[1]);
     t(/完全遮断/,()=>f.barrier=1);
     t(/回避・相殺に?\s*\+\s*(\d+)/,m=>f.defUp=+m[1])||t(/飛び道具回避\s*\+\s*(\d+)/,m=>f.evaRanged=+m[1])||t(/回避\s*\+\s*(\d+)/,m=>f.evaUp=+m[1]);
-    t(/^近接$/,()=>f.melee=1);t(/^射撃$/,()=>f.ranged=1);
+    t(/^近接$/,()=>f.melee=1);t(/^射撃$/,()=>f.ranged=1);t(/^飛び道具$/,()=>f.missile=1);t(/^剣$/,()=>f.sword=1);
     t(/ダメ(?:ージ)?ダイス\s*\+\s*(\d+)(?![D\d])/i,m=>f.dieUp=+m[1])||t(/ダメ(?:ージ)?(?:ダイス)?に?\s*\+\s*(\d+D\d+|\d+)/i,m=>f.dmgPlus=m[1].toUpperCase());
     t(/判定\s*\+\s*(\d+)/,m=>f.rateUp=+m[1]);
     t(/命中\s*\+\s*(\d+)/,m=>f.hitUp=+m[1]);
