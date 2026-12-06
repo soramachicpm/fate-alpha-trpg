@@ -421,7 +421,7 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
   return v}
 /* 間合いのAI：今の距離と反対の距離で「自分の最善の攻撃 − 相手の脅威×慎重さ」を比べ、得なら動く */
 function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));return b-threat(o,m)*(.4+p.caution)}finally{dSet(m,o,k)}}
-async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(oth==='near'&&(m.pass||0)>=2&&(o.pass||0)>=2?m.pass*3:0);/* 両者とも攻めない睨み合いが続いたら間合いを詰める（60R引き分けの防止） */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
+async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(oth==='near'&&(m.pass||0)>=2&&((o.pass||0)>=2||mates(m).some(x=>dGet(o,x)==='near'))?m.pass*3:0);/* 両者とも攻めない睨み合い、または味方が相手と組み合っているのに自分だけ遠くで様子見が続いたら間合いを詰める */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
 async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(G.over)return;
   if(escOK(m)&&m.hp<m.max*(.35+.3*p.caution)&&(effHP(m)<=threat(o,m)*2.5||m.hp/m.max<o.hp/o.max-.25)&&Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))))<effHP(o)*.8&&Math.random()<.4+.5*p.caution-.3*p.agg){await flee(m);return}await aiMove(m,o,p);if(G.over)return;
   const done=new Set(),buffs=async now=>{for(let i=0;i<5&&!G.over;i++){const mv=mpVal(m,o,p),bn=Math.max(0,...atkList(m,o).map(x=>est(m,o,x,shotsOf(m,o,x))));
