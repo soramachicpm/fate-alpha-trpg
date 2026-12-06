@@ -1,7 +1,7 @@
 /* ココフォリアのチャットパレットを読み込んでキャラデータにする */
 window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
-const LABEL={turns:v=>`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',antiSure:()=>'必中無効',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',evaUp:v=>`回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,rateUp:v=>`判定+${v}`,oppDef:v=>`相手の回避/相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可'};
+const LABEL={turns:v=>`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',antiSure:()=>'必中無効',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',evaUp:v=>`回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,rateUp:v=>`判定+${v}`,oppDef:v=>`相手の回避/相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',melee:()=>'近接',ranged:()=>'射撃',evaRanged:v=>`対射撃 回避+${v}`};
 function fx(note){
   const f={},un=[];
   note.split(/[\/:]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
@@ -13,20 +13,21 @@ function fx(note){
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
     t(/MP消費\s*0/,()=>f.free=1);
     t(/次T.*MP半減/,()=>f.halfNext=1);
-    t(/回避\s*\+\s*(\d+)/,m=>f.evaUp=+m[1]);
+    t(/飛び道具回避\s*\+\s*(\d+)/,m=>f.evaRanged=+m[1])||t(/回避\s*\+\s*(\d+)/,m=>f.evaUp=+m[1]);
+    t(/^近接$/,()=>f.melee=1);t(/^射撃$/,()=>f.ranged=1);
     t(/ダメージ\s*\+\s*(\d+)/,m=>f.dmgPlus=+m[1]);
     t(/判定\s*\+\s*(\d+)/,m=>f.rateUp=+m[1]);
     t(/回避.{0,3}相殺\s*-\s*(\d+)|回避\s*-\s*(\d+)/,m=>f.oppDef=+(m[1]||m[2]));
     t(/(?:耐久|シールド)\s*(\d+)/,m=>f.shield=+m[1]);
     t(/コピー/,()=>f.copy=1);
-    t(/^通常攻撃$/,()=>{});
+    t(/^通常攻撃$/,()=>{});t(/^戦闘中.?1回$/,()=>{});t(/^戦闘中.?1回$/,()=>{});
     t(/相殺不可/,()=>f.noSo=1);
     if(!hit)un.push(seg);
   });
   f.unknown=un;return f}
 function parse(src){
   const text=String(src).normalize('NFKC');
-  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',shield:0,acts:[],autos:[],skipped:[],src:String(src)};
+  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',shield:0,parry:0,checks:{},acts:[],autos:[],skipped:[],src:String(src)};
   const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield'};
   let once=false,lastState=null;const dm=[];
   for(const raw of text.split(/\r?\n/)){
@@ -36,17 +37,20 @@ function parse(src){
     if((m=l.match(/^CCB<=\s*(\{[^}]*\}|\d+)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/i))){
       const name=m[2],note=m[3]||'';
       if(name==='回避'){if(/^\d+$/.test(m[1]))ch.eva=+m[1];continue}
-      if(name==='相殺'){ch.so=+m[1]||80;continue}
+      if(/^(STR|DEX|CON|POW|INT|APP|SIZ|EDU)\s*×|^幸運$/.test(name)){ch.checks[name.replace(/\s*×.*/,'')]=+m[1]||0;continue}
+      if(name==='相殺'||/^相殺・/.test(name)){ch.so=+m[1]||80;continue}
+      if(name.startsWith('パリィ')){ch.parry=+m[1]||0;continue}
       if(name.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),fx:fx(note),dmg:null,vars:[]};
       if(a.fx.turns){a.stateName=a.fx.state||a.base;lastState=a.stateName}
       ch.acts.push(a);continue}
     if((m=l.match(/^(\S+?)\s*【(.+?)】\s*(?:\((.*)\))?\s*$/))){
       const f=m[1].replace(/\{装甲\}\+?/,'').toUpperCase(),key=m[2],note=m[3]||'';
-      if(key==='相殺判定'){ch.sd=f;continue}
+      if(key==='相殺判定'||/^相殺判定\s*:[^(]*$/.test(key)&&!/宝具/.test(key)){ch.sd=f;continue}
+      if(/^相殺判定/.test(key)){ch.skipped.push(l+'（特殊な相殺は未対応）');continue}
       if(key.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       if(!/^[0-9+D]+$/.test(f)){ch.skipped.push(l);continue}
-      if(/回復/.test(key)){ch.skipped.push(l+'（回復は未対応）');continue}
+      if(/回復/.test(key+note)){ch.skipped.push(l+'（回復は未対応）');continue}
       if(/ターン終了時|自動/.test(key+note)){ch.autos.push({f,key,state:lastState});continue}
       dm.push({f,key:key.replace(/^ダメージ\s*:\s*/,''),line:l});continue}
     ch.skipped.push(l)}

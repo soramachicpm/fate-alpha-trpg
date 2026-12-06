@@ -25,7 +25,8 @@ const sum=(m,k)=>act(m).reduce((t,s)=>t+(+s.fx[k]||0),0);
 const inState=(m,n)=>!!(m.states[n]&&m.states[n].left>0);
 const cost=(m,a)=>(a.kind==='atk'&&has(m,'free'))?0:m.half?Math.ceil(a.mp/2):a.mp;
 const rate=(m,r)=>r+sum(m,'rateUp');
-const evaR=(d,a)=>d.c.eva+sum(d,'evaUp')+(d.tmp.eva&&d.tmp.eva.left>0?d.tmp.eva.v:0)+sum(d,'rateUp')-sum(a,'oppDef')-d.fat;
+const rng=(m,a)=>a?(a.fx.copy?(m.last&&m.last.r):a.fx.ranged?'ranged':a.fx.melee?'melee':null):null;
+const evaR=(d,a,k)=>d.c.eva+sum(d,'evaUp')+(rng(d,k)==='ranged'?sum(d,'evaRanged'):0)+(d.tmp.eva&&d.tmp.eva.left>0?d.tmp.eva.v:0)+sum(d,'rateUp')-sum(a,'oppDef')-d.fat;
 const soR=(d,a)=>d.c.so+sum(d,'rateUp')-sum(a,'oppDef');
 const formula=(m,o,a)=>{if(a.fx.copy)return o.last?o.last.f:null;let f=a.dmg;a.vars.forEach(v=>{if(inState(m,v.state))f=v.f});return f};
 const isNormal=a=>a.kind==='atk'&&a.mp===0&&!a.fx.copy;
@@ -53,20 +54,22 @@ function damage(o,v){if(o.shield>0&&v>0){const s=Math.min(o.shield,v);o.shield-=
   if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);o.fat=0;log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg')}if(o.hp<=0)G.over=true;draw()}
 async function buff(m,a){const c=cost(m,a),r=ccb(rate(m,a.rate),a.name);
   if(good(r)){if(r!=='sp')m.mp-=c;else if(c)log('スペシャル：MP消費なし','sp');applyFx(m,a);if(a.once)m.used[a.name]=1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||'発動')}`,'ok')}else log('不発。MPは消費しない','ng');draw()}
-async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a);
+async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a),rg=rng(o,a);
   const r=ccb(rate(m,a.rate),a.name);await wait(m.ai?350:150);
   if(!good(r)){log('攻撃は外れた（MPは消費しない）','ng');return}
   if(r!=='sp')m.mp-=c;else if(c)log('スペシャル：MP消費なし','sp');
-  applyFx(m,a);if(!a.fx.copy)m.last={n:a.name,f};
+  applyFx(m,a);if(!a.fx.copy)m.last={n:a.name,f,r:rg};
   let sure=(a.fx.sure&&!a.fx.turns)||has(m,'sure'),dbl=false;const noSo=!!a.fx.noSo;
-  if(r==='sp'){const ch=m.ai?((!sure&&evaR(o,m)>=50)?'sure':'dbl'):await ask('スペシャル！ 効果を選ぶ',[{id:'dbl',b:'威力2倍',s:'ダメージを2倍にする'},{id:'sure',b:'必中',s:'相手は回避できない',dis:sure}]);
+  if(r==='sp'){const ch=m.ai?((!sure&&evaR(o,m,a)>=50)?'sure':'dbl'):await ask('スペシャル！ 効果を選ぶ',[{id:'dbl',b:'威力2倍',s:'ダメージを2倍にする'},{id:'sure',b:'必中',s:'相手は回避できない',dis:sure}]);
     if(ch==='dbl'){dbl=true;log('スペシャル効果：威力2倍','sp')}else{sure=true;log('スペシャル効果：必中','sp')}}
   if(sure&&has(o,'antiSure')){sure=false;log('必中無効化により、必中が消えた','ok')}
   draw();const x=mult(m,a)*(dbl?2:1),exp=avg(f)*x+plus(m);
-  const opts=[{id:'eva',b:`回避（${evaR(o,m)}%）`,s:sure?'必中のため回避できない':'成功でダメージ0。スペシャルでカウンター',dis:sure},{id:'so',b:`相殺（${soR(o,m)}%）`,s:noSo?'相殺不可':`成功でダメージ −（装甲${o.c.armor}+${o.c.sd}）`,dis:noSo}];
-  let dc=(sure&&noSo)?'none':o.ai?aiDef(o,m,sure,noSo,exp):await ask(`${esc(m.c.name)}の「${esc(a.name)}」が来る！ 防御を選ぶ`,opts);
+  const opts=[{id:'eva',b:`回避（${evaR(o,m,a)}%）`,s:sure?'必中のため回避できない':'成功でダメージ0。スペシャルでカウンター',dis:sure},{id:'so',b:`相殺（${soR(o,m)}%）`,s:noSo?'相殺不可':`成功でダメージ −（装甲${o.c.armor}+${o.c.sd}）`,dis:noSo}];
+  const par=o.c.parry&&rg==='melee'&&!sure;if(par)opts.push({id:'par',b:`パリィ（${o.c.parry}%）`,s:'近接攻撃のみ。成功でダメージ0'});
+  let dc=(sure&&noSo)?'none':o.ai?aiDef(o,m,sure,noSo,exp,a,par):await ask(`${esc(m.c.name)}の「${esc(a.name)}」が来る！ 防御を選ぶ`,opts);
   await wait(o.ai?350:100);let red=o.c.armor,lab='装甲';
-  if(dc==='eva'){const rr=ccb(evaR(o,m),'回避');if(good(rr)){log(`${esc(o.c.name)}は回避した！`,'ok');if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
+  if(dc==='eva'){const rr=ccb(evaR(o,m,a),'回避');if(good(rr)){log(`${esc(o.c.name)}は回避した！`,'ok');if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
+  else if(dc==='par'){const rr=ccb(o.c.parry,'パリィ');if(good(rr)){log(`${esc(o.c.name)}はパリィで受け流した！`,'ok');draw();return}}
   else if(dc==='so'){const rr=ccb(soR(o,m),'相殺');if(good(rr)){const d=roll(`${o.c.armor}+${o.c.sd}`);log(`<span class="cmd">【相殺判定】</span> ${d.s}`);red=d.t;lab='相殺'}}
   const dm=roll(f),p=plus(m),v=dm.t*x+p;
   log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${x>1?` ×${x}`:''}${p?` +${p}`:''}`);
@@ -74,8 +77,8 @@ async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a
 async function counterAtk(m,o){const l=m.c.acts.filter(a=>a.kind==='atk'&&cost(m,a)===0&&formula(m,o,a));if(!l.length)return;
   const id=m.ai?l.sort((x,y)=>avg(formula(m,o,y))*mult(m,y)-avg(formula(m,o,x))*mult(m,x))[0].name:await ask('カウンター：MPを使わない技を選ぶ',l.map(a=>({id:a.name,b:esc(a.name),s:esc(desc(m,o,a)),k:'atk'})));
   await attack(m,o,m.c.acts.find(a=>a.name===id),true)}
-function aiDef(o,m,sure,noSo,exp){if(sure)return'so';if(noSo)return'eva';const e=evaR(o,m)/100,s=Math.min(1,soR(o,m)/100),ar=o.c.armor,sa=ar+avg(o.c.sd);
-  const Le=(1-e)*Math.max(0,exp-ar),Ls=s*Math.max(0,exp-sa)+(1-s)*Math.max(0,exp-ar);return Le<Ls?'eva':'so'}
+function aiDef(o,m,sure,noSo,exp,a,par){const pv=par?o.c.parry/100:0,Lp=(1-pv)*Math.max(0,exp-o.c.armor);if(sure)return'so';if(noSo)return par&&pv>evaR(o,m,a)/100?'par':'eva';const e=evaR(o,m,a)/100,s=Math.min(1,soR(o,m)/100),ar=o.c.armor,sa=ar+avg(o.c.sd);
+  const Le=(1-e)*Math.max(0,exp-ar),Ls=s*Math.max(0,exp-sa)+(1-s)*Math.max(0,exp-ar);return par&&Lp<Math.min(Le,Ls)?'par':Le<Ls?'eva':'so'}
 
 /* ---------- CPU ---------- */
 const bestAtk=(m,o)=>m.c.acts.filter(a=>a.kind==='atk'&&can(m,o,a)).sort((x,y)=>avg(formula(m,o,y))*mult(m,y)*y.rate-avg(formula(m,o,x))*mult(m,x)*x.rate)[0];
