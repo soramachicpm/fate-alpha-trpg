@@ -108,8 +108,19 @@ button.chip{background:none;font:inherit;font-size:12px;cursor:pointer;line-heig
 #tip.on{display:block;animation:pop2 .2s}
 @keyframes pop2{from{opacity:0;transform:translate(-50%,8px)}}
 /* 行動ボタンを画面下に固定（戦闘中） */
-body.battle #ctl{position:sticky;bottom:0;z-index:5;margin:12px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0b1315f0,#0b1315);border-top:1px solid var(--line);max-height:56vh;overflow-y:auto}
-body.battle .log{height:min(32vh,300px)}
+/* 戦闘中は1画面のアプリ型：盤面とログが中でスクロール、行動は下（PCは右）に固定。ページ自体はスクロールしない */
+body.battle{height:100vh;height:100dvh;overflow:hidden}
+body.battle .wrap{height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding:46px max(3vw,10px) 0}
+body.battle #board{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+body.battle #board>.arena{flex:0 0 auto}
+body.battle .logbar{flex:0 0 auto;margin-top:6px}body.battle .logbar .btn{min-height:30px;padding:3px 10px;font-size:12px}
+body.battle .log{flex:1 1 auto;height:auto;min-height:72px;margin-top:4px}
+body.battle #ctl{flex:0 0 auto;position:relative;z-index:5;margin:6px calc(-1*max(3vw,10px)) 0;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:#0b1315;border-top:1px solid var(--line);max-height:48vh;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:1000px){
+ body.battle .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,34%);grid-template-rows:minmax(0,1fr);column-gap:20px;padding:56px 24px 16px}
+ body.battle #ctl{margin:0;max-height:none;height:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+ body.battle .field{height:130px}
+}
 #ctl>h3{font-size:16px}
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;cursor:pointer}.tabs button.on{background:var(--panel);border-color:var(--bone);color:var(--bone)}
 .tabs button span{font-size:11px;color:var(--dim);margin-left:4px}
@@ -169,10 +180,32 @@ body.battle .log{height:min(32vh,300px)}
 .btns.cards .btn .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--bone);font:800 26px/1 "Shippori Mincho B1",serif;color:var(--bone)}
 .btns.cards .btn.atk .ic{border-color:var(--red);color:#f0a4ae}
 .btns.cards .btn:not([disabled]):hover{transform:translateY(-3px)}
+@media(max-width:600px){.btns.cards{grid-template-columns:1fr 1fr;gap:6px}.btns.cards .btn{min-height:0;grid-template-columns:auto 1fr;justify-items:start;align-items:center;text-align:left;column-gap:8px;row-gap:2px;padding:8px 10px}
+ .btns.cards .btn .ic{width:32px;height:32px;font-size:16px;border-width:1.5px}.btns.cards .btn b{font-size:14px}.btns.cards .btn small{grid-column:1/-1;font-size:11px;line-height:1.45}}
+/* サバイバル：地図は画面に収める。PCは地図・報せが左、行動が右 */
+body.sv .map{max-height:min(56vh,620px)}
+@media(min-width:1000px){body.sv:not(.battle) .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,36%);column-gap:20px;align-items:start}
+ body.sv:not(.battle) #ctl{position:sticky;top:56px;max-height:calc(100vh - 72px);overflow-y:auto;margin-top:0;padding-right:4px}
+ body.sv:not(.battle) #ctl .btns.cards{grid-template-columns:1fr 1fr}}
 .news{margin-top:12px;padding:14px 16px;border-radius:4px;background:#ddd2ba;color:#1c1a16;box-shadow:0 4px 18px #0008}
 .news h3{font-size:20px;border-bottom:3px double #1c1a16;padding-bottom:6px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
 .news h3 small{font:400 12px "Zen Kaku Gothic New",sans-serif}
-.news p{margin:0 0 6px;font-size:14px;line-height:1.6}.news p::before{content:"◆ ";color:#8a1a28}
+.news p{margin:0 0 6px;font-size:14px;line-height:1.6}
+/* 開閉できる欄 */
+details.pnl>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.pnl>summary::-webkit-details-marker{display:none}
+details.pnl>summary::after{content:"▾";margin-left:auto;color:var(--dim);transition:transform .2s}details.pnl:not([open])>summary::after{transform:rotate(-90deg)}
+.news.pnl{margin:0 0 10px;padding:10px 14px}.news.pnl>summary h3{border:0;margin:0;padding:0;flex:1}.news.pnl[open]>summary{border-bottom:3px double #1c1a16;padding-bottom:6px;margin-bottom:8px}.news.pnl>summary::after{color:#5a5040}
+.news .nw{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #b8ab90}.news .nw:last-child{border-bottom:0}
+.news .nw i{flex:0 0 auto;font:800 13px/22px "Shippori Mincho B1",serif;font-style:normal;width:22px;height:22px;text-align:center;border-radius:50%;background:#5a5040;color:#ddd2ba}
+.news .nw.rd i{background:#8a1a28}.news .nw.tl i{background:#1f5a54}.news .nw.gd i{background:#8a6a1c}.news .nw.me span{font-weight:700}
+.pnl.lg{margin:0 0 8px}.pnl.lg>summary{font-size:12px}
+.pnl.ros{margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pnl.ros[open]>summary{margin-bottom:6px}
+.rsl{display:flex;gap:4px}.rs{position:relative;display:inline-block}.rs .sig{width:30px;height:30px;font-size:14px}.rs.out{opacity:.35}.rs.me .sig{border-color:var(--ink);box-shadow:0 0 0 2px #fff4}.rs.al .sig{border-color:var(--gold)}
+.rs i{position:absolute;left:3px;bottom:-4px;height:3px;max-width:24px;background:var(--teal);border-radius:2px}
+.map .tg circle{stroke:var(--gold);stroke-width:3;animation:tgp 1.2s ease-in-out infinite}.map .tg{cursor:pointer}.map .tg text{fill:var(--bone)}
+.map .tg .hit{fill:#e0c07018;stroke:#e0c07066;stroke-width:1;animation:none}.map .tg:hover .hit,.map .tg:focus .hit{fill:#e0c07040}.map .tg:focus{outline:none}
+@keyframes tgp{50%{stroke-width:5;stroke:#fff1c0}}
+#ctl h3 .hint{display:block;font:400 12px "Zen Kaku Gothic New",sans-serif;color:var(--gold);margin-top:2px}
 .sig.dead{filter:grayscale(1);opacity:.6}.sig.shatter{animation:shatter 1.2s ease-out forwards}
 @keyframes shatter{0%{filter:none;transform:none}30%{transform:scale(1.2) rotate(-8deg);box-shadow:0 0 20px var(--red)}60%{clip-path:polygon(0 0,45% 0,55% 50%,100% 40%,100% 100%,40% 100%,50% 55%,0 60%)}100%{filter:grayscale(1);opacity:.6;transform:rotate(6deg);clip-path:polygon(0 0,45% 0,55% 50%,100% 40%,100% 100%,40% 100%,50% 55%,0 60%)}}
 .grail{position:fixed;inset:0;z-index:40;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;background:radial-gradient(circle,#3a2a08f0,#0b1315f8 70%);animation:dusk 1s ease-out reverse both;cursor:pointer}
@@ -184,7 +217,10 @@ body.battle .log{height:min(32vh,300px)}
 .wrap{padding-top:54px}
 body.battle .card{padding:8px 10px}body.battle .card h3{font-size:16px}body.battle .card .num{font-size:12px}body.battle .bar{margin:1px 0 4px;height:7px}
 body.battle .sig{width:34px;height:34px;font-size:16px}body.battle .field{height:104px}
-body.battle .log{height:min(22vh,200px)}
+.hm{display:grid;grid-template-columns:3fr 2fr;gap:0 12px;margin-top:6px}body.battle .hm{margin-top:2px}
+@media(max-width:999px){body.battle .card .row .num{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.battle .field{height:84px}body.battle .tok{top:6px;width:40px;height:40px;margin-left:-20px;font-size:18px}body.battle .track{top:26px}body.battle .dice{bottom:5px}body.battle .dice .g{height:9px;margin-top:3px}
+ body.battle .arena{gap:6px}body.battle .grid2{gap:6px}body.battle .dlab{top:16px}body.battle .tok.sm{top:10px;width:32px;height:32px;margin-left:-16px;font-size:15px}}
 body.battle #ctl .btns{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:6px}
 body.battle #ctl .btn{min-height:44px;padding:7px 10px}body.battle #ctl .btn small{font-size:12px}
 body.battle #ctl .btns.fixed{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
@@ -200,9 +236,9 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=21"></script>
-<script src="js/palette.js?v=21"></script>
-<script src="js/ai.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
-<script src="js/survival.js?v=21"></script>
+<script src="js/sfx.js?v=22"></script>
+<script src="js/palette.js?v=22"></script>
+<script src="js/ai.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
+<script src="js/survival.js?v=22"></script>
 </body></html>
