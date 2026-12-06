@@ -157,7 +157,7 @@ function cpuDay(p){if(!p.alive||p.stray)return;if(p.hp<mx(p)*.5||p.mp<p.c.mp*.3|
 /* ---------- 夜 ---------- */
 function cpuDest(p){if(p.betray&&p.betray.alive){p.amb=p.betray;p.betray=null;return p.amb.base}p.betray=null;
   if(p.hp<mx(p)*.5&&!p.stray)return p.base;const P=(window.AI&&AI.persona||{})[p.c.name]||{},agg=P.agg!=null?P.agg:.5;
-  if(Math.random()>.3+.5*agg+(alive().length<=3?.3:0)+(p.stray?.3:0))return p.base;const d=dist(p.base);
+  if(Math.random()>(.3+.5*agg)*(SV.day<=2?.35:SV.day===3?.6:1)+(alive().length<=3?.3:0)+(p.stray?.3:0))return p.base;const d=dist(p.base);
   const sc=q=>q.hp/mx(q)+d[q.base]*.15-(q.id===SV.bounty?.4:0),tg=alive().filter(q=>q!==p&&q!==p.ally&&knows(p,q)&&d[q.base]<=reach()&&node(q.base).kind!=='church').sort((a,b)=>sc(a)-sc(b))[0];if(tg)return tg.base;
   const pt=shuffle(within(p.base,2).filter(n=>n.kind!=='church'&&!baseAt(n.id)))[0];return pt?pt.id:p.base}
 async function night(){const al=alive(),me=meP();let mine=me&&me.base;
@@ -183,7 +183,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;
     SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：${y.back?'（拠点へ引き返して迎撃）':''}${party?'共闘——':''}${nms(A)} 対 ${nms(B)} → ${da.length===A.length&&db.length===B.length?'相打ち':db.length===B.length?`${nms(A.filter(p=>p.alive))}の勝利`:da.length===A.length?`${nms(B.filter(p=>p.alive))}の勝利`:'決着つかず、両者退いた'}${out.length?`。${nms(out)}は脱落`:''}`);x.back=y.back=0}
   al.forEach(p=>p.amb=null);
   for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-POS[q.pos].guard)masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`);else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
-  if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(++SV.quiet>=2){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
+  if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(SV.day>=3&&++SV.quiet>=2){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
   if(SV.me.fate!=='pair'&&!SV.auto&&SV.told!==SV.me.fate){SV.told=SV.me.fate;board();await ask(SV.me.fate==='drop'?'サーヴァントを失った。あなたは教会に保護された':'あなたは命を落とした',[{id:'n',b:SV.me.fate==='drop'?'教会で再起を待つ':'残りの戦いを見届ける',k:'main'}])}
   SV.day++;if(SV.day>40){SV.over=true;return}return day()}
 
@@ -193,7 +193,7 @@ function fighter(p,n){const m=E().F(p.c,!p.me||SV.auto);m.cs=p.cs;m.hp=p.hp;m.mp
 function fight(TA,TB,n,amb){const ps=TA.concat(TB),watch=ps.some(p=>p.me)&&!SV.auto;TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
   return new Promise(res=>{const M=new Map();ps.forEach(p=>{const m=fighter(p,n);m.team=TA.includes(p)?0:1;M.set(p,m)});
     const first=amb?M.get(amb):null;if(amb&&amb.amb&&M.get(amb.amb))M.get(amb.amb).fat=20;
-    const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,opt:{...E().OPT},done:k=>{
+    const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,maxRd:SV.day<=2?5:0,opt:{...E().OPT},done:k=>{
       ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.max(0,m.hp);p.mp=Math.max(0,m.mp);p.gl=m.gl;if(m.serious&&!p.serious){p.c=m.c;p.serious=1}
         if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){p.alive=false;servantDown(p)}});
       for(const [S,O] of [[TA,TB],[TB,TA]])for(const q of O.filter(q=>!q.alive)){const p=S.filter(p=>p.alive).sort((u,v)=>(v.me?1:0)-(u.me?1:0))[0];if(!p)continue;
