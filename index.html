@@ -200,7 +200,7 @@ body.sv .map{max-height:min(56vh,620px)}
  body.sv:not(.battle) #board{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
  body.sv:not(.battle) #ctl{flex:0 0 auto;margin:6px calc(-1*max(3vw,10px)) 0;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:#0b1315;border-top:1px solid var(--line);max-height:46vh;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain}
  body.sv:not(.battle) #ctl>h3{font-size:15px}
-body.sv:not(.battle) .news .nws{max-height:100px;overflow-y:auto;overscroll-behavior:contain}/* 報せが多い日も地図が見えるように */}
+body.sv:not(.battle) .news .nws{max-height:100px;overflow-y:auto;overscroll-behavior:contain}body.sv:not(.battle) .news .nws.all{max-height:none}/* 報せが多い日も地図が見えるように */}
 @media(min-width:1000px){body.sv:not(.battle) .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,36%);column-gap:20px;align-items:start}
  body.sv:not(.battle) #ctl{position:sticky;top:56px;max-height:calc(100vh - 72px);overflow-y:auto;margin-top:0;padding-right:4px}
  body.sv:not(.battle) #ctl .btns.cards{grid-template-columns:1fr 1fr}}
@@ -258,9 +258,9 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=29"></script>
-<script src="js/palette.js?v=29"></script>
-<script src="js/ai.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
-<script src="js/survival.js?v=29"></script>
+<script src="js/sfx.js?v=31"></script>
+<script src="js/palette.js?v=31"></script>
+<script src="js/ai.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
+<script src="js/survival.js?v=31"></script>
 </body></html>
