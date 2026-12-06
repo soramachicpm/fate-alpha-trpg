@@ -64,7 +64,7 @@ function say(m,sc,ctx={}){if(!G||G.sim||!m||!m.c.lines)return;const C=m.c.lines.
   if(P<1&&G.saidRd===G.rd&&G.saidBy===m)return;if(Math.random()>P)return;
   const nb=B.filter(l=>l!==m.lastLine),l=(nb.length?nb:B)[Math.floor(Math.random()*(nb.length||B.length))];m.lastLine=l;G.saidRd=G.rd;G.saidBy=m;
   log(`${esc(m.c.name)}「${esc(l.text)}」`,'say');const f=$('#fxl');if(!f||!f.appendChild||!G.f)return;const d=document.createElement('div');d.className='sayb '+(side(m)==='top'?'top':'bot');
-  d.style.left=(tN(m)>1?(tIx(m)?68:32):50)+'%';d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);f.appendChild(d);setTimeout(()=>d.remove(),2800)}
+  d.style.left=(tN(m)>1?(tIx(m)?68:32):50)+'%';d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);const k='sb'+G.f.indexOf(m);f.querySelectorAll('.sayb').forEach(x=>{if(x.dataset.k===k)x.remove()});d.dataset.k=k;f.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function pop(m,t,k){if(!G||G.sim)return;const l=$('#fxl');if(!l||!G.f)return;const d=document.createElement('div');d.className='pop '+(k||'');d.style.left=(tN(m)>1?(tIx(m)?72:28):44+Math.random()*12)+'%';d.style.top=side(m)==='top'?'6%':'70%';d.textContent=t;l.appendChild(d);setTimeout(()=>d.remove(),1400);
   if(k==='dmg'){const big=Math.abs(parseInt(t))>=m.max*.25;snd(big?'big':'hit');bump($('#s-'+side(m)),'hit');if(big)bump($('#arena'),'flash')}else if(t==='溜め'||t==='詠唱')snd('charge')}
 /* CCBの1D100ゲージ。成功域（緑）・スペシャル域（金）・ファンブル域（赤）に針が止まる */
@@ -160,8 +160,10 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   ${m.shield>0?`<div class="num">シールド ${m.shield}</div>${bar(m.shield,100,'sh')}`:''}<div>${ch}${T.join('')}</div></div>`}
 const boardHTML=()=>`<div class="arena" id="arena"><div class="slot" id="s-top"></div><div class="field" id="field"><div class="track"></div><div class="dlab" id="dlab"></div>
   <div class="dice" id="dice"><div class="t"><span id="dn">判定</span><b id="dr"></b></div><div class="g"><div class="z" id="dz" style="width:0"></div><div class="z s" id="ds" style="width:0"></div><div class="f"></div><div class="n" id="dneedle" style="left:0"></div></div></div></div>
-  <div class="slot" id="s-bot"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
-if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
+  <div class="slot" id="s-bot"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><span class="lgb"><button class="btn small" id="lgx" aria-expanded="false">ログを広げる</button><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></span></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
+const logX=on=>{if(!document.body)return;document.body.classList.toggle('logx',!!on);const b=$('#lgx');if(b){b.textContent=on?'閉じる':'ログを広げる';b.setAttribute('aria-expanded',on?'true':'false')}const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
+if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('logx'))logX(0)})}
+if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgx')){logX(!document.body.classList.contains('logx'));return}if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
   if(e.target.closest('#snd')){SFX.on=!SFX.on;updHud();snd('click')}
   const tp=e.target.closest('[data-tip]'),tip=$('#tip');if(tp&&tip){tip.textContent=tp.dataset.tip;tip.classList.add('on');clearTimeout(tip._t);tip._t=setTimeout(()=>tip.classList.remove('on'),3500)}});
 const setBattle=on=>{if(document.body&&document.body.classList)document.body.classList.toggle('battle',!!on)};
@@ -176,7 +178,7 @@ function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.f
     k.classList.toggle('me',!m.ai);k.classList.toggle('sm',two);k.classList.toggle('now',G.cur===m);k.classList.toggle('charge',!!m.charge);
     if(m._chv&&!m.charge&&!m._rel){const e=document.createElement('span');e.className='brk';k.appendChild(e);setTimeout(()=>e.remove(),700);snd('break')}if(!m.charge)m._rel=0;m._chv=!!m.charge});
   const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');d.textContent=`間合い${party()?'（'+dm.c.name.slice(0,6)+'↔'+opp(dm).c.name.slice(0,6)+'）':''}：${dn?'遠い':'近い'}`}updHud()}
-function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');setBattle(!!(document.getElementById&&document.getElementById('arena')));
+function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
   if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(\d+)%）$/);if(x){o.pc=x[1]+'%';o.b=o.b.replace(/（\d+%）$/,'')}});
   const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
   const TO=['攻撃','バフ','回復・他'],tabs=[...new Set(opts.filter(o=>o.tab).map(o=>o.tab))].sort((x,y)=>TO.indexOf(x)-TO.indexOf(y)),ix=opts.map((o,i)=>[o,i]);
