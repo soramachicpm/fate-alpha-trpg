@@ -7,7 +7,7 @@ function fx(note){
   note.split(/[\/:]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
     let hit=false;const t=(re,fn)=>{const m=seg.match(re);if(m){fn(m);hit=true;return true}return false};
     t(/消費MP\s*\d+/,()=>{});
-    t(/(\d+)\s*[tT](?!\s*最大)/,m=>f.turns=+m[1]);
+    t(/(\d+)\s*(?:[tT]|ターン)(?!\s*最大)/,m=>f.turns=+m[1]);
     t(/([^\d\s\x00-\x7F]+?)状態/,m=>f.state=m[1]);
     t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
@@ -17,7 +17,7 @@ function fx(note){
     t(/^近接$/,()=>f.melee=1);t(/^射撃$/,()=>f.ranged=1);
     t(/ダメージ\s*\+\s*(\d+)/,m=>f.dmgPlus=+m[1]);
     t(/判定\s*\+\s*(\d+)/,m=>f.rateUp=+m[1]);
-    t(/回避.{0,3}相殺\s*-\s*(\d+)|回避\s*-\s*(\d+)/,m=>f.oppDef=+(m[1]||m[2]));
+    t(/回避.{0,3}相殺(?:判定)?\s*-\s*(\d+)|回避\s*-\s*(\d+)/,m=>f.oppDef=+(m[1]||m[2]));
     t(/(?:耐久|シールド)\s*(\d+)/,m=>f.shield=+m[1]);
     t(/コピー/,()=>f.copy=1);
     t(/^通常攻撃$/,()=>{});t(/^戦闘中.?1回$/,()=>{});t(/^戦闘中.?1回$/,()=>{});
@@ -38,7 +38,7 @@ function parse(src){
       const name=m[2],note=m[3]||'';
       if(name==='回避'){if(/^\d+$/.test(m[1]))ch.eva=+m[1];continue}
       if(/^(STR|DEX|CON|POW|INT|APP|SIZ|EDU)\s*×|^幸運$/.test(name)){ch.checks[name.replace(/\s*×.*/,'')]=+m[1]||0;continue}
-      if(name==='相殺'||/^相殺・/.test(name)){ch.so=+m[1]||80;continue}
+      if(name==='相殺'||/^相殺[・:]/.test(name)){ch.so=+m[1]||80;continue}
       if(name.startsWith('パリィ')){ch.parry=+m[1]||0;continue}
       if(name.startsWith('魔力供給')){ch.skipped.push(l+'（使わない要素）');continue}
       const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),fx:fx(note),dmg:null,vars:[]};
