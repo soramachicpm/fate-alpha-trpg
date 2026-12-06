@@ -26,7 +26,7 @@ const prod=(m,k)=>act(m).reduce((t,s)=>t*(s.fx[k]||1),1);
 const inState=(m,n)=>!!(m.states[n]&&m.states[n].left>0);
 const stateLike=(m,k)=>Object.keys(m.states).find(n=>m.states[n].left>0&&n.includes(k));
 const isNP=a=>a.kind==='atk'&&(a.mp>=20||/宝具/.test(a.note));
-function cost(m,a){if(a.fx.mpAll)return m.mp;if(a.kind==='atk'&&has(m,'free')&&!isNP(a))return 0; // UBW中のMP0は宝具には効かない
+function cost(m,a){if(a.fx.mpAll)return m.mp;if(a.kind==='atk'&&has(m,'free')&&(!isNP(a)||a.fx.sword))return 0; // UBW中のMP0：宝具は剣の投影（剣タグ）だけ
 
   let c=a.mp;if(a.fx.mpAlt&&stateLike(m,a.fx.mpAlt.k))c=a.fx.mpAlt.mp;else if(isNP(a)&&has(m,'npHalf'))c=Math.ceil(c/2);
   if(m.half)c=Math.ceil(c/2);if(c>0&&has(m,'mpTenth'))c=Math.max(1,Math.floor(c/10));return c}
