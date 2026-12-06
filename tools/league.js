@@ -1,0 +1,14 @@
+// 全キャラ総当たりの総合勝率。使い方: node tools/league.js [1組あたりの試合数] [HP倍率]
+const fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');
+const els={};const mk=()=>({innerHTML:'',value:'',scrollTop:0,scrollHeight:0,appendChild(){},onclick:null});
+global.window=global;global.document={querySelector:s=>els[s]||(els[s]=mk()),createElement:()=>({className:'',innerHTML:''})};
+global.localStorage={getItem:()=>null,setItem(){}};
+global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
+for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));
+const N=+process.argv[2]||100,hp=+process.argv[3]||1;
+setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:hp,fat:false});const n=R.length,W=R.map(()=>0),G=R.map(()=>0);let rows=[];
+ for(let a=0;a<n;a++){let row=[];for(let b=0;b<n;b++){if(a===b){row.push('  - ');continue}if(b<a){row.push(null);continue}let w=[0,0];
+   for(let i=0;i<N;i++)await new Promise(res=>{T.setG({f:[T.F(R[a],true),T.F(R[b],true)],over:false,sim:true,opt:{...T.OPT},done:(k)=>{if(k!==null)w[k]++;res()}});T.run()});
+   row.push(String(Math.round(w[0]/N*100)).padStart(4));W[a]+=w[0];W[b]+=w[1];G[a]+=N;G[b]+=N}rows.push(row)}
+ for(let a=0;a<n;a++)for(let b=0;b<a;b++)rows[a][b]='   ?';
+ console.log('総合勝率（全員と'+N+'戦ずつ, HP×'+hp+'）');R.map((r,i)=>[r.name,W[i]/G[i]]).sort((x,y)=>y[1]-x[1]).forEach(([nm,v])=>console.log(' '+(v*100).toFixed(0).padStart(3)+'% '+nm))},100);
