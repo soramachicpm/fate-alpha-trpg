@@ -23,7 +23,7 @@ const act=m=>Object.values(m.states).filter(s=>s.left>0);
 const has=(m,k)=>act(m).some(s=>s.fx[k]);
 const sum=(m,k)=>act(m).reduce((t,s)=>t+(+s.fx[k]||0),0);
 const inState=(m,n)=>!!(m.states[n]&&m.states[n].left>0);
-const cost=(m,a)=>(a.kind==='atk'&&has(m,'free'))?0:m.half?Math.ceil(a.mp/2):a.mp;
+const cost=(m,a)=>a.fx.mpAll?m.mp:(a.kind==='atk'&&has(m,'free'))?0:m.half?Math.ceil(a.mp/2):a.mp;
 const rate=(m,r)=>r+sum(m,'rateUp');
 const rng=(m,a)=>a?(a.fx.copy?(m.last&&m.last.r):a.fx.ranged?'ranged':a.fx.melee?'melee':null):null;
 const evaR=(d,a,k)=>d.c.eva+sum(d,'evaUp')+(rng(d,k)==='ranged'?sum(d,'evaRanged'):0)+(d.tmp.eva&&d.tmp.eva.left>0?d.tmp.eva.v:0)+sum(d,'rateUp')-sum(a,'oppDef')-d.fat;
@@ -32,7 +32,7 @@ const formula=(m,o,a)=>{if(a.fx.copy)return o.last?o.last.f:null;let f=a.dmg;a.v
 const isNormal=a=>a.kind==='atk'&&a.mp===0&&!a.fx.copy;
 const mult=(m,a)=>isNormal(a)?Math.max(1,...act(m).map(s=>s.fx.normalX||1)):1;
 const plus=m=>(m.tmp.dmg||0)+sum(m,'dmgPlus');
-const can=(m,o,a)=>!!a&&cost(m,a)<=m.mp&&!(a.once&&m.used[a.name])&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='atk'&&!formula(m,o,a));
+const can=(m,o,a)=>!!a&&cost(m,a)<=m.mp&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='atk'&&!formula(m,o,a));
 function desc(m,o,a){const p=[];if(a.kind==='atk'){if(a.fx.copy)p.push(o.last?`コピー：${o.last.n}（${o.last.f}）`:'相手が攻撃するとコピーできる');else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${x}`)}
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
 function applyFx(m,a){const f=a.fx;if(f.turns)m.states[a.stateName]={left:f.turns+(a.kind==='atk'?1:0),fx:f};
@@ -58,6 +58,7 @@ async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a
   const r=ccb(rate(m,a.rate),a.name);await wait(m.ai?350:150);
   if(!good(r)){log('攻撃は外れた（MPは消費しない）','ng');return}
   if(r!=='sp')m.mp-=c;else if(c)log('スペシャル：MP消費なし','sp');
+  if(a.fx.selfLost&&!counter)m.lost=1;
   applyFx(m,a);if(!a.fx.copy)m.last={n:a.name,f,r:rg};
   let sure=(a.fx.sure&&!a.fx.turns)||has(m,'sure'),dbl=false;const noSo=!!a.fx.noSo;
   if(r==='sp'){const ch=m.ai?((!sure&&evaR(o,m,a)>=50)?'sure':'dbl'):await ask('スペシャル！ 効果を選ぶ',[{id:'dbl',b:'威力2倍',s:'ダメージを2倍にする'},{id:'sure',b:'必中',s:'相手は回避できない',dis:sure}]);
@@ -74,6 +75,7 @@ async function attack(m,o,a,counter){const f=formula(m,o,a),c=counter?0:cost(m,a
   const dm=roll(f),p=plus(m),v=dm.t*x+p;
   log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${x>1?` ×${x}`:''}${p?` +${p}`:''}`);
   const fin=Math.max(0,v-red);log(`${lab}で −${red} ＞ <b>${fin}ダメージ</b>`,'dmg');damage(o,fin)}
+async function attackL(m,o,a,counter){await attack(m,o,a,counter);if(m.lost&&m.hp>0){m.hp=0;G.over=true;log(`${esc(m.c.name)}は力を使い果たし、消滅した`,'dmg');draw()}}
 async function counterAtk(m,o){const l=m.c.acts.filter(a=>a.kind==='atk'&&cost(m,a)===0&&formula(m,o,a));if(!l.length)return;
   const id=m.ai?l.sort((x,y)=>avg(formula(m,o,y))*mult(m,y)-avg(formula(m,o,x))*mult(m,x))[0].name:await ask('カウンター：MPを使わない技を選ぶ',l.map(a=>({id:a.name,b:esc(a.name),s:esc(desc(m,o,a)),k:'atk'})));
   await attack(m,o,m.c.acts.find(a=>a.name===id),true)}
@@ -81,7 +83,7 @@ function aiDef(o,m,sure,noSo,exp,a,par){const pv=par?o.c.parry/100:0,Lp=(1-pv)*M
   const Le=(1-e)*Math.max(0,exp-ar),Ls=s*Math.max(0,exp-sa)+(1-s)*Math.max(0,exp-ar);return par&&Lp<Math.min(Le,Ls)?'par':Le<Ls?'eva':'so'}
 
 /* ---------- CPU ---------- */
-const bestAtk=(m,o)=>m.c.acts.filter(a=>a.kind==='atk'&&can(m,o,a)).sort((x,y)=>avg(formula(m,o,y))*mult(m,y)*y.rate-avg(formula(m,o,x))*mult(m,x)*x.rate)[0];
+const bestAtk=(m,o)=>m.c.acts.filter(a=>a.kind==='atk'&&can(m,o,a)&&!(a.fx.selfLost&&(m.hp>m.max*.25||avg(formula(m,o,a))-o.c.armor<o.hp+o.shield))).sort((x,y)=>avg(formula(m,o,y))*mult(m,y)*y.rate-avg(formula(m,o,x))*mult(m,x)*x.rate)[0];
 function helper(m,o){return{A:k=>m.c.acts.find(a=>a.name.includes(k)),can:a=>can(m,o,a),cost:a=>cost(m,a),inState,avg,log,
   tryB:async k=>{const a=m.c.acts.find(x=>x.kind==='buff'&&x.name.includes(k));if(a&&can(m,o,a)){await buff(m,a);await wait(400);return true}return false}}}
 async function aiTurn(m,o){await wait(500);const H=helper(m,o),pb=AI.playbooks[m.c.name];let atk=null;
@@ -89,11 +91,11 @@ async function aiTurn(m,o){await wait(500);const H=helper(m,o),pb=AI.playbooks[m
   else for(const a of m.c.acts.filter(x=>x.kind==='buff')){const f=a.fx;if(can(m,o,a)&&(f.sure||f.normalX||f.rateUp||f.antiSure||f.free||(f.shield&&m.shield<=0))){await buff(m,a);await wait(400)}}
   if(!atk||!can(m,o,atk))atk=bestAtk(m,o);
   if(!pb&&atk){const pw=m.c.acts.find(x=>x.kind==='buff'&&x.fx.dmgPlus&&can(m,o,x));if(pw&&m.mp>=cost(m,atk)+cost(m,pw)&&atk.mp>0){await buff(m,pw);await wait(400)}}
-  if(atk&&can(m,o,atk))await attack(m,o,atk);else log(`${esc(m.c.name)}は様子を見た`)}
+  if(atk&&can(m,o,atk))await attackL(m,o,atk);else log(`${esc(m.c.name)}は様子を見た`)}
 async function playerTurn(m,o){while(!G.over){const ops=m.c.acts.map(a=>({id:a.name,k:a.kind,dis:!can(m,o,a),b:`${a.kind==='buff'?'［バフ］':''}${esc(a.name)}`,s:esc(`${rate(m,a.rate)}% ・ MP${cost(m,a)} ・ ${desc(m,o,a)}`)}));
   ops.push({id:'__end',b:'ターン終了',s:'攻撃せずに終える'});
   const id=await ask('あなたのターン：バフは何回でも、攻撃すると終了',ops);if(id==='__end')return;const a=m.c.acts.find(x=>x.name===id);
-  if(a.kind==='buff')await buff(m,a);else{await attack(m,o,a);return}}}
+  if(a.kind==='buff')await buff(m,a);else{await attackL(m,o,a);return}}}
 
 /* ---------- ターン進行 ---------- */
 async function turn(m,o){G.cur=m;m.half=m.halfNext;m.halfNext=0;draw();log(`${esc(m.c.name)}のターン`,'sys');if(m.half)log('反動：このターンの全行動MP半減');
@@ -103,8 +105,8 @@ async function turn(m,o){G.cur=m;m.half=m.halfNext;m.halfNext=0;draw();log(`${es
   if(m.tmp.eva){m.tmp.eva.left--;if(m.tmp.eva.left<=0)delete m.tmp.eva}m.tmp.dmg=0;m.half=0;draw()}
 async function run(){const g=G,order=[...G.f].sort((a,b)=>b.c.sp-a.c.sp);log(`${esc(order[0].c.name)}（SP${order[0].c.sp}）が先攻`,'sys');
   for(let rd=1;!g.over&&G===g&&rd<=60;rd++){g.rd=rd;log(`— ラウンド${rd} —`,'sys');for(const m of order){if(g.over)break;await turn(m,opp(m));await wait(250)}}
-  if(G!==g)return;const w=G.f.find(x=>x.hp>0)||G.f[0];const draw60=!g.over;if(g.sim){g.done(draw60?null:G.f.indexOf(w),g.rd);return}
-  G.cur=null;draw();log(draw60?'60ラウンドで決着つかず':`${esc(w.c.name)}の勝利`,'sys');
+  if(G!==g)return;const w=G.f.find(x=>x.hp>0)||G.f[0];const draw60=!g.over||!G.f.some(x=>x.hp>0);if(g.sim){g.done(draw60?null:G.f.indexOf(w),g.rd);return}
+  G.cur=null;draw();log(draw60?(g.over?'相打ち':'60ラウンドで決着つかず'):`${esc(w.c.name)}の勝利`,'sys');
   const r=await ask(draw60?'引き分け':`決着：${esc(w.c.name)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'設定に戻る'}]);r==='again'?start():menu()}
 function F(c,ai){return{c,ai,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:{},tmp:{},used:{},half:0,halfNext:0,last:null,fat:0}}
 function start(){const A=ROSTER[OPT.a],B=ROSTER[OPT.b];G={f:[F(A,OPT.ctl!=='a'),F(B,OPT.ctl!=='b')],over:false,cur:null,opt:{...OPT}};

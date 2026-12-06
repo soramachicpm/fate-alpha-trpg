@@ -1,12 +1,12 @@
 /* ココフォリアのチャットパレットを読み込んでキャラデータにする */
 window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
-const LABEL={turns:v=>`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',antiSure:()=>'必中無効',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',evaUp:v=>`回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,rateUp:v=>`判定+${v}`,oppDef:v=>`相手の回避/相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',melee:()=>'近接',ranged:()=>'射撃',evaRanged:v=>`対射撃 回避+${v}`};
+const LABEL={turns:v=>`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',antiSure:()=>'必中無効',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',evaUp:v=>`回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,rateUp:v=>`判定+${v}`,oppDef:v=>`相手の回避/相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',melee:()=>'近接',ranged:()=>'射撃',evaRanged:v=>`対射撃 回避+${v}`};
 function fx(note){
   const f={},un=[];
   note.split(/[\/:]/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
     let hit=false;const t=(re,fn)=>{const m=seg.match(re);if(m){fn(m);hit=true;return true}return false};
-    t(/消費MP\s*\d+/,()=>{});
+    t(/消費MP\s*\d+/,()=>{});t(/消費全MP/,()=>f.mpAll=1);t(/自身.{0,3}ロスト/,()=>f.selfLost=1);
     t(/(\d+)\s*(?:[tT]|ターン)(?!\s*最大)/,m=>f.turns=+m[1]);
     t(/([^\d\s\x00-\x7F]+?)状態/,m=>f.state=m[1]);
     t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
