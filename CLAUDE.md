@@ -6,6 +6,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 
 - 非公式・非営利のファンゲーム。キャラの絵（既存キャラのイラストや似せた絵）は描かない。クラスの漢字印章で表す
 - 作者はスマホ（claude.aiアプリ）とWindows PC（GitHub Desktop）を使う。返答は日本語、短く
+- push したら毎回 Claude が main への PR を作る（作者の依頼 2026-12）。マージは作者
 - 公開先：GitHub Pages（main / root）→ https://soramachicpm.github.io/fate-alpha-trpg/
 
 ## ファイル構成
