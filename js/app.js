@@ -180,7 +180,7 @@ function aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps){const ar=arm(o,a),hit=v=>Math
    定石で手順を固定せず、状況（HP・MP・相手の宝具・バフ）に応じて動く。点数には少しゆらぎを入れる */
 const PDEF={agg:.5,npRes:.3,caution:.5,trick:.3,rand:.15,eva:1,so:1,alt:1,desperate:.35,finish:.4};
 const pers=m=>Object.assign({},PDEF,(window.AI&&AI.persona||{})[m.c.name]||{});
-const effHP=(o,a)=>o.hp+(a&&a.fx.ignShield?0:o.shield);
+const effHP=(o,a)=>o.hp+(a&&a.fx.ignShield?0:o.shield)+(o.gl||[]).reduce((t,n,i)=>t+(n>0?(o.c.guts[i].hp+(o.c.guts[i].over||40))*n:0),0); // 耐える・蘇生のストックも削り切る必要がある
 function withS(m,a,fn){ // 技を使った後の状態を仮に作って計算する
   const f=a.fx,key=a.stateName||a.name,prev=m.states[key],t={dmg:m.tmp.dmg,die:m.tmp.die,hit:m.tmp.hit,eva:m.tmp.eva},sh=m.shield;
   if(f.turns)m.states[key]={left:f.turns,fx:f};else{m.tmp={...m.tmp,dmg:[...m.tmp.dmg,...(f.dmgPlus?[f.dmgPlus]:[])],die:(m.tmp.die||0)+(f.dieUp||0),hit:(m.tmp.hit||0)+(f.hitUp||0)};if(f.evaUp)m.tmp.eva={v:f.evaUp,left:2}}
