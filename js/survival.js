@@ -170,7 +170,7 @@ async function strays(){for(const p of alive().filter(x=>x.stray)){p.strayD++;
     if(!(p.c.cls==='弓'&&p.strayD<=SOLO)){p.hp-=Math.round(mx(p)*.2);if(p.hp<=0){p.hp=0;p.alive=false;SV.news.push(`はぐれの${esc(nm(p))}は魔力が尽きて消えた`);continue}}
     if(!SV.drop.some(x=>x.ex!==p.c.name)||Math.random()>.6)continue;const d=shuffle(SV.drop.filter(x=>x.ex!==p.c.name)).sort((a,b)=>(b.me&&!SV.auto)-(a.me&&!SV.auto))[0];
     if(d.me&&!SV.auto){board();const r=await ask(`はぐれサーヴァント「${esc(p.c.name)}」（${esc(p.c.cls)}・HP${p.hp}/${mx(p)}）が契約を求めている。再契約する？`,[{id:'y',b:'再契約する',k:'main',s:'令呪1画を授かり、戦いに戻る'},{id:'n',b:'断る'}]);if(r!=='y'){SV.drop=SV.drop.filter(x=>x!==d||(d.no=(d.no||0)+1)<3);continue}}
-    SV.drop=SV.drop.filter(x=>x!==d);Object.assign(p,{stray:0,me:!!d.me,name:d.name,pos:d.pos,m:d.m,mhp:Math.max(1,d.mhp),cs:Math.max(1,d.cs),ws:0});p.bd=bondStart(p);
+    SV.drop=SV.drop.filter(x=>x!==d);Object.assign(p,{stray:0,me:!!d.me,name:d.name,pos:d.pos,m:d.m,mhp:Math.max(1,d.mhp),cs:Math.max(1,d.cs),ws:0,met:0});p.bd=bondStart(p);
     if(p.me){SV.me.fate='pair';p.known=p.tn=true;SV.ps.forEach(x=>{if(x!==p&&x.me){x.me=false;x.known=x.tn=true}})} /* 前に倒れたあなたのサーヴァントから「あなた」を外す（2組に付いていた） */SV.news.push(`${esc(d.me?'あなた':d.name)}は、はぐれの${esc(sn(p))}と再契約した`)}}
 /* 昼の暗殺：マスター自ら敵マスターを狙う。成功で体力−1、失敗すると40%で返り討ち */
 function assassinate(p,q){const r=35+PM(p,'asn')-q.ws*10-GD(q);learn(q,p);bond(p,-8*SVK(p).gi);
