@@ -157,7 +157,7 @@ async function mapAsk(title,opts,sel,cfg){const tg=new Set(opts.filter(o=>o.nd&&
   const pick=g=>{const i=opts.findIndex(o=>o.nd===g.dataset.n&&!o.dis),b=i>=0&&$(`#ctl [data-i="${i}"]`);if(b)b.click()};
   bd.onclick=e=>{const g=e.target.closest('[data-n]');if(g)pick(g)};bd.onkeydown=e=>{const g=e.target.closest&&e.target.closest('[data-n]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g)}};
   const mp=bd.querySelector('svg.map');if(mp&&mp.scrollIntoView&&!SV.auto)mp.scrollIntoView({block:'start',behavior:'smooth'});
-  const r=await ask(`${title}<small class="hint">地図の光る地点をタップ（下からも選べる）</small>`,opts,cfg);bd.onclick=bd.onkeydown=null;return r}
+  const r=await ask(`${title}<small class="hint">地図の光る地点をタップ（下からも選べる）</small>`,opts,cfg);bd.onclick=bd.onkeydown=null;bd.querySelectorAll('.tg').forEach(x=>{x.classList.remove('tg');['tabindex','role','data-n'].forEach(k=>x.removeAttribute(k))});return r} // 選んだ後は光を消す（観戦中に光る地点が残っていた）
 const ask=(t,o,c)=>E().ask(t,o,c);
 
 /* ---------- マスターの生死 ---------- */

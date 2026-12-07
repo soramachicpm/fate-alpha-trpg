@@ -683,6 +683,12 @@ function ymWin(w,l){if(YMW()<=1)return;w._ymW=YMW();l.gap=Math.max(l.gap||0,15);
 const YM={S:'撃つ',K:'迎え撃つ',T:'溜め続ける',B:'崩す',M:'守る',R:'退く'};
 const YMD={S:'溜めた宝具を解放する（守りを固められると通りにくい）',K:'溜めたまま踏み込みに備える。踏み込まれたらカウンター',T:'溜めを続け、次の解放の威力+30%。踏み込まれると崩れる',
   B:'踏み込んで攻撃し、溜めを崩しに行く。迎え撃たれると返される',M:'守りを固める（宝具への防御+40）。溜め続けられると無駄になる',R:'間合いを離す（宝具への防御+15）。溜め続けの上乗せを許さない。大負けはしない'};
+const YSW={S:['退く・崩す','守る'],K:['崩す','—（守る・退くなら何も起きない）'],T:['守る','崩す'],B:['溜め続ける','迎え撃つ'],M:['撃つ','溜め続ける'],R:['—（大負けしない）','撃つ'],
+  F:['しのぐ','守る'],P:['捨て身','しのぐ'],W:['捨て身','しのぐ'],X:['—（殴り合い）','見る'],G:['とどめ','見る'],H:['詰める・見る','とどめ']};
+const YR={SB:'崩しの一撃を受けても宝具は止まらない',SM:'守りを固めて宝具を受け止める',SR:'退きかけたところへ宝具',KB:'踏み込みを迎え撃つ',KM:'互いに構えたまま',KR:'間合いが開いた',TB:'溜めの最中に踏み込まれた',TM:'守りの間に溜めを深めた',TR:'退かれ、溜めは保つだけ',
+  FX:'捨て身と止めの殴り合い',FG:'守りに止めを阻まれる',FH:'しのぐ間もなく止め',PX:'捨て身を落ち着いて受ける',PG:'守りの上から削る',PH:'しのいで持ち直す',WX:'捨て身を見切る',WG:'互いに出方をうかがう',WH:'様子を見る間に持ち直す'};
+const YWN={SM:2,KB:1,TB:2,TM:1,FG:2,FH:1,WX:1,WH:2}; // 読み勝ち：1＝溜め側・追う側、2＝相手（どの手にも勝ち負けがある三すくみ）
+const ymS=k=>`${YMD[k]}<br>強い：${YSW[k][0]}　弱い：${YSW[k][1]}`; // 山場の選択肢の説明（じゃんけんの相性。ガイドの表と同じ）
 const qBest=(x,y)=>atkList(x,y).filter(a=>!isNP(a)).sort((p,q)=>est(x,y,q)-est(x,y,p))[0];
 function ymPay(m,o){const a=m.charge.a,N=est(m,o,a)*(m._pw||1),qa=qBest(o,m),A=qa?est(o,m,qa):0,
   Cn=Math.max(0,...m.c.acts.filter(x=>x.kind==='atk'&&cost(m,x)===0&&formula(m,o,x)).map(x=>expDmg(m,o,x)*.6));
@@ -691,7 +697,6 @@ function ymPay(m,o){const a=m.charge.a,N=est(m,o,a)*(m._pw||1),qa=qBest(o,m),A=q
 function eqMix(P,rows,cols){const rc={},cc={};rows.forEach(x=>rc[x]=0);cols.forEach(y=>cc[y]=0);let r=rows[0],c=cols[0];const I=200;
   for(let i=0;i<I;i++){rc[r]++;cc[c]++;let bv=-1e9,cv=1e9;for(const x of rows){const v=cols.reduce((t,y)=>t+P[x][y]*cc[y],0);if(v>bv){bv=v;r=x}}for(const y of cols){const v=rows.reduce((t,x)=>t+P[x][y]*rc[x],0);if(v<cv){cv=v;c=y}}}
   return[rows.map(x=>rc[x]/I),cols.map(y=>cc[y]/I)]}
-const ymV=(P,rows,cols)=>{const[pr,pc]=eqMix(P,rows,cols);let v=0;rows.forEach((x,i)=>cols.forEach((y,j)=>v+=pr[i]*pc[j]*P[x][y]));return v};
 /* 山場の癖（心眼が読む）：役割ごとの回数 yhC/yhD と、役割をまたいだ「攻める手（撃つ・崩す・とどめ・捨て身）を選ぶ割合」yhA。減衰0.85 */
 const YAGG='SBFX';
 function ymMem(x,k,c){const h=x[k]||(x[k]={});for(const z in h)h[z]*=.85;h[c]=(h[c]||0)+1;const a=x.yhA||(x.yhA={a:0,n:0});a.a=a.a*.85+(YAGG.includes(c)?1:0);a.n=a.n*.85+1}
@@ -712,11 +717,11 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
   const cols=['M'];if(qBest(o,m))cols.unshift('B');if(!has(m,'bind')&&!far(m,o))cols.push('R');else if(far(m,o))cols.push('R');
   const P=ymPay(m,o);log(`〔山場〕${esc(m.c.name)}が「${esc(a.base||a.name)}」を溜めている——${esc(o.c.name)}はどう動く？`,'sp');pop(m,'山場','sp');if(G.tr)G.tr(m,o,'yama','A');
   const ask1=async(me,isC)=>{const own=isC?rows:cols,op=isC?o:m;if(me.ai)return ymAI(me,isC,P,rows,cols,op);
-    return ask(`山場：${isC?`溜めた「${esc(a.base||a.name)}」をどうする？`:`${esc(m.c.name)}の宝具の溜めにどう動く？`}（相手には見えない）・${ymHint(isC?op.yhD:op.yhC)}`,own.map(k=>({id:k,k:k==='S'||k==='B'?'atk':'',b:YM[k],s:YMD[k]})),{coach:'yama'})};
+    return ask(`山場：${isC?`溜めた「${esc(a.base||a.name)}」をどうする？`:`${esc(m.c.name)}の宝具の溜めにどう動く？`}（相手には見えない）・${ymHint(isC?op.yhD:op.yhC)}`,own.map(k=>({id:k,k:k==='S'||k==='B'?'atk':'',b:YM[k],s:ymS(k)})),{coach:'yama'})};
   let cc=await ask1(m,true),dc=await ask1(o,false);if(window.AI&&AI.ymOrc){ /* 検証用：心眼が相手の手を知っていたら（天井） */if(lvOf(m)>=2)cc=rows.reduce((b,x)=>P[x][dc]>P[b][dc]?x:b,rows[0]);else if(lvOf(o)>=2)dc=cols.reduce((b,y)=>P[cc][y]<P[cc][b]?y:b,cols[0])}
   ymMem(m,'yhC',cc);ymMem(o,'yhD',dc);
-  const v=P[cc][dc]-ymV(P,rows,cols),big=Math.max(1,est(m,o,a)*.15),w=v>big?m:v<-big?o:null; // 読み勝ち＝均衡の期待値より良かった側（2026-12-07 自律作業：撃つ×守るが溜め側の勝ちになっていた）
-  log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
+  const w=YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）
+  log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}——${YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
   if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
   o.ymSkip=dc==='B'?1:0;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
   const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await hb(o,pers(o).ymB,()=>attack(o,m,q,false,true))};
@@ -745,11 +750,11 @@ function ybPay(m,o){const b=x=>atkList(m,o).reduce((t,a)=>Math.max(t,x(a)),0),Dm
 async function yamaB(m,o){o.ybRd=G.rd;const rows=['F','P','W'],cols=['G','H'];if(atkList(o,m).length)cols.unshift('X');
   const P=ybPay(m,o);log(`〔山場〕${esc(o.c.name)}は追い詰められている——${esc(m.c.name)}は仕留めにかかるか？`,'sp');pop(o,'山場','sp');if(G.tr)G.tr(m,o,'yama','B');
   const ask1=async(me,isC)=>{const own=isC?rows:cols,op=isC?o:m;if(me.ai)return ymAI(me,isC,P,rows,cols,op);
-    return ask(`山場：${isC?`追い詰めた${esc(o.c.name)}をどうする？`:`追い詰められた。どうする？`}（相手には見えない）・${ymHint(isC?op.yhD:op.yhC)}`,own.map(k=>({id:k,k:k==='F'||k==='X'?'atk':'',b:YM[k],s:YMD[k]})),{coach:'yama'})};
+    return ask(`山場：${isC?`追い詰めた${esc(o.c.name)}をどうする？`:`追い詰められた。どうする？`}（相手には見えない）・${ymHint(isC?op.yhD:op.yhC)}`,own.map(k=>({id:k,k:k==='F'||k==='X'?'atk':'',b:YM[k],s:ymS(k)})),{coach:'yama'})};
   let cc=await ask1(m,true),dc=await ask1(o,false);if(window.AI&&AI.ymOrc){ /* 検証用：心眼が相手の手を知っていたら（天井） */if(lvOf(m)>=2)cc=rows.reduce((b,x)=>P[x][dc]>P[b][dc]?x:b,rows[0]);else if(lvOf(o)>=2)dc=cols.reduce((b,y)=>P[cc][y]<P[cc][b]?y:b,cols[0])}
   ymMem(m,'yhC',cc);ymMem(o,'yhD',dc);
-  const v=P[cc][dc]-ymV(P,rows,cols),big=Math.max(2,o.max*.05),w=v>big?m:v<-big?o:null;
-  log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
+  const w=YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）
+  log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}——${YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
   if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}
   o.ymSkip=1; // 追われる側の選択は次の手番の代わり
   if(cc==='F')m._pw2=1.3;if(cc==='W'&&dc!=='X')m.noAtkT=1;
