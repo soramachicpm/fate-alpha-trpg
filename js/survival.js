@@ -95,11 +95,11 @@ function board(sel,tg){if(document.body)document.body.classList.add('sv');const 
   ${SV.drop.length?`<p class="num" style="margin-top:8px">教会に保護されたマスター：${SV.drop.map(d=>esc(d.me?(d.name==='あなた'?'あなた':d.name+'（あなた）'):d.name)).join('・')}</p>`:''}</details>`;
   if(brk)setTimeout(()=>E().snd('break'),300)}
 /* 地図をタップして選ぶ：選べる地点を光らせ、押すと下の同じ選択肢を押したことにする */
-async function mapAsk(title,opts,sel){const tg=new Set(opts.filter(o=>o.nd&&!o.dis).map(o=>o.nd));board(sel,tg);const bd=$('#board');
+async function mapAsk(title,opts,sel,cfg){const tg=new Set(opts.filter(o=>o.nd&&!o.dis).map(o=>o.nd));board(sel,tg);const bd=$('#board');
   const pick=g=>{const i=opts.findIndex(o=>o.nd===g.dataset.n&&!o.dis),b=i>=0&&$(`#ctl [data-i="${i}"]`);if(b)b.click()};
   bd.onclick=e=>{const g=e.target.closest('[data-n]');if(g)pick(g)};bd.onkeydown=e=>{const g=e.target.closest&&e.target.closest('[data-n]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g)}};
   const mp=bd.querySelector('svg.map');if(mp&&mp.scrollIntoView&&!SV.auto)mp.scrollIntoView({block:'start',behavior:'smooth'});
-  const r=await ask(`${title}<small class="hint">地図の光る地点をタップ（下からも選べる）</small>`,opts);bd.onclick=bd.onkeydown=null;return r}
+  const r=await ask(`${title}<small class="hint">地図の光る地点をタップ（下からも選べる）</small>`,opts,cfg);bd.onclick=bd.onkeydown=null;return r}
 const ask=(t,o,c)=>E().ask(t,o,c);
 
 /* ---------- マスターの生死 ---------- */
@@ -161,7 +161,7 @@ async function day(){SV.ph='am';if(end())return;const al=alive();
       {id:'asn',ic:'暗',b:'敵マスターを暗殺',k:'atk',s:tg.length?'2マス先までの、拠点の分かっている敵マスターを狙う。失敗すると返り討ちに遭うことも':'狙える相手がいない（偵察で拠点を突き止める）',dis:!tg.length},
       {id:'eat',ic:'食',b:'魂食い',k:'atk',s:'街の人々から魔力を吸う：MP全回復・HPを25%回復。35%で監督役に知られ警告（2度目で討伐令）'},
       {id:'betray',ic:'裏',b:'同盟を破って奇襲',k:'atk',s:me.geis?'自己強制証文により裏切れない':me.ally?`今夜、${esc(me.ally.c.name)}の拠点「${esc(node(me.ally.base).name)}」を奇襲する（先攻・相手は最初の被弾まで回避−20）`:'同盟相手がいない',dis:!me.ally||me.geis},
-      {id:'ally',ic:'盟',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray)}],{cls:'cards'});
+      {id:'ally',ic:'盟',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray)}],{cls:'cards',coach:'day'});
     SV.news=[];SV.ph='day';
     if(id==='rest'){recover(me,.4,.6);me.mhp=Math.min(POS[me.pos].mhp,me.mhp+1);SV.news.push('あなたは休息した')}
     if(id==='ws'){me.ws++;SV.news.push(`工房を強化した（Lv${me.ws}）`)}
@@ -194,7 +194,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
   if(fin&&!SV.finTold){SV.finTold=1;SV.news.push(`残り2騎。聖杯は満ちようとしている——監督役が最後の決戦の地を告げた：「${esc(fin.name)}」`)}
   if(fin){if(me&&!SV.auto){board(fin.id);await ask(`${SV.day}日目・夜：最後の決戦`,[{id:'n',b:`「${esc(fin.name)}」へ向かう`,k:'atk',s:'聖杯を賭けた最後の戦い。退くことはできない'}])}al.forEach(p=>p.dest=fin.id)}
   else if(me&&!SV.auto){const opts=[{id:me.base,nd:me.base,b:`拠点「${esc(node(me.base).name)}」で迎え撃つ`,s:`工房Lv${me.ws}の守りで戦える。拠点を離れると、他所で戦っている間にマスターが狙われることがある`}].concat(within(me.base,reach()).filter(n=>n.kind!=='church').map(n=>{const q=baseAt(n.id);return{id:n.id,nd:n.id,k:q&&q.known&&q!==me.ally?'atk':'',b:`${esc(n.name)}へ出撃`,s:q&&(q.known||q===me.ally)?(q===me.ally?'同盟相手の拠点':`${esc(sn(q))}の拠点を攻める（相手に工房Lv${q.ws}の守り）`):esc(n.tip)}}));
-    mine=await mapAsk(`${SV.day}日目・夜：サーヴァントをどこへ向かわせる？`,opts);board(mine)}
+    mine=await mapAsk(`${SV.day}日目・夜：サーヴァントをどこへ向かわせる？`,opts,undefined,{coach:'night'});board(mine)}
   if(me&&!SV.auto&&me.betray){me.amb=me.betray.alive?me.betray:null;me.betray=null;if(me.amb)mine=me.amb.base}
   if(!fin)al.forEach(p=>p.dest=p.me&&!SV.auto?mine:cpuDest(p));
   if(!fin)for(const p of al.filter(x=>x.ally&&(!x.me||SV.auto)&&x.dest===x.base&&x.hp>=mx(x)*.5)){const q=p.ally,t=baseAt(q.dest);if(q.dest!==q.base&&t&&t!==p&&Math.random()<.5)p.dest=q.dest} // 同盟相手の出撃に加勢
