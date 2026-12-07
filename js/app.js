@@ -166,9 +166,9 @@ if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key==
 if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgx')){logX(!document.body.classList.contains('logx'));return}if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
   if(e.target.closest('#snd')){SFX.on=!SFX.on;updHud();snd('click')}
   const tp=e.target.closest('[data-tip]'),tip=$('#tip');if(tp&&tip){tip.textContent=tp.dataset.tip;tip.classList.add('on');clearTimeout(tip._t);tip._t=setTimeout(()=>tip.classList.remove('on'),3500)}});
-const setBattle=on=>{if(document.body&&document.body.classList)document.body.classList.toggle('battle',!!on)};
+const setBattle=on=>{if(document.body&&document.body.classList){const b=document.body.classList.contains('battle');document.body.classList.toggle('battle',!!on);if(b!==!!on)updHud()}};
 const CSP=['M10 3C4 9 4 14 10 18C16 22 14 26 7 26','M3 5L10 14L17 5M10 14V26','M4 23C8 9 12 9 16 23M5 16H15'];
-function updHud(){const h=$('#hud');if(!h||!document.body||!window.SFX)return;const p=G&&!G.sim&&G.f?G.f.find(x=>!x.ai):null,n=p?p.cs||0:0;
+function updHud(){const h=$('#hud');if(!h||!document.body||!window.SFX)return;const p=G&&!G.sim&&G.f&&document.body.classList.contains('battle')?G.f.find(x=>!x.ai):null,n=p?p.cs||0:0;
   h.innerHTML=`${p&&n?`<div class="cs" role="img" aria-label="令呪 残り${n}画" title="令呪 残り${n}画">${[0,1,2].map(i=>`<svg viewBox="0 0 20 28" class="${i<n?'':'off'}"><path d="${CSP[i]}" fill="none" stroke="#e0485e" stroke-width="2.6" stroke-linecap="round"/></svg>`).join('')}</div>`:''}<button data-guide="1" aria-label="遊び方" title="遊び方">？</button><button id="snd" aria-pressed="${SFX.on}">${SFX.on?'♪ 音あり':'♪ 音なし'}</button>`}
 function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.filter(x=>x.team===t),slot=L=>L.length>1?`<div class="grid2">${L.map(card).join('')}</div>`:L.map(card).join('');
   const t=$('#s-top'),b=$('#s-bot');const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};put(t,mask(slot(T(1-me.team))));put(b,mask(slot(T(me.team))));/* 変わった時だけ描き直す */const fl=$('#field');
