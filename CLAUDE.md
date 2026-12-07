@@ -25,6 +25,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `tools/scan.js` 組み合わせごとの様子見率・長期戦を数える（睨み合いのバグ探し）
 - `tools/one.js` 1キャラ対全員の勝率を定石あり/なしで比べる（`SELF=0`・`OPP=0`・`PBK=倍率`）
 - `tools/pair.js` 2キャラの対戦を定石の一部を外して比べる（`DROP='キャラ:番号'`）
+- `tools/scenes.js` 原作っぽい場面集（定石が出た場面のログ）を `docs/scenes.md` に自動生成（`node tools/scenes.js 20`）
 - `docs/proposals.md` 数値・バランスの提案（未実装・作者の承認待ち）
 - `docs/handoff.md` 引き継ぎ（今の状態・判断待ち・残りの作業・検証の道具）。新しいチャットは CLAUDE.md の次にこれを読む
 - `tools/bot.js` 画面の通しプレイ（Playwright）／`tools/survauto.js` サバイバル全自動
