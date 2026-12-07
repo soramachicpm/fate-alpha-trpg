@@ -189,6 +189,10 @@ function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(
   render();
   c.onclick=e=>{const tb=e.target.closest('[data-t]');if(tb){OPT.tab=tb.dataset.t;snd('click');render();return}const t=e.target.closest('[data-i]');if(!t||t.disabled)return;snd('click');c.onclick=null;c.innerHTML='<p class="lead">処理中…</p>';res(opts[+t.dataset.i].id)}})}
 
+/* 戦闘の振り返り：戦闘中に数えて、決着画面に表で出す */
+const ST=m=>m.st||(m.st={dmg:0,big:0,taken:0,np:0,eva:0,yw:0,yl:0});
+function recap(){if(!G||!G.f)return'';const L=[...G.f].sort((x,y)=>x.team-y.team),best=Math.max(...L.map(x=>ST(x).dmg)),cols=[['与えた',x=>ST(x).dmg],['最大の一撃',x=>ST(x).big],['受けた',x=>ST(x).taken],['宝具',x=>ST(x).np],['回避',x=>ST(x).eva],['読み合い',x=>`${ST(x).yw}勝${ST(x).yl}敗`]];
+  return`<details class="pnl recap" open><summary><b>振り返り</b><span class="num">${G.rd}ラウンド</span></summary><table><thead><tr><th></th>${L.map(x=>`<th class="${x.ai?'':'me'}"><span class="sig">${esc(x.c.cls)}</span><br>${esc(x.c.name)}${ST(x).dmg===best&&best>0?'<br><span class="chip">最多</span>':''}</th>`).join('')}</tr></thead><tbody>${cols.map(c=>`<tr><th>${c[0]}</th>${L.map(x=>`<td class="${x.ai?'':'me'}">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`}
 /* ---------- 戦闘処理 ---------- */
 function guts(o,over){for(const [i,g] of o.c.guts.entries()){const left=o.gl[i];if(left<=0)continue;const need=1+(g.over?Math.floor(over/g.over):0);
   const r=ccb(g.rate,g.name);if(!good(r))continue;
@@ -197,7 +201,7 @@ function guts(o,over){for(const [i,g] of o.c.guts.entries()){const left=o.gl[i];
 function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shield>0);if(cv&&!(k&&k.fx&&k.fx.ignShield)){const s=Math.min(cv.shield,v);cv.shield-=s;v-=s;log(`${esc(cv.c.name)}の盾が${esc(o.c.name)}への${s}を肩代わりした（残り${cv.shield}）`,'ok')}}
   if(v>0&&sumOn(o)&&o.sum.guard){const t=Math.min(o.sum.hp,v);o.sum.hp-=t;v-=t;log(`${esc(o.sum.name)}が身代わりに${t}を受けた（残りHP${o.sum.hp}）`,'ok');if(o.sum.hp<=0){log(`${esc(o.sum.name)}が倒れた`,'ng');delete o.states[o.sum.state]}}
   if(o.shield>0&&v>0){if(k&&k.fx.ignShield)log('シールドを無視','sp');else{if(k&&k.fx.halfShield){o.shield=Math.floor(o.shield/2);log('シールド半減','sp')}const s=Math.min(o.shield,v);o.shield-=s;v-=s;log(`シールドが${s}を受け止めた（残り${o.shield}）`,'ok')}}
-  let dealt=0;if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);dealt=b-o.hp;o.fat=0;log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg');pop(o,'-'+dealt,'dmg');let gt=false;if(o.hp<=0){guts(o,v-b);gt=o.hp>0}
+  let dealt=0;if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);dealt=b-o.hp;o.fat=0;if(dealt){ST(o).taken+=dealt;const src=G.cur&&G.cur.team!==o.team?G.cur:opp(o);if(src){ST(src).dmg+=dealt;ST(src).big=Math.max(ST(src).big,dealt)}}log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg');pop(o,'-'+dealt,'dmg');let gt=false;if(o.hp<=0){guts(o,v-b);gt=o.hp>0}
     if(!gt&&o.hp>0){const M=o.max;if(b>M*.2&&o.hp<=M*.2)say(o,'瀕死');else if(b>M*.5&&o.hp<=M*.5)say(o,'半分');else if(dealt>=M*.25)say(o,'被弾')}}
   if(o.charge&&dealt>=o.max*.25&&o.hp>0){o.charge=null;log(`${esc(o.c.name)}の溜めが崩された！`,'sp');pop(o,'溜め崩し','sp')}
   if(dealt>0&&k&&k.fx&&k.fx.healBlock){o.hb=Math.max(o.hb||0,k.fx.healBlock);log(`${esc(o.c.name)}のHP回復を${k.fx.healBlock}ターン封印`,'sp')}
@@ -224,7 +228,7 @@ function aiStance(m,o,a,blockE,noSo,canMk){if(blockE)return Math.random()<.85?'p
 const stHint=h=>{const f=freq(h,['e','g','m']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${DTN[k]}が多い`:'相手の癖はまだ読めない'};
 const atHint=h=>{const f=freq(h,['pow','poke','feint']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${STN[k]}が多い`:'相手の攻め方はまだ読めない'};
 async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free?0:cost(m,a),rg=rng(o,a);
-  if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free)say(m,'攻撃',{a,o});
+  if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free)say(m,'攻撃',{a,o});
   const r=ccb(hitR(m,o,a),a.name,sum(m,'spUp'));await wait(m.ai?350:150);
   if(!good(r)){log('攻撃は外れた（MPは消費しない）','ng');pop(o,'ミス','ng');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ 外れた`,1);return}
   if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses)m.used[a.name]=(m.used[a.name]||0)+1;
@@ -252,11 +256,11 @@ async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free
   const dt=dType(dc),em=st?EM[st]:0;
   if(st){m.sh=m.sh||{};o.dh=o.dh||{};memo(m.sh,st);if(dt!=='n')memo(o.dh,dt);m.lastSt=st;
     const w=(st==='pow'&&dt==='g')||(st==='poke'&&dt==='e')||(st==='feint'&&dt==='m'),l=(st==='pow'&&dt==='e')||(st==='poke'&&dt==='g')||(dt==='m'&&st!=='feint');
-    log(`読み合い：${esc(m.c.name)}の${STN[st]} 対 ${esc(o.c.name)}の${DTN[dt]} → ${w?`${esc(m.c.name)}の読み勝ち`:l?`${esc(o.c.name)}の読み勝ち`:'互角'}`,w||l?'sp':'sys2');if(w){pop(m,'読み勝ち','sp');say(m,'読み勝ち',{o,a});say(o,'読み負け',{o:m,a})}else if(l){pop(o,'読み勝ち','sp');say(o,'読み勝ち',{o:m,a});say(m,'読み負け',{o,a})}}
+    log(`読み合い：${esc(m.c.name)}の${STN[st]} 対 ${esc(o.c.name)}の${DTN[dt]} → ${w?`${esc(m.c.name)}の読み勝ち`:l?`${esc(o.c.name)}の読み勝ち`:'互角'}`,w||l?'sp':'sys2');if(w){ST(m).yw++;ST(o).yl++}else if(l){ST(o).yw++;ST(m).yl++}if(w){pop(m,'読み勝ち','sp');say(m,'読み勝ち',{o,a});say(o,'読み負け',{o:m,a})}else if(l){pop(o,'読み勝ち','sp');say(o,'読み勝ち',{o:m,a});say(m,'読み負け',{o,a})}}
   if(dc==='mk'){if(st==='feint'){log(`${esc(o.c.name)}はフェイントに引っかかった！`,'ng');pop(o,'崩し','ng')}
-    else{const rr=dchk(o,mkR(o,m,a),'見切り',big);if(good(rr)){log(`${esc(o.c.name)}は攻撃を見切った！`,'ok');say(o,'見切り',{o:m,a});pop(o,'見切り','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が見切り`,1);if(!counter){log('見切り：カウンター！','sp');await counterAtk(o,m)}m.stCur=null;draw();return}}}
-  if(dc==='eva'||dc==='evb'){const bo=dc==='evb'?eb:null;if(bo)pay(o,bo.mp);const rr=dchk(o,evaR(o,m,a)+(bo?bo.v:0)+em,bo?'回避（呪力強化）':'回避',big);if(good(rr)){log(`${esc(o.c.name)}は回避した！`,'ok');say(o,'回避',{o:m,a});pop(o,'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が回避`,1);if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
-  else if(dc==='par'){const rr=dchk(o,o.c.parry-(st==='pow'?20:0),'パリィ',big);if(good(rr)){log(`${esc(o.c.name)}はパリィで受け流した！`,'ok');say(o,'回避',{o:m,a});pop(o,'パリィ','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}がパリィ`,1);draw();return}}
+    else{const rr=dchk(o,mkR(o,m,a),'見切り',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は攻撃を見切った！`,'ok');say(o,'見切り',{o:m,a});pop(o,'見切り','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が見切り`,1);if(!counter){log('見切り：カウンター！','sp');await counterAtk(o,m)}m.stCur=null;draw();return}}}
+  if(dc==='eva'||dc==='evb'){const bo=dc==='evb'?eb:null;if(bo)pay(o,bo.mp);const rr=dchk(o,evaR(o,m,a)+(bo?bo.v:0)+em,bo?'回避（呪力強化）':'回避',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は回避した！`,'ok');say(o,'回避',{o:m,a});pop(o,'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が回避`,1);if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
+  else if(dc==='par'){const rr=dchk(o,o.c.parry-(st==='pow'?20:0),'パリィ',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}はパリィで受け流した！`,'ok');say(o,'回避',{o:m,a});pop(o,'パリィ','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}がパリィ`,1);draw();return}}
   else if(dc==='alt'){const rr=dchk(o,al.rate+(al.barrier?0:em),al.name,big);if(good(rr)){if(rr!=='sp')pay(o,al.mp);log(`${esc(o.c.name)}の${esc(al.name)}：${al.barrier?'攻撃は届かない':'回避した'}！`,'ok');pop(o,al.barrier?'遮断':'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}の${esc(al.name)}`,1);draw();return}}
   else if(/^np/.test(dc)){const n=nps[+dc.slice(2)],rr=dchk(o,rate(o,n.rate,1),'宝具相殺：'+n.base,big);
     if(good(rr)){if(rr!=='sp')pay(o,cost(o,n));if(n.once)o.used[n.name]=1;const d=roll(formula(o,m,n)),dv=G.opt.np==='half'?Math.floor(d.t/2):d.t;red=ar+(st==='pow'?Math.floor(dv/2):dv);lab='宝具相殺';log(`<span class="cmd">【宝具相殺：${esc(n.base)}】</span> 装甲${ar} + ${d.s}${dv!==d.t?` ×1/2`:''}`)}}
@@ -511,8 +515,8 @@ async function run(){const g=G;g.dd={};G.f.forEach((x,i)=>{if(x.team==null)x.tea
   if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));
   G.cur=null;draw();log(draw60?(g.retreat?'撤退により決着つかず':g.maxRd&&!g.over?'小競り合い':g.over?'相打ち':'60ラウンドで決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,'sys');
   const pl=G.f.find(x=>!x.ai);snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
-  if(g.surv){await ask(draw60?(g.retreat?'撤退':'決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,[{id:'n',b:'夜を続ける',k:'main'}]);g.done(wt,g.rd);return}
-  const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る'},{id:'title',b:'タイトルへ'}]);r==='again'?start():r==='menu'?menu():title()}
+  if(g.surv){await ask(draw60?(g.retreat?'撤退':'決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,[{id:'n',b:'夜を続ける',k:'main'}],{head:recap()});g.done(wt,g.rd);return}
+  const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る'},{id:'title',b:'タイトルへ'}],{head:recap()});r==='again'?start():r==='menu'?menu():title()}
 function F(c,ai){c={...c,acts:c.acts.slice()};return{c,ai,sum:null,pend:[],prevAtk:null,atkThis:null,lastAct:null,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:Object.fromEntries((c.passives||[]).map(p=>['P:'+p.name,{left:Infinity,fx:p.fx}])),
   cs:OPT.cs?3:0,tmp:{dmg:[]},used:{},bt:{},half:0,halfNext:0,last:null,fat:0,stun:0,stunImm:0,pen:0,aim:0,burn:0,rr:c.reroll?1:0,gl:(c.guts||[]).map(g=>g.max)}}
 const lineup=ai=>{const f=[F(ROSTER[OPT.a],ai||OPT.ctl!=='a'),F(ROSTER[OPT.b],ai||OPT.ctl!=='b')];f[0].team=0;f[1].team=1;
