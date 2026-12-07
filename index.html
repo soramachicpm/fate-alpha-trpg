@@ -250,6 +250,18 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 #dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
 @media(max-width:480px){.card{padding:10px}.sig{width:34px;height:34px;font-size:16px}}
+/* 遊び方ガイド・初回ヒント */
+.coach{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--gold);border-radius:10px;background:#2a2615}
+.coach .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;font-size:13px}
+.coach p{margin:0;font-size:13.5px;line-height:1.5}.coach .cb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.coach .btn.small{min-height:36px;padding:4px 10px;font-size:13px}
+#guide{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:center;justify-content:center;padding:12px}#guide.on{display:flex}
+.gbox{width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--bone);border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px #000c}
+.ghead{display:flex;justify-content:space-between;align-items:center}.gtabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.gtabs button{padding:4px 8px;border-radius:14px;border:1px solid var(--line);background:none;font-size:12px;cursor:pointer;color:var(--dim)}.gtabs button.on{border-color:var(--gold);color:var(--gold)}
+.gbox h3{font-size:19px;margin:6px 0}.gbody{font-size:14.5px;line-height:1.65}.gbody ul{padding-left:1.2em;margin:6px 0}.gbody li{margin:3px 0}.gbody p{margin:6px 0}
+.gbody table{width:100%;border-collapse:collapse;font-size:13.5px}.gbody th{white-space:nowrap;text-align:left;color:var(--gold);padding:4px 8px 4px 0;vertical-align:top}.gbody td{padding:4px 0}.gbody tr+tr{border-top:1px solid var(--line)}
+.gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
+#hud button[data-guide]{width:36px;padding:0;font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -258,9 +270,10 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=38"></script>
-<script src="js/palette.js?v=38"></script>
-<script src="js/ai.js?v=38"></script>
-<script src="js/app.js?v=38"></script>
-<script src="js/survival.js?v=38"></script>
+<script src="js/sfx.js?v=40"></script>
+<script src="js/palette.js?v=40"></script>
+<script src="js/ai.js?v=40"></script>
+<script src="js/guide.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
+<script src="js/survival.js?v=40"></script>
 </body></html>
