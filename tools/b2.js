@@ -22,6 +22,6 @@ const BI={n:[],s:[]},CW={};const t0=Date.now();
  if(BIAS){console.log(`癖のある相手（山場で${BIAS}の手を7割）に：英霊 ${(BW[1].w/BW[1].n*100).toFixed(1)}%（${BW[1].n}戦） ／ 心眼 ${(BW[2].w/BW[2].n*100).toFixed(1)}%（${BW[2].n}戦）`);return}
  const av=x=>x.length?(x.reduce((t,v)=>t+v,0)/x.length*100).toFixed(0)+'%':'-';
  console.log(`== ${T.OPT.nb?'新（試作）':'従来'}の戦闘（${g}戦・${((Date.now()-t0)/1000).toFixed(0)}秒・平均${(rd/g).toFixed(1)}R）`);
- console.log(`山場：1戦あたり ${(YA/g).toFixed(2)}回`);console.log(`連打CPUの勝率 ${(sw/sn*100).toFixed(1)}%（目標45%以下）`);
+ console.log(`山場：1戦あたり ${(YA/g).toFixed(2)}回`);console.log(`連打CPUの勝率 ${(sw/sn*100).toFixed(1)}%（目標50%前後）`);
  console.log(`技の偏り（一番多い技の割合）：通常CPU ${av(BI.n)} ／ 連打CPU ${av(BI.s)}`);
  console.log('連打側の勝率（キャラ別）：'+Object.entries(CW).map(([k,q])=>k.slice(0,5)+Math.round(q.w/q.n*100)).join(' '))},100);
