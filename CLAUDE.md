@@ -29,6 +29,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `tools/domain.js` 領域の押し合い・簡易領域の回数（領域持ちの組み合わせ）
 - `tools/shingan.js` 心眼の効き目：英霊同士・心眼同士・心眼対英霊の勝率、相手ごとの動きの差、作戦・試し打ちの回数（`MODE=対決`、`SGK=倍率`、`SGL=0` 先読みなし、`SGX=作戦` で外す、`MC=0` 試し打ちなし、`MCO='{"n":16}'`）
 - `tools/scenes.js` 原作っぽい場面集（定石が出た場面のログ）を `docs/scenes.md` に自動生成（`node tools/scenes.js 20`）
+- `docs/battle2.md` 新しい戦闘（試作）の設計書：見切られ・隙・山場（同時宣言）・技の性質。未実装・作者の確認待ち
 - `docs/proposals.md` 数値・バランスの提案（未実装・作者の承認待ち）
 - `docs/handoff.md` 引き継ぎ（今の状態・判断待ち・残りの作業・検証の道具）。新しいチャットは CLAUDE.md の次にこれを読む
 - `tools/bot.js` 画面の通しプレイ（Playwright）／`tools/survauto.js` サバイバル全自動
