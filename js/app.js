@@ -36,7 +36,7 @@ const checkOver=()=>{if(upT().length<=1)G.over=true};
 const party=()=>!!(G&&G.f&&G.f.length>2);
 const act=m=>Object.values(m.states).filter(s=>s.left>0);
 /* 領域の押し合い（2026-12-07 作者決定）：領域展開・固有結界は「領域」（状態に dom）。相手も領域を張っているか、相手が簡易領域（domGuard）中なら、
-   こちらの領域の必中効果（必中・回避不可・相殺不可・毎ターン行動不能）は消え、領域の自動ダメージは半分（Claude仮置き） */
+   こちらの領域の必中効果（必中・回避不可・相殺不可・毎ターン行動不能）は消え、領域の自動ダメージは半分（Claude案・作者承認） */
 const DOM=a=>/領域展開|ブレイドワークス|固有結界/.test(a.name),SUREK=new Set(['sure','noEva','noSo','stunEach']);
 const domOn=m=>Object.values(m.states).some(s=>s.left>0&&s.dom);
 const domSup=m=>{const o=G&&G.f?opp(m):null;return!!o&&(domOn(o)||Object.values(o.states).some(s=>s.left>0&&s.fx.domGuard))};
