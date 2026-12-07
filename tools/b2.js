@@ -8,7 +8,7 @@ const els={};const mk=()=>({innerHTML:'',value:'',scrollTop:0,scrollHeight:0,app
 global.window=global;global.document={querySelector:s=>els[s]||(els[s]=mk()),createElement:()=>({className:'',innerHTML:''})};
 global.localStorage={getItem:()=>null,setItem(){}};
 global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
-for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));if(process.env.MC==='0')AI.mc=false;
+for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));if(process.env.MC==='0')AI.mc=false;if(process.env.MPRG)AI.mpRg=+process.env.MPRG;if(process.env.YMW)AI.ymWin=+process.env.YMW; // MPRG=MP自動回復の割合、YMW=読み勝ちの倍率
 const N=+process.argv[2]||10,BIAS=process.env.BIAS; // BIAS='SBFX' など：片方を山場で癖のある英霊にし、もう片方の英霊／心眼の勝率を比べるif(process.env.FAM)AI.fam=JSON.parse(process.env.FAM); // 例 FAM='{"p":4,"max":12}'
 setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:2});const idx=R.map((r,i)=>i).filter(i=>!R[i].boss);
  let sw=0,sn=0,rd=0,g=0,YA=0;const BW={};const BI={n:[],s:[]},CW={};const t0=Date.now();
