@@ -23,6 +23,8 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `tools/league.js` 全キャラ総当たりの総合勝率（ボスは別表示）
 - `tools/scan.js` 組み合わせごとの様子見率・長期戦を数える（睨み合いのバグ探し）
 - `docs/proposals.md` 数値・バランスの提案（未実装・作者の承認待ち）
+- `docs/handoff.md` 引き継ぎ（今の状態・判断待ち・残りの作業・検証の道具）。新しいチャットは CLAUDE.md の次にこれを読む
+- `tools/bot.js` 画面の通しプレイ（Playwright）／`tools/survauto.js` サバイバル全自動
 - `docs/autonomous.md` 自律作業（予約で自分を起こして続ける作業）のルールと予約文のひな形。自律作業の前に必ず読む
 
 画面から追加したパレットは各ブラウザの localStorage（`seihai-custom-palettes`）に入るだけ。
@@ -290,7 +292,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 
 ## 検証のしかた
 
-画面の通しプレイは Playwright のボット（スマホ390px・PC1366px、1対1・2対2・サバイバル冬木/京都）で、エラー・詰まり・横はみ出しを見る（scratchpad に置いた使い捨てスクリプト。必要なら作り直す）。
+画面の通しプレイは `tools/bot.js`（Playwright。先に `python3 -m http.server 8765`）で、スマホ390px・PC1366px、1対1・2対2・サバイバル冬木/京都のエラー・詰まり・横はみ出しを見る。サバイバル全自動は `node tools/survauto.js 100`。
 
 
 ```
