@@ -141,3 +141,8 @@ select,textarea,.inp{border-radius:3px;background:#0b0d14}
 .cut.drw{color:var(--bone);background:radial-gradient(ellipse at center,#1a1f2cf0,transparent 75%)}
 @keyframes cutWin{0%{opacity:0;transform:translateY(-50%) scale(1.6)}12%{opacity:1;transform:translateY(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 .tok{width:50px;height:50px;margin-left:-25px}
+/* 技ごとの演出（js/fx.js） */
+.fv{position:absolute;pointer-events:none;will-change:transform,opacity}
+.fv .drill{display:block;width:100%;height:100%;background:repeating-linear-gradient(115deg,#e8f6ff 0 6px,#5ab8e8 6px 10px,#1a3a5a 10px 14px);background-size:28px 100%;clip-path:polygon(100% 50%,0 18%,6% 50%,0 82%);filter:drop-shadow(0 0 10px #7fe8ff);animation:drill .12s linear infinite}
+@keyframes drill{to{background-position:28px 0}}
+.banner.nb{top:auto;bottom:8%;padding:6px 10px;font-size:clamp(16px,4.4vw,24px);z-index:4;animation:ban 1.6s ease-out forwards}
