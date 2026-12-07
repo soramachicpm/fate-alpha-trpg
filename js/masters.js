@@ -14,6 +14,7 @@ function parse(txt){const S={};let cur=null;for(const raw of String(txt).split(/
     credo:rows('理念').map(([t,o,a,p])=>({t,ord:+o||0,alt:+a||0,pri:+p||0})),
     wish:rows('願い').map(([t,cat,c])=>({t,cat:cat||'',c:c||''})),
     magic:rows('魔術').map(([name,asn,ws,sc,desc,c])=>({name,asn:+asn||0,ws:+ws||0,sc:+sc||0,desc:desc||'',c:c||''})),
+    lines:rows('台詞').map(([sc,st,t])=>({sc,st,t:t||''})),
     speech:rows('話し方').map(([name,fm,ff,intro,c])=>({name,fp:{男:fm,女:ff},intro:intro||'',c:c||''}))}}
 async function load(){if(P)return P;try{P=parse(await(await fetch('masters/parts.txt',{cache:'no-cache'})).text())}catch(e){P=parse('')}return P}
 /* 条件：枠=a,b 所属=a,b 年齢<n 年齢>n 利他>0 利他<0 悪 善（空白区切り、すべて満たす） */
@@ -41,7 +42,20 @@ function gen(seat,used=new Set()){const p=P||parse('');const affs=p.aff.filter(a
   m.speech=pickSp(p.speech,m)||{name:'丁寧',fp:{男:'私',女:'私'},intro:'「{名}です」'};m.fp=m.speech.fp[m.gender];
   m.intro=m.speech.intro.replace(/\{一人称\}/g,m.fp).replace(/\{名\}/g,m.name).replace(/\{願い\}/g,m.wish.t).replace(/\{理念\}/g,m.credo.t);
   m.evil=b.cruel>=.65;m.ws=Math.min(3,aff.ws+m.magic.ws);m.mhp=aff.mhp;m.asn=aff.asn+m.magic.asn;m.guard=aff.guard;m.mv=aff.mv;m.letter=aff.letter;m.allyB=aff.allyB;m.sc=m.magic.sc;
-  [m.name,aff.name,m.wish.t,m.bg].forEach(x=>used.add(x));return m}
+  m.uid=++UID;[m.name,aff.name,m.wish.t,m.bg].forEach(x=>used.add(x));return m}
 const traitTxt=m=>m.traits.map(t=>t.name).join('・');
-window.Masters={load,gen,parse,traitTxt,P:()=>P};
+/* 相性（aがbをどう見るか、-1〜1）：理念の近さ＋願いのぶつかり＋善悪＋社交性。-0.5以下は宿敵、0.35以上は共感 */
+const GRAIL=new Set(['家','根源','蘇生','救済','私欲','変革','回収','復讐']); // 聖杯そのものを欲しがる願い
+function wishClash(a,b){if(a===b)return a==='蘇生'||a==='救済'?.15:a==='根源'||a==='私欲'?-.2:0;
+  if(a==='破壊'&&GRAIL.has(b))return-.35;if(b==='破壊'&&GRAIL.has(a))return-.3;
+  if(a==='回収'&&/私欲|根源|変革/.test(b))return-.25;if(b==='回収'&&/私欲|根源|変革/.test(a))return-.2;
+  if(a==='救済'&&b==='私欲')return-.15;if(a==='生存'&&b==='救済')return.1;return 0}
+function affinity(a,b){if(!a||!b)return 0;const c=a.credo,d=b.credo;let v=.45-Math.hypot(c.ord-d.ord,c.alt-d.alt,c.pri-d.pri)/2.4*.9;
+  v+=wishClash(a.wish.cat,b.wish.cat);if(b.evil&&a.beh.cruel<.4)v-=.35;if(a.evil&&b.evil)v+=.05;if(a.beh.honor>.75&&b.beh.trick>.7)v-=.15;v+=(a.beh.social-.5)*.2;
+  return Math.max(-1,Math.min(1,Math.round(v*100)/100))}
+/* 場面の台詞（その人の話し方。無ければ * の行） */
+function line(m,sc,vars={}){const L=(P&&P.lines)||[];const c=L.filter(x=>x.sc===sc&&x.st===m.speech.name);const t=(c.length?rnd(c):rnd(L.filter(x=>x.sc===sc&&x.st==='*'))||{t:''}).t;
+  return t.replace(/\{一人称\}/g,m.fp).replace(/\{相手\}/g,vars.o||'あの者').replace(/\{願い\}/g,m.wish.t)}
+let UID=0;
+window.Masters={load,gen,parse,traitTxt,affinity,line,P:()=>P};
 }
