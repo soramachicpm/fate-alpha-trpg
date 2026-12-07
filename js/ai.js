@@ -22,7 +22,7 @@ window.AI={
   '両面宿儺':{agg:.7,npRes:.2,caution:.3,trick:.4,rand:.15,plan:{押し込み:1.2,詰め:1.2},adapt:.5,depth:1},
   '乙骨憂太':{agg:.7,npRes:.3,caution:.5,trick:.4,rand:.3,eva:.85,plan:{引き撃ち:1.2,詰め:1.3},adapt:.8,depth:2},            // ヒットアンドアウェイ、慎重に見えて大胆
   '五条悟':{agg:.6,npRes:.3,caution:.2,trick:.3,rand:.1,plan:{崩し:1.1},adapt:.6,depth:2},
-  'ヘラクレス':{agg:1,npRes:0,caution:0,trick:0,rand:.2,so:.9,plan:{引き撃ち:0,溜め通し:0,崩し:0,耐え:0,賭け:0},adapt:0,depth:1},               // 暴れまわる
+  'ヘラクレス':{agg:1,npRes:0,caution:0,trick:0,rand:.2,so:.9,noGap:1,plan:{引き撃ち:0,溜め通し:0,崩し:0,耐え:0,賭け:0},adapt:0,depth:1},               // 暴れまわる
   'メドゥーサ':{agg:.4,npRes:.3,caution:.6,trick:.9,rand:.2,plan:{崩し:1.3,耐え:1.2},adapt:.7,depth:2},                  // 姑息
   'アーラシュ':{agg:.5,npRes:.3,caution:.5,trick:.1,rand:.1,plan:{引き撃ち:1.3,賭け:1.2},adapt:.4,depth:1}                   // 彼の通り（まっすぐ、堅実）
  }
