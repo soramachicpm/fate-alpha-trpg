@@ -39,7 +39,7 @@ for(let run=0;run<+runs;run++){
    if(st.txt.some(t=>/もう一戦/.test(t))){over=true;break}
    if(sc[0]==='s'&&st.txt.some(t=>/タイトルへ/.test(t))&&!st.txt.some(t=>/次の日|夜を続ける|見届ける/.test(t))){over=true;await p.screenshot({path:S+`end_${sc}_${vw}_${run}.png`});break}
    if(sc[0]==='s'&&st.txt.some(t=>/決着まで飛ばす/.test(t))){await p.evaluate(()=>{const b=[...document.querySelectorAll('#ctl button')].find(b=>/決着まで飛ばす/.test(b.innerText));b.click()});continue}
-   if(st.tg&&Math.random()<.6){const g=await p.$$('#board .tg');await g[Math.floor(Math.random()*g.length)].click({timeout:2000}).catch(e=>lay.add('地図タップ失敗:'+e.message.slice(0,60)));continue}
+   if(st.tg&&Math.random()<.6){const g=await p.$$('#board .tg');await g[Math.floor(Math.random()*g.length)].click({timeout:2000}).catch(async e=>{const still=await p.evaluate(()=>document.querySelectorAll('#board .tg').length>0&&/地図の光る地点/.test((document.querySelector('#ctl')||{}).innerText||'')).catch(()=>false);if(still)lay.add('地図タップ失敗:'+e.message.slice(0,60))});continue} // 押す前に画面が切り替わった時は数えない
    if(process.env.PRI){const re=new RegExp(process.env.PRI);const full=await p.evaluate(SEL=>[...document.querySelectorAll(SEL)].map(b=>b.innerText.replace(/\n/g," ")),SEL);const mi=full.map((t,i)=>re.test(t)?i:-1).filter(i=>i>=0);const k=mi.length?mi[Math.floor(Math.random()*mi.length)]:-1;if(k>=0&&Math.random()<.7){const lb=(full[k].match(re)||[""])[0];HIT[lb]=(HIT[lb]||0)+1;await p.evaluate(([k,SEL])=>{const bs=[...document.querySelectorAll(SEL)];bs[k]&&bs[k].click()},[k,SEL]);continue}}
    if(SMART){const full=await p.evaluate(SEL=>[...document.querySelectorAll(SEL)].map(b=>b.innerText),SEL);
      const ev=full.map((t,i)=>{const m=t.match(/期待(\d+)/);return[m?+m[1]:-1,i]}).sort((x,y)=>y[0]-x[0]);
