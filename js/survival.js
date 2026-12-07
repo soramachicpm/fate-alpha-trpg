@@ -4,7 +4,8 @@
    サーヴァントを失ったマスターは教会に保護され、はぐれと再契約すれば戦いに戻れる */
 {
 const E=()=>window.Engine,$=s=>document.querySelector(s),esc=s=>E().esc(s);
-let MAPS=null; // maps/index.json の一覧（作者が増やせる。書き方は maps/README.md）
+let MAPS=null;
+const CNM=()=>{try{return localStorage.getItem('seihai-canon')||'some'}catch(e){return'some'}}; // 原作のマスターの頻度 // maps/index.json の一覧（作者が増やせる。書き方は maps/README.md）
 const POS={
   gosanke:{name:'御三家',desc:'自分の屋敷（霊地・工房Lv2）から始まる。屋敷は自分しか使えない',ws:2,mhp:3,asn:10,guard:0,title:'御三家の当主'},
   kyokai:{name:'魔術協会',desc:'外来の魔術師。空いている拠点へ2マス先まで移れる',ws:1,mhp:3,asn:10,guard:0,title:'魔術協会の魔術師'},
@@ -77,9 +78,11 @@ async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).fi
   await loadMaps();if(!MAP)MAP=MAPS[0];
   c.innerHTML=`<h3>聖杯戦争サバイバル</h3><label>舞台</label><div class="btns two">${MAPS.map(m=>`<button class="btn pick${m===MAP?' on':''}" data-map="${esc(m.file)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small></button>`).join('')}</div>
   <p class="num" style="margin:10px 0 4px">あなたも含め、7人のマスターは毎回ちがう人物として生まれる（年齢・所属・生い立ち・性格・理念・願い・魔術・話し方）。誰になるかは召喚してからのお楽しみ</p>
+  <label>原作のマスター</label><div class="btns three">${[['some','おまかせ','その英霊が出たら半々で'],['all','いつも','その英霊には必ず'],['off','出さない','全員を生成']].map(([k,b,t])=>`<button class="btn pick${CNM()===k?' on':''}" data-cn="${k}"><b>${b}</b><small>${t}</small></button>`).join('')}</div>
+  <p class="num" style="margin:2px 0 8px">遠坂凛・衛宮士郎などが、原作の英霊と組んで現れる（あなたがなることも）</p>
   <label for="svme">召喚するサーヴァント（同じクラスは1騎まで。7騎目はイレギュラー）</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.cls)}：${esc(r.name)}</option>`).join('')}</select>
   <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
-  c.onclick=e=>{const mb=e.target.closest('[data-map]');if(mb){MAP=MAPS.find(m=>m.file===mb.dataset.map);c.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('on',x===mb));return}
+  c.onclick=e=>{const cb=e.target.closest('[data-cn]');if(cb){try{localStorage.setItem('seihai-canon',cb.dataset.cn)}catch(x){}c.querySelectorAll('[data-cn]').forEach(x=>x.classList.toggle('on',x===cb));return}const mb=e.target.closest('[data-map]');if(mb){MAP=MAPS.find(m=>m.file===mb.dataset.map);c.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('on',x===mb));return}
     const t=e.target.closest('[data-s]');if(!t)return;c.onclick=null;if(t.dataset.s==='back')return E().title();
     const v=+$('#svme').value;start({me:v<0?L[Math.floor(Math.random()*L.length)][1]:v})}}
 
@@ -89,13 +92,18 @@ function pickServants(me){const R=E().ROSTER(),pool=R.map((r,i)=>i).filter(i=>!R
   for(const k of CLASSES.filter(k=>k!==mine.cls)){const c=shuffle(pool.filter(i=>R[i].cls===k&&!used.has(i)))[0];if(c!=null){out.push(c);used.add(c)}}
   const rest=shuffle(pool.filter(i=>!used.has(i)));while(out.length<7&&rest.length)out.push(rest.shift());return out}
 
-async function start(o){await loadMaps();if(window.Masters)await Masters.load();if(o.map)MAP=MAPS.find(m=>m.file===o.map||m.name===o.map)||MAP;if(!MAP)MAP=MAPS[0];const R=E().ROSTER(),sv=pickServants(o.me),seats=shuffle(SEATS.slice());
-  /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1 */
-  const used=new Set(),ms=seats.map(st=>window.Masters?Masters.gen(st,used):null);
+async function start(o){await loadMaps();if(window.Masters)await Masters.load();if(o.map)MAP=MAPS.find(m=>m.file===o.map||m.name===o.map)||MAP;if(!MAP)MAP=MAPS[0];const R=E().ROSTER(),sv=pickServants(o.me);
+  /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1
+     原作のマスター：その英霊が召喚されたら、設定の確率（おまかせ50%・いつも・出さない）で決まった人物が現れる。枠が空いていなければ普通に生成 */
+  const cp={some:.5,all:1,off:0}[o.canon||CNM()]??.5,pool=SEATS.slice(),seats=new Array(sv.length),want=new Array(sv.length);
+  if(window.Masters&&Masters.canonFor)shuffle(sv.map((i,k)=>k)).forEach(k=>{const c=shuffle(Masters.canonFor(R[sv[k]].name).slice())[0];if(!c||Math.random()>=cp)return;const st=(Masters.P().aff.find(a=>a.name===c.aff)||{}).seat,j=pool.indexOf(st);if(j<0)return;pool.splice(j,1);seats[k]=st;want[k]=c});
+  shuffle(pool);for(let k=0;k<sv.length;k++)if(!seats[k])seats[k]=pool.shift();
+  const used=new Set(),ms=seats.map((st,k)=>window.Masters?(want[k]?Masters.canon(want[k],used):Masters.gen(st,used)):null);
   const homes={};Object.entries(MAP.homes).forEach(([k,v])=>homes[k]=shuffle(v.slice()));
   SV={af:{},rd:{},riv:{},rv:{},harm:0,mt:[],day:1,auto:!!o.auto,news:[],quiet:0,drop:[],me:{name:ms[0]?ms[0].name:'あなた',pos:seats[0],fate:'pair'},ps:sv.map((i,k)=>{const pos=seats[k],home=homes[pos].shift(),m=ms[k];
     return{id:k,me:k===0,m,name:m?m.name:POS[pos].title,pos,home,base:home,ws:m?m.ws:POS[pos].ws,mhp:m?m.mhp:POS[pos].mhp,c:R[i],alive:true,known:k===0,tn:k===0,kn:new Set(),tk:new Set(),iv:{},inf:0,ally:null,cs:3,hp:R[i].hp*E().OPT.hpMul,mp:R[i].mp,gl:null,serious:0,stray:0}})};
   SV.ps.forEach(p=>p.bd=bondStart(p));
+  if(window.Masters&&Masters.ties)for(const t of Masters.ties()){const a=SV.ps.find(p=>p.m&&p.m.name===t.a),b=SV.ps.find(p=>p.m&&p.m.name===t.b);if(a&&b){const k=a.m.uid+'>'+b.m.uid;SV.rd[k]=(SV.rd[k]||0)+t.v}} // 原作の因縁
   const me0=SV.ps[0],mm=me0.m;
   SV.news.push(mm?`聖杯戦争が始まった。あなたは<b>${esc(mm.name)}</b>（${mm.age}歳・${esc(mm.land)}・${esc(mm.aff.name)}）。${esc(mm.bg)}。「${esc(node(me0.base).name)}」に拠点を構え、${esc(R[o.me].name)}を召喚した。${esc(mm.intro)}`
     :`聖杯戦争が始まった。あなたは${esc(PM(me0,'name'))}のマスターとして「${esc(node(me0.base).name)}」に拠点を構え、${esc(R[o.me].name)}を召喚した`);
@@ -127,14 +135,14 @@ function board(sel,tg){if(document.body)document.body.classList.add('sv');const 
   <details class="pnl ros" data-ui="roster" ${ui().roster?'open':''}><summary><b>陣営</b><span class="rsl">${ps.map(mini).join('')}</span>${me?`<span class="num">あなた HP${me.hp}/${mx(me)} ・ MP${me.mp} ・ 令呪${me.cs} ・ ${hearts(me.mhp,PM(me,'mhp'))}</span>`:''}</summary>
   <div class="roster">${ps.map(p=>{const sh=p.me||p.tn||!p.alive,kb=p.me||p.known||p.ally||p.met,kb2=p.me||p.known||p.ally,n=node(p.base);
   return`<div class="card row" style="${p.alive?'':'opacity:.7'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?` <span class="chip">同盟${p.geis?'（証文）':''}${p.ally.me?'（あなた）':p.me||p.tn&&p.ally.tn?'：'+esc(p.ally.c.name):''}</span>`:''}${p.alive&&p.id===SV.bounty?' <span class="chip r">討伐令</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&kb?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
-  <div class="num">${p.alive&&!sh?` <span class="chip">真名不明・情報${p.inf||0}</span>`:''}${p.alive&&p.warn?` <span class="chip r">警告${p.warn}</span>`:''}${p.alive&&kb?(p.stray?`マスター不在・拠点 ${kb2?esc(n.name):'不明'}`:`${esc(p.name)}（${p.m?`${p.m.age}歳・`:''}${esc(PM(p,'name'))}）${hearts(p.mhp,PM(p,'mhp'))}・拠点 ${kb2?esc(n.name)+(p.ws?`（工房Lv${p.ws}）`:''):'不明'}`):p.alive?'拠点 不明':''}</div>
+  <div class="num">${p.alive&&!sh?` <span class="chip">真名不明・情報${p.inf||0}</span>`:''}${p.alive&&p.warn?` <span class="chip r">警告${p.warn}</span>`:''}${p.alive&&kb?(p.stray?`マスター不在・拠点 ${kb2?esc(n.name):'不明'}`:`${esc(p.name)}${p.m&&p.m.canon?'〔原作〕':''}（${p.m?`${p.m.age}歳・`:''}${esc(PM(p,'name'))}）${hearts(p.mhp,PM(p,'mhp'))}・拠点 ${kb2?esc(n.name)+(p.ws?`（工房Lv${p.ws}）`:''):'不明'}`):p.alive?'拠点 不明':''}</div>
   ${p.m&&!p.me&&!p.stray&&p.alive&&kb?mLine(p):''}
   ${p.alive&&!sh&&(p.inf||0)>=50?`<div class="num">戦い方：${esc(styleHint(p.c))}</div>`:''}${p.alive&&!sh&&(p.inf||0)>=75?`<div class="num">宝具：${esc(npHint(p.c))}</div>`:''}
   ${p.alive&&shp(p)?`<div class="num">HP${p.hp}/${mx(p)} ・ MP${p.mp}/${p.c.mp} ・ 令呪${p.cs}</div><div class="bar hp${p.hp<mx(p)*.3?' low':''}"><i style="width:${p.hp/mx(p)*100}%"></i></div>`:''}</div></div>`}).join('')}</div>
   ${SV.drop.length?`<p class="num" style="margin-top:8px">教会に保護されたマスター：${SV.drop.map(d=>esc(d.me?(d.name==='あなた'?'あなた':d.name+'（あなた）'):d.name)).join('・')}</p>`:''}</details>`;
   if(brk)setTimeout(()=>E().snd('break'),300)}
 /* マスターの人物像。あなたは全部、敵は分かった分だけ（拠点が分かれば名前・年齢・所属、情報50で性格、75か同盟で願い） */
-function myCard(p){const m=p.m;return`<details class="pnl me-m" data-ui="mym" ${ui().mym===false?'':'open'}><summary><b>あなたのマスター</b> <span class="num">${esc(m.name)}（${m.age}歳・${esc(m.land)}・${esc(m.aff.name)}）</span></summary>
+function myCard(p){const m=p.m;return`<details class="pnl me-m" data-ui="mym" ${ui().mym===false?'':'open'}><summary><b>あなたのマスター</b>${m.canon?' <span class="chip">原作</span>':''} <span class="num">${esc(m.name)}（${m.age}歳・${esc(m.land)}・${esc(m.aff.name)}）</span></summary>
   <p class="num" style="margin:4px 0">${esc(m.aff.desc)}。${esc(m.bg)}</p>
   <p class="num" style="margin:4px 0">性格：${esc(Masters.traitTxt(m))} ・ 理念：「${esc(m.credo.t)}」 ・ 魔術：${esc(m.magic.name)}（${esc(m.magic.desc)}）${m.evil?' ・ <span class="chip r">邪悪</span>':''}</p>
   <p class="num" style="margin:4px 0">願い：${esc(m.wish.t)}</p><p class="num" style="margin:4px 0">${esc(p.c.name)}との絆：${p.bd}${p.bd<20?' <span class="chip r">離反の危機</span>':p.bd<30?' <span class="chip r">命令を拒むかも（亀裂）</span>':p.bd>=80?' <span class="chip">信頼（暗殺・襲撃に強い）</span>':''}</p><p style="margin:4px 0">${esc(m.intro)}</p>${(()=>{const r=alive().filter(q=>q!==p&&mOf(q)&&mOf(p)&&SV.riv[p.m.uid+'>'+q.m.uid]);return r.length?`<p class="num" style="margin:4px 0">宿敵・仇：${r.map(q=>esc(spk(q))).join('、')}</p>`:''})()}</details>`}
@@ -194,7 +202,8 @@ function soulEat(p){p.mp=p.c.mp;p.hp=Math.min(mx(p),p.hp+Math.round(mx(p)*.25));
    絆（p.bd 0〜100）：英霊の義（悪事を嫌う）とマスターの残酷さの食い違いで始まり、悪事・暗殺・裏切りで下がり、撃破・休息で上がる。
    30未満で義のある英霊は悪事を拒む（令呪で従わせられる）。20未満で離反（義が低ければマスターを手にかける）。80以上は英霊がマスターを守る（暗殺・留守の襲撃に強い） */
 const SVK=p=>window.Masters&&Masters.svOf?Masters.svOf(p.c.name):{gi:.5,chu:.5,ki:'忠実'};
-function bondStart(p){if(!p.m)return 50;const k=SVK(p),d=Math.abs(k.gi-(1-p.m.beh.cruel));return Math.round(Math.max(15,Math.min(85,50+30*(.4-d)+10*(k.chu-.5))))}
+function bondStart(p){if(!p.m)return 50;if(p.m.bd0&&Masters.canonFor(p.c.name).some(c=>c.name===p.m.name))return p.m.bd0; // 原作の主従は決まった絆
+  const k=SVK(p),d=Math.abs(k.gi-(1-p.m.beh.cruel));return Math.round(Math.max(15,Math.min(85,50+30*(.4-d)+10*(k.chu-.5))))}
 const svSay=(p,sc)=>esc(Masters.svLine(p.c.name,sc,{m:p.m?p.m.name:'マスター'}));
 const unq=t=>t.replace(/^「|」$/g,'');
 const svNm=p=>p.me?p.c.name:sn(p),GD=q=>PM(q,'guard')+(q.bd>=80?10:0);
@@ -345,6 +354,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
 
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
 function fighter(p,n){const m=E().F(p.c,!p.me||AU());m.cs=p.cs;m.hp=p.hp;m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
+  if(p.m&&!p.stray)m.msup={name:p.m.magic.name,k:p.m.magic.sup||'励',who:p.me?'あなた':p.m.name,p:1-.5*MB(p,'caution')}; // 戦場のマスター：1戦1回の援護
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
 function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.me)){SV.omk=0;SV.news.push('敵が来たので、おまかせを止めた')} /* 自分の戦いは自分で */const ps=ps0,watch=ps.some(p=>p.me)&&!AU();TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
   return new Promise(res=>{const M=new Map(),P=new Map(),np=new Set();ps.forEach(p=>{const m=fighter(p,n);m.team=TA.includes(p)?0:1;M.set(p,m);P.set(m,p)});
@@ -356,6 +366,8 @@ function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.m
     const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,maxRd:SV.day<=2?5:0,mask,onNP,opt:{...E().OPT},done:(k,rd)=>{const al0=new Map(ps.map(p=>[p,p.ally]));
       ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.min(mx(p),Math.max(0,m.hp));p.mp=Math.max(0,m.mp);p.gl=m.gl;
         if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){p.alive=false;servantDown(p)}});
+      /* 援護に出たマスターは身をさらす：相手が生き残っていれば25%で流れ弾（体力−1） */
+      for(const [S,O] of [[TA,TB],[TB,TA]])for(const p of S){const m=M.get(p),f=O.filter(q=>q.alive);if(!m.mexp||p.stray||!p.alive||!f.length||Math.random()>=.25)continue;masterHit(p,1,`援護に出た${p.me?'あなた':esc(mn(p))}が流れ弾を受けた`,f[0])}
       /* 戦った相手の情報：出会って+15、1ラウンドごとに+5（最大40） */
       const iv=ENC+Math.min(40,(rd||1)*RDV);let ig='';for(const [S,O] of [[TA,TB],[TB,TA]])S.forEach(a=>O.forEach(b=>{if(a.me&&!SV.auto){const t=gainMe(b,iv);if(t&&b.alive)ig+=`${esc(b.c.cls)}のサーヴァント${t}`}else gain(a,b,iv)}));if(ig)SV.news.push(`戦いで相手を見極めた：${ig}`);
       for(const [S,O] of [[TA,TB],[TB,TA]])for(const q of O.filter(q=>!q.alive)){const p=S.filter(p=>p.alive).sort((u,v)=>(v.me?1:0)-(u.me?1:0))[0];if(!p)continue;
