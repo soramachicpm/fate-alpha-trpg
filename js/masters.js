@@ -14,7 +14,7 @@ function parse(txt){const S={};let cur=null;for(const raw of String(txt).split(/
     credo:rows('理念').map(([t,o,a,p])=>({t,ord:+o||0,alt:+a||0,pri:+p||0})),
     wish:rows('願い').map(([t,cat,c])=>({t,cat:cat||'',c:c||''})),
     magic:rows('魔術').map(([name,asn,ws,sc,desc,c])=>({name,asn:+asn||0,ws:+ws||0,sc:+sc||0,desc:desc||'',c:c||''})),
-    lines:rows('台詞').map(([sc,st,t])=>({sc,st,t:t||''})),
+    lines:rows('台詞').map(([sc,st,t])=>({sc,st,t:t||''})),sv:rows('英霊').map(([name,gi,chu,ki])=>({name,gi:+gi,chu:+chu,ki:ki||'忠実'})),svl:rows('英霊の台詞').map(([sc,st,t])=>({sc,st,t:t||''})),
     speech:rows('話し方').map(([name,fm,ff,intro,c])=>({name,fp:{男:fm,女:ff},intro:intro||'',c:c||''}))}}
 async function load(){if(P)return P;try{P=parse(await(await fetch('masters/parts.txt',{cache:'no-cache'})).text())}catch(e){P=parse('')}return P}
 /* 条件：枠=a,b 所属=a,b 年齢<n 年齢>n 利他>0 利他<0 悪 善（空白区切り、すべて満たす） */
@@ -57,5 +57,9 @@ function affinity(a,b){if(!a||!b)return 0;const c=a.credo,d=b.credo;let v=.45-Ma
 function line(m,sc,vars={}){const L=(P&&P.lines)||[];const c=L.filter(x=>x.sc===sc&&x.st===m.speech.name);const t=(c.length?rnd(c):rnd(L.filter(x=>x.sc===sc&&x.st==='*'))||{t:''}).t;
   return t.replace(/\{一人称\}/g,m.fp).replace(/\{相手\}/g,vars.o||'あの者').replace(/\{願い\}/g,m.wish.t)}
 let UID=0;
-window.Masters={load,gen,parse,traitTxt,affinity,line,P:()=>P};
+/* 英霊の気質（義・忠・気質）と英霊の台詞。表に無い英霊は中くらい */
+const svOf=name=>(P&&P.sv||[]).find(x=>x.name===name)||{name,gi:.5,chu:.5,ki:'忠実'};
+function svLine(name,sc,vars={}){const k=svOf(name).ki,L=(P&&P.svl)||[];const c=L.filter(x=>x.sc===sc&&x.st===k);const r=c.length?rnd(c):rnd(L.filter(x=>x.sc===sc&&x.st==='*'));
+  return r?r.t.replace(/\{マスター\}/g,vars.m||'マスター'):''}
+window.Masters={load,gen,parse,traitTxt,affinity,line,svOf,svLine,P:()=>P};
 }
