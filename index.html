@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>聖杯戦争 バトルエンジン</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=M+PLUS+1+Code:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=M+PLUS+1+Code:wght@400;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 聖杯戦争サバイバルと同じ夜の世界。卓の緊張感
 IDEA: ココフォリアの卓。ダイスログが流れる戦闘盤と、パレットを読み込む机
@@ -287,6 +287,7 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 .gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
 #hud button[data-guide]{width:36px;padding:0;font-weight:700}
 </style>
+<link rel="stylesheet" href="css/theme.css?v=74">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -294,11 +295,12 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=73"></script>
-<script src="js/palette.js?v=73"></script>
-<script src="js/ai.js?v=73"></script>
-<script src="js/guide.js?v=73"></script>
-<script src="js/app.js?v=73"></script>
-<script src="js/masters.js?v=73"></script>
-<script src="js/survival.js?v=73"></script>
+<script src="js/theme.js?v=74"></script>
+<script src="js/sfx.js?v=74"></script>
+<script src="js/palette.js?v=74"></script>
+<script src="js/ai.js?v=74"></script>
+<script src="js/guide.js?v=74"></script>
+<script src="js/app.js?v=74"></script>
+<script src="js/masters.js?v=74"></script>
+<script src="js/survival.js?v=74"></script>
 </body></html>
