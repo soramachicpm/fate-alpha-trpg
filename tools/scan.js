@@ -8,7 +8,7 @@ global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse
 let LOG=[];
 for(const f of ['js/palette.js','js/ai.js','js/app.js']){let s=fs.readFileSync(path.join(root,f),'utf8');s=s.replace("const log=(h,c='')=>{if(G&&G.sim)return;","const log=(h,c='')=>{if(G&&G.sim){LOG.push(h.replace(/<[^>]+>/g,''));return}");eval(s)}
 const N=+process.argv[2]||20;
-setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:2,fat:false});
+setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:2,fat:false});T.OPT.kamae=process.env.KM==='1';
  if(process.argv[3]==='party'){const P=R.filter(r=>!r.boss),pk=()=>P[Math.floor(Math.random()*P.length)];let rds=0,long=0,idle=0,turns=0;const L40=[];
    for(let i=0;i<N;i++){const A=[pk(),pk()],B=[pk(),pk()];LOG=[];let rd=0;const f=[...A.map(r=>Object.assign(T.F(r,true),{team:0})),...B.map(r=>Object.assign(T.F(r,true),{team:1}))];
      await new Promise(res=>{T.setG({f,over:false,sim:true,opt:{...T.OPT},done:(w,r)=>{rd=r;res()}});T.run()});rds+=rd;if(rd>=40){long++;L40.push(rd+'R '+A.map(r=>r.name).join('+')+' vs '+B.map(r=>r.name).join('+'))}
