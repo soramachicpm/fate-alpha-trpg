@@ -31,7 +31,8 @@ const sumL=(t,g)=>log(t,'sum'+(g?' g':''));
 const foes=m=>G.f.filter(x=>x.team!==m.team&&x.hp>0),mates=m=>G.f.filter(x=>x!==m&&x.team===m.team&&x.hp>0);
 const opp=m=>{if(G.f.length===2)return G.f[0]===m?G.f[1]:G.f[0];const t=m.tgt&&m.tgt.hp>0&&m.tgt.team!==m.team?m.tgt:foes(m)[0];return t||G.f.find(x=>x.team!==m.team)};
 const teamDown=t=>!G.f.some(x=>x.team===t&&x.hp>0);
-const checkOver=()=>{if(teamDown(0)||teamDown(1))G.over=true};
+const teams=()=>[...new Set(G.f.map(x=>x.team))],upT=()=>teams().filter(t=>!teamDown(t)); /* 三つ巴（サバイバル）では陣営が3つ以上 */
+const checkOver=()=>{if(upT().length<=1)G.over=true};
 const party=()=>!!(G&&G.f&&G.f.length>2);
 const act=m=>Object.values(m.states).filter(s=>s.left>0);
 /* 領域の押し合い（2026-12-07 作者決定）：領域展開・固有結界は「領域」（状態に dom）。相手も領域を張っているか、相手が簡易領域（domGuard）中なら、
@@ -53,7 +54,7 @@ const chant=(m,a)=>a.kind==='buff'&&!!a.fx.free&&!(m.charge&&m.charge.a===a); //
 const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60+(mates(m).some(x=>dGet(o,x)==='near')?10:0):50)+(m.c.sp-o.c.sp)*5));/* 味方が引きつけている相手には詰めやすい（提案5） */
 const snd=n=>{if(G&&G.sim)return;if(window.SFX)SFX.play(n)};
 const meF=()=>G&&G.f?(G.f.find(x=>!x.ai)||G.f[0]):null,side=m=>{const me=meF();return me&&m.team===me.team?'bot':'top'};
-const tIx=m=>G.f.filter(x=>x.team===m.team).indexOf(m),tN=m=>G.f.filter(x=>x.team===m.team).length;
+const tIx=m=>G.f.filter(x=>side(x)===side(m)).indexOf(m),tN=m=>G.f.filter(x=>side(x)===side(m)).length; /* 上下の並び（三つ巴では上に複数の陣営） */
 function bump(el,c){if(!el||!el.classList)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 /* ---------- セリフ：lines/〇〇.txt に「【場面：条件、条件】セリフ」。条件が細かいほど優先、同じ細かさならランダム ----------
    場面ごとの出る確率 SAYP（1＝必ず）。条件つきのセリフは出やすい。同じキャラは同じラウンドに2回は喋らない（必ず喋る場面を除く） */
@@ -192,7 +193,7 @@ const CSP=['M10 3C4 9 4 14 10 18C16 22 14 26 7 26','M3 5L10 14L17 5M10 14V26','M
 function updHud(){const h=$('#hud');if(!h||!document.body||!window.SFX)return;const p=G&&!G.sim&&G.f&&document.body.classList.contains('battle')?G.f.find(x=>!x.ai):null,n=p?p.cs||0:0;
   h.innerHTML=`${p&&n?`<div class="cs" role="img" aria-label="令呪 残り${n}画" title="令呪 残り${n}画">${[0,1,2].map(i=>`<svg viewBox="0 0 20 28" class="${i<n?'':'off'}"><path d="${CSP[i]}" fill="none" stroke="#e0485e" stroke-width="2.6" stroke-linecap="round"/></svg>`).join('')}</div>`:''}<button data-guide="1" aria-label="遊び方" title="遊び方">？</button><button id="snd" aria-pressed="${SFX.on}">${SFX.on?'♪ 音あり':'♪ 音なし'}</button>`}
 function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.filter(x=>x.team===t),slot=L=>L.length>1?`<div class="grid2">${L.map(card).join('')}</div>`:L.map(card).join('');
-  const t=$('#s-top'),b=$('#s-bot');const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};put(t,mask(slot(T(1-me.team))));put(b,mask(slot(T(me.team))));/* 変わった時だけ描き直す */const fl=$('#field');
+  const t=$('#s-top'),b=$('#s-bot');const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};put(t,mask(slot(G.f.filter(x=>x.team!==me.team))));put(b,mask(slot(T(me.team))));/* 変わった時だけ描き直す */const fl=$('#field');
   G.f.forEach((m,i)=>{if(m._gh===undefined||m._gh<m.hp)m._gh=m.hp;else if(m._gh>m.hp){const mm=m;setTimeout(()=>{mm._gh=mm.hp;const e=$(`#cd-${i} .gh`);if(e)e.style.width=pctW(mm.hp,mm.max)+'%'},420)}
     if(!fl||!fl.appendChild)return;let k=$('#tk-'+i);if(!k){k=document.createElement('div');k.id='tk-'+i;k.className='tok';fl.appendChild(k)}if(!k.classList)return;
     const sd=side(m)==='top',two=tN(m)>1,off=two?(tIx(m)?7:-7)*(sd?1:-1):0;k.textContent=m.c.cls;const fr=far(m,opp(m));k.style.left=((sd?(fr?86:58):(fr?14:42))+off)+'%';k.style.display=m.hp>0||!party()?'':'none';
@@ -315,11 +316,13 @@ const CS={np:{b:'宝具を即時解放',s:'このターン、宝具を溜めず�
 async function useCS(m,o,k){m.cs--;m.csT=G.rd;say(m,k==='run'?'撤退':'令呪',{o});log(`令呪をもって命ずる——${CS[k].b}（残り${m.cs}画）`,'sp');pop(m,'令呪','sp');
   if(k==='np'){m.csNP=1}
   if(k==='heal'){const b=m.hp;m.hp=Math.min(m.max,m.hp+Math.round(m.max*.3));m.mp=m.c.mp;m.hb=0;log(`${esc(m.c.name)} HP ${b} → ${m.hp}・MP全回復`,'ok')}
-  if(k==='run'){G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から離脱した`,'sys2')}draw()}
+  if(k==='run'){if(leave(m))log(`${esc(m.c.name)}は戦場から離脱した（残りの者で戦いは続く）`,'sys2');else{G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から離脱した`,'sys2')}}draw()}
+/* 三つ巴（3陣営以上）で退いた陣営は戦場から抜け、残りで戦いを続ける */
+function leave(m){if(upT().length<=2)return false;G.f.filter(x=>x.team===m.team).forEach(x=>x.fled=1);G.f=G.f.filter(x=>x.team!==m.team);return true}
 const csOK=(m,k)=>m.cs>0&&m.csT!==G.rd&&(k!=='run'||!!G.surv&&!G.final)&&(k!=='np'||m.c.acts.some(a=>isNP(a)&&!ready(m,a)&&can(m,opp(m),a)));
 /* 退く（サバイバルのみ・令呪なし）：手番を使う判定。成功で戦闘終了・両者生存。遠いほど・相手より速いほど成功しやすい */
 const escOK=m=>!!G.surv&&!G.final&&!has(opp(m),'bind'),escRate=m=>Math.max(20,Math.min(85,(foes(m).every(x=>far(m,x))?60:40)+(m.c.sp-Math.max(...foes(m).map(x=>x.c.sp)))*5));
-async function flee(m){const r=ccb(escRate(m),'戦場から退く');if(good(r)){G.over=true;G.retreat=m;say(m,'撤退');log(`${esc(m.c.name)}は戦場から退いた`,'sys2')}else log('退けなかった','ng');draw()}
+async function flee(m){const r=ccb(escRate(m),'戦場から退く');if(good(r)){say(m,'撤退');if(leave(m))log(`${esc(m.c.name)}は戦場から退いた（残りの者で戦いは続く）`,'sys2');else{G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から退いた`,'sys2')}}else log('退けなかった','ng');draw()}
 /* CPUの令呪：倒されそうな時に回復、溜めずに宝具で倒し切れる時に即時解放、サバイバルで負けが見えたら撤退 */
 async function aiCS(m,o,p){if(!m.cs||m.csT===G.rd)return;const th=threat(o,m),np=m.c.acts.filter(a=>isNP(a)&&!ready(m,a)&&can(m,o,a));
   if(csOK(m,'np')&&np.some(a=>withS(m,{fx:{turns:1,sure:1},stateName:'_cs'},()=>est(m,o,a))>=effHP(o,a)*.9))return useCS(m,o,'np');
@@ -526,12 +529,12 @@ async function turn(m,o){if(party()){if(m.ai||!(m.tgt&&m.tgt.hp>0))m.tgt=pickTar
   if(m.tmp.eva){m.tmp.eva.left--;if(m.tmp.eva.left<=0)delete m.tmp.eva}m.tmp.dmg=[];m.tmp.die=0;m.tmp.hit=0;m.half=0;draw()}
 async function run(){const g=G;g.dd={};G.f.forEach((x,i)=>{if(x.team==null)x.team=i?1:0});const srt=[...G.f].sort((a,b)=>b.c.sp-a.c.sp),order=g.first?[g.first,...srt.filter(x=>x!==g.first)]:srt;log(g.first?`${esc(order[0].c.name)}の奇襲！ 先攻を取った`:`${esc(order[0].c.name)}（SP${order[0].c.sp}）が先攻`,'sys');
   if(!g.sim){g.rd=0;for(const m of order){say(m,'開戦');await wait(500)}await wait(400)}
-  for(let rd=1;!g.over&&G===g&&rd<=(g.maxRd||60);rd++){g.rd=rd;log(`— ラウンド${rd} —`,'sys');for(const m of order){if(g.over)break;if(m.hp<=0)continue;await turn(m,opp(m));await wait(250)}}
+  for(let rd=1;!g.over&&G===g&&rd<=(g.maxRd||60);rd++){g.rd=rd;log(`— ラウンド${rd} —`,'sys');for(const m of order){if(g.over)break;if(m.hp<=0||m.fled)continue;await turn(m,opp(m));await wait(250)}}
   if(G!==g)return;
   const tr=t=>{const L=G.f.filter(x=>x.team===t);return L.reduce((u,x)=>u+Math.max(0,x.hp)/x.max+(x.gl||[]).reduce((v,n,i)=>v+n*x.c.guts[i].hp,0)/x.max,0)/L.length},tn=t=>G.f.filter(x=>x.team===t).map(x=>esc(x.c.name)).join('・');
-  let wt=!teamDown(0)&&teamDown(1)?0:!teamDown(1)&&teamDown(0)?1:null,judge=false;
+  let wt=upT().length===1?upT()[0]:null,judge=false;
   if(!g.over&&g.maxRd){wt=null;log(`${g.maxRd}ラウンドの小競り合いを終え、両者退いた`,'sys')}
-  else if(!g.over){const r=[tr(0),tr(1)];if(r[0]!==r[1]){wt=r[0]>r[1]?0:1;judge=true;log(`60ラウンド経過：残りHPの割合で判定（${tn(0)} ${Math.round(r[0]*100)}% 対 ${tn(1)} ${Math.round(r[1]*100)}%）`,'sys')}}
+  else if(!g.over){const ts=teams(),r=ts.map(tr),b=Math.max(...r);if(r.filter(x=>x===b).length===1){wt=ts[r.indexOf(b)];judge=true;log(`60ラウンド経過：残りHPの割合で判定（${ts.map((t,i)=>`${tn(t)} ${Math.round(r[i]*100)}%`).join(' 対 ')}）`,'sys')}}
   if(g.retreat){wt=null;judge=false}
   const draw60=wt==null;if(g.sim){g.done(wt,g.rd);return}
   if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));
