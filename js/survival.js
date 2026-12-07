@@ -93,8 +93,9 @@ async function start(o){await loadMaps();if(window.Masters)await Masters.load();
   /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1 */
   const used=new Set(),ms=seats.map(st=>window.Masters?Masters.gen(st,used):null);
   const homes={};Object.entries(MAP.homes).forEach(([k,v])=>homes[k]=shuffle(v.slice()));
-  SV={af:{},rd:{},riv:{},rv:{},day:1,auto:!!o.auto,news:[],quiet:0,drop:[],me:{name:ms[0]?ms[0].name:'あなた',pos:seats[0],fate:'pair'},ps:sv.map((i,k)=>{const pos=seats[k],home=homes[pos].shift(),m=ms[k];
+  SV={af:{},rd:{},riv:{},rv:{},harm:0,mt:[],day:1,auto:!!o.auto,news:[],quiet:0,drop:[],me:{name:ms[0]?ms[0].name:'あなた',pos:seats[0],fate:'pair'},ps:sv.map((i,k)=>{const pos=seats[k],home=homes[pos].shift(),m=ms[k];
     return{id:k,me:k===0,m,name:m?m.name:POS[pos].title,pos,home,base:home,ws:m?m.ws:POS[pos].ws,mhp:m?m.mhp:POS[pos].mhp,c:R[i],alive:true,known:k===0,tn:k===0,kn:new Set(),tk:new Set(),iv:{},inf:0,ally:null,cs:3,hp:R[i].hp*E().OPT.hpMul,mp:R[i].mp,gl:null,serious:0,stray:0}})};
+  SV.ps.forEach(p=>p.bd=bondStart(p));
   const me0=SV.ps[0],mm=me0.m;
   SV.news.push(mm?`聖杯戦争が始まった。あなたは<b>${esc(mm.name)}</b>（${mm.age}歳・${esc(mm.land)}・${esc(mm.aff.name)}）。${esc(mm.bg)}。「${esc(node(me0.base).name)}」に拠点を構え、${esc(R[o.me].name)}を召喚した。${esc(mm.intro)}`
     :`聖杯戦争が始まった。あなたは${esc(PM(me0,'name'))}のマスターとして「${esc(node(me0.base).name)}」に拠点を構え、${esc(R[o.me].name)}を召喚した`);
@@ -113,20 +114,20 @@ const grail=()=>SV.ps.filter(p=>!p.alive).length,finalNode=()=>node(MAP.final)||
 const UIK='seihai-ui',ui=()=>{try{return JSON.parse(localStorage.getItem(UIK))||{}}catch(e){return{}}};
 if(document.addEventListener)document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.ui)return;const o=ui();o[d.dataset.ui]=d.open;try{localStorage.setItem(UIK,JSON.stringify(o))}catch(x){}},true);
 /* 朝の報せ：種類ごとにアイコンを付け、あなたに関わる報せを目立たせる */
-const NK=[[/^(宿敵|復讐|本懐|最期)：/,'因','rd'],[/密書|偵察|使い魔/,'偵','tl'],[/討伐令|監督役|警告/,'監','gd'],[/暗殺|傷を負|命を落|命を/,'暗','rd'],[/同盟|証文/,'盟','gd'],[/はぐれ|再契約|保護/,'契','tl'],[/夜|戦い|撃破|脱落|聖杯|退い|撤退/,'戦','rd']];
+const NK=[[/^(宿敵|復讐|本懐|最期)：/,'因','rd'],[/^主従：|命令を拒|令呪で.*(従わせ|縛り直)/,'従','gd'],[/^(出会い|噂)：/,'会','tl'],[/^(失踪事件|昏睡事件)：|人々を攫った/,'件','rd'],[/密書|偵察|使い魔/,'偵','tl'],[/討伐令|監督役|警告/,'監','gd'],[/暗殺|傷を負|命を落|命を/,'暗','rd'],[/同盟|証文/,'盟','gd'],[/はぐれ|再契約|保護/,'契','tl'],[/夜|戦い|撃破|脱落|聖杯|退い|撤退/,'戦','rd']];
 const newsHTML=()=>`<details class="news pnl" data-ui="news" ${ui().news===false?'':'open'}><summary><h3>${SV.ph==='day'?'今日の出来事':'朝の報せ'}<small>${SV.day}日目 ・ ${SV.news.length}件</small></h3></summary><div class="nws${SV.over?' all':''}">${SV.news.map((n,i)=>[n,i]).sort((a,b)=>/あなた/.test(b[0])-/あなた/.test(a[0])||a[1]-b[1]).map(([n])=>{const k=NK.find(([r])=>r.test(n))||[0,'報',''];return`<p class="nw ${k[2]}${/あなた/.test(n)?' me':''}"><i>${k[1]}</i><span>${n}</span></p>`}).join('')}</div></details>`;
 function board(sel,tg){if(document.body)document.body.classList.add('sv');const ps=SV.ps,fate=SV.me.fate;let brk=false;const dc=p=>{if(p.alive)return'';const c=p.seen?' dead':' shatter';if(!p.seen)brk=true;p.seen=1;return c};const me=meP();
   const shp=p=>p.me||p.ally||!p.alive||(p.inf||0)>=25||SV.over;const mini=p=>{const kb=shp(p);return`<span class="rs${p.alive?'':' out'}${p.me?' me':''}${p.ally?' al':''}" title="${esc(p.me||p.tn||!p.alive?p.c.name:nm(p))}"><span class="sig${dc(p)}">${esc(p.c.cls)}</span>${p.alive&&kb?`<i style="width:${Math.round(p.hp/mx(p)*100)}%"></i>`:''}</span>`};
-  $('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span></h3>
+  $('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span>${SV.harm?` <span class="num" title="魂食い・人攫い・結界で被害を受けた街の人々">街の被害 ${SV.harm}人</span>`:''}</h3>
   ${SV.news.length?newsHTML():''}
   ${SV.over&&fate&&fate!=='pair'?`<p class="warn">聖杯戦争は終わった。あなたの最終順位は${SV.rank||'?'}位（${ps.length}組中）</p>`:fate==='drop'?'<p class="warn">あなたはサーヴァントを失い、教会に保護されている。はぐれサーヴァントが現れれば再契約できるかもしれない</p>':fate==='dead'?'<p class="warn">あなたは命を落とした</p>':''}
   ${mapSVG(sel,tg)}
   <details class="pnl lg" data-ui="legend" ${ui().legend?'open':''}><summary class="num">地図の見かた</summary><p class="num" style="margin:2px 0 6px">◆＝霊地の強さ ・ 文字＝分かっている拠点のクラス ・ 白い輪＝あなたの拠点 ・ 金の輪＝同盟相手 ・ 赤い輪＝討伐令 ・ ⚔＝昨夜の戦場 ・ 光る輪＝選べる地点（タップ） ・ 教会は戦闘禁止 ・ ♥＝マスターの体力</p></details>
  ${me&&me.m?myCard(me):''}
   <details class="pnl ros" data-ui="roster" ${ui().roster?'open':''}><summary><b>陣営</b><span class="rsl">${ps.map(mini).join('')}</span>${me?`<span class="num">あなた HP${me.hp}/${mx(me)} ・ MP${me.mp} ・ 令呪${me.cs} ・ ${hearts(me.mhp,PM(me,'mhp'))}</span>`:''}</summary>
-  <div class="roster">${ps.map(p=>{const sh=p.me||p.tn||!p.alive,kb=p.me||p.known||p.ally,n=node(p.base);
+  <div class="roster">${ps.map(p=>{const sh=p.me||p.tn||!p.alive,kb=p.me||p.known||p.ally||p.met,kb2=p.me||p.known||p.ally,n=node(p.base);
   return`<div class="card row" style="${p.alive?'':'opacity:.7'}"><span class="sig">${esc(p.c.cls)}</span><div style="flex:1"><b>${esc(sh?p.c.name:nm(p))}</b>${p.me?' <span class="chip">あなた</span>':''}${p.ally?` <span class="chip">同盟${p.geis?'（証文）':''}${p.ally.me?'（あなた）':p.me||p.tn&&p.ally.tn?'：'+esc(p.ally.c.name):''}</span>`:''}${p.alive&&p.id===SV.bounty?' <span class="chip r">討伐令</span>':''}${p.serious?' <span class="chip">本気</span>':''}${p.stray&&p.alive&&kb?' <span class="chip r">はぐれ</span>':''}${p.alive?'':' <span class="chip r">脱落</span>'}
-  <div class="num">${p.alive&&!sh?` <span class="chip">真名不明・情報${p.inf||0}</span>`:''}${p.alive&&p.warn?` <span class="chip r">警告${p.warn}</span>`:''}${p.alive&&kb?(p.stray?`マスター不在・拠点 ${esc(n.name)}`:`${esc(p.name)}（${p.m?`${p.m.age}歳・`:''}${esc(PM(p,'name'))}）${hearts(p.mhp,PM(p,'mhp'))}・拠点 ${esc(n.name)}${p.ws?`（工房Lv${p.ws}）`:''}`):p.alive?'拠点 不明':''}</div>
+  <div class="num">${p.alive&&!sh?` <span class="chip">真名不明・情報${p.inf||0}</span>`:''}${p.alive&&p.warn?` <span class="chip r">警告${p.warn}</span>`:''}${p.alive&&kb?(p.stray?`マスター不在・拠点 ${kb2?esc(n.name):'不明'}`:`${esc(p.name)}（${p.m?`${p.m.age}歳・`:''}${esc(PM(p,'name'))}）${hearts(p.mhp,PM(p,'mhp'))}・拠点 ${kb2?esc(n.name)+(p.ws?`（工房Lv${p.ws}）`:''):'不明'}`):p.alive?'拠点 不明':''}</div>
   ${p.m&&!p.me&&!p.stray&&p.alive&&kb?mLine(p):''}
   ${p.alive&&!sh&&(p.inf||0)>=50?`<div class="num">戦い方：${esc(styleHint(p.c))}</div>`:''}${p.alive&&!sh&&(p.inf||0)>=75?`<div class="num">宝具：${esc(npHint(p.c))}</div>`:''}
   ${p.alive&&shp(p)?`<div class="num">HP${p.hp}/${mx(p)} ・ MP${p.mp}/${p.c.mp} ・ 令呪${p.cs}</div><div class="bar hp${p.hp<mx(p)*.3?' low':''}"><i style="width:${p.hp/mx(p)*100}%"></i></div>`:''}</div></div>`}).join('')}</div>
@@ -136,7 +137,7 @@ function board(sel,tg){if(document.body)document.body.classList.add('sv');const 
 function myCard(p){const m=p.m;return`<details class="pnl me-m" data-ui="mym" ${ui().mym===false?'':'open'}><summary><b>あなたのマスター</b> <span class="num">${esc(m.name)}（${m.age}歳・${esc(m.land)}・${esc(m.aff.name)}）</span></summary>
   <p class="num" style="margin:4px 0">${esc(m.aff.desc)}。${esc(m.bg)}</p>
   <p class="num" style="margin:4px 0">性格：${esc(Masters.traitTxt(m))} ・ 理念：「${esc(m.credo.t)}」 ・ 魔術：${esc(m.magic.name)}（${esc(m.magic.desc)}）${m.evil?' ・ <span class="chip r">邪悪</span>':''}</p>
-  <p class="num" style="margin:4px 0">願い：${esc(m.wish.t)}</p><p style="margin:4px 0">${esc(m.intro)}</p>${(()=>{const r=alive().filter(q=>q!==p&&mOf(q)&&mOf(p)&&SV.riv[p.m.uid+'>'+q.m.uid]);return r.length?`<p class="num" style="margin:4px 0">宿敵・仇：${r.map(q=>esc(spk(q))).join('、')}</p>`:''})()}</details>`}
+  <p class="num" style="margin:4px 0">願い：${esc(m.wish.t)}</p><p class="num" style="margin:4px 0">${esc(p.c.name)}との絆：${p.bd}${p.bd<20?' <span class="chip r">離反の危機</span>':p.bd<30?' <span class="chip r">命令を拒むかも（亀裂）</span>':p.bd>=80?' <span class="chip">信頼（暗殺・襲撃に強い）</span>':''}</p><p style="margin:4px 0">${esc(m.intro)}</p>${(()=>{const r=alive().filter(q=>q!==p&&mOf(q)&&mOf(p)&&SV.riv[p.m.uid+'>'+q.m.uid]);return r.length?`<p class="num" style="margin:4px 0">宿敵・仇：${r.map(q=>esc(spk(q))).join('、')}</p>`:''})()}</details>`}
 /* あなたとの関係：宣言された宿敵・復讐は常に、相手の気持ち（好意・敵視）は情報値50から */
 function relChip(p){const me=meP();if(!me||!mOf(me)||!mOf(p))return'';const k=(a,b)=>a.m.uid+'>'+b.m.uid,c=[];
   if(SV.riv[k(p,me)])c.push(`<span class="chip r">${SV.rv[k(p,me)]?'あなたに復讐を誓う':'あなたを宿敵と見る'}</span>`);if(SV.riv[k(me,p)])c.push(`<span class="chip r">${SV.rv[k(me,p)]?'仇':'あなたの宿敵'}</span>`);
@@ -159,12 +160,12 @@ function servantDown(p){if(p.ally){p.ally.ally=null;p.ally=null}if(p.stray)retur
   SV.drop.push({name:p.name,pos:p.pos,m:p.m,cs:p.cs,mhp:p.mhp,me:p.me});if(p.me)SV.me.fate='drop'}
 async function strays(){for(const p of alive().filter(x=>x.stray)){p.strayD++;
     if(!(p.c.cls==='弓'&&p.strayD<=SOLO)){p.hp-=Math.round(mx(p)*.2);if(p.hp<=0){p.hp=0;p.alive=false;SV.news.push(`はぐれの${esc(nm(p))}は魔力が尽きて消えた`);continue}}
-    if(!SV.drop.length||Math.random()>.6)continue;const d=shuffle(SV.drop.slice()).sort((a,b)=>(b.me&&!SV.auto)-(a.me&&!SV.auto))[0];
+    if(!SV.drop.some(x=>x.ex!==p.c.name)||Math.random()>.6)continue;const d=shuffle(SV.drop.filter(x=>x.ex!==p.c.name)).sort((a,b)=>(b.me&&!SV.auto)-(a.me&&!SV.auto))[0];
     if(d.me&&!SV.auto){board();const r=await ask(`はぐれサーヴァント「${esc(p.c.name)}」（${esc(p.c.cls)}・HP${p.hp}/${mx(p)}）が契約を求めている。再契約する？`,[{id:'y',b:'再契約する',k:'main',s:'令呪1画を授かり、戦いに戻る'},{id:'n',b:'断る'}]);if(r!=='y'){SV.drop=SV.drop.filter(x=>x!==d||(d.no=(d.no||0)+1)<3);continue}}
-    SV.drop=SV.drop.filter(x=>x!==d);Object.assign(p,{stray:0,me:!!d.me,name:d.name,pos:d.pos,m:d.m,mhp:Math.max(1,d.mhp),cs:Math.max(1,d.cs),ws:0});
+    SV.drop=SV.drop.filter(x=>x!==d);Object.assign(p,{stray:0,me:!!d.me,name:d.name,pos:d.pos,m:d.m,mhp:Math.max(1,d.mhp),cs:Math.max(1,d.cs),ws:0});p.bd=bondStart(p);
     if(p.me){SV.me.fate='pair';p.known=p.tn=true}SV.news.push(`${esc(d.me?'あなた':d.name)}は、はぐれの${esc(sn(p))}と再契約した`)}}
 /* 昼の暗殺：マスター自ら敵マスターを狙う。成功で体力−1、失敗すると40%で返り討ち */
-function assassinate(p,q){const r=35+PM(p,'asn')-q.ws*10-PM(q,'guard');learn(q,p);
+function assassinate(p,q){const r=35+PM(p,'asn')-q.ws*10-GD(q);learn(q,p);bond(p,-8*SVK(p).gi);
   if(Math.random()*100<r){masterHit(q,1,`${p.me?'あなた':esc(mn(p))}の暗殺`,p);grudge(q,p,-.3);return true}
   SV.news.push(`${p.me?'あなたの':'ある'}暗殺は失敗した`);if(Math.random()<.4)masterHit(p,1,'暗殺の失敗、返り討ち',q);return false}
 
@@ -178,7 +179,7 @@ function share(){for(const p of alive().filter(x=>x.ally&&x.ally.alive)){const q
 /* CPUの外交：同盟を持ちかける（相手があなたなら尋ねる）／裏切る（姑息な性格ほど、相手が弱るほど、残りが少ないほど） */
 async function diplomacy(){for(const p of shuffle(alive().filter(x=>!x.me&&!x.stray))){if(!p.alive)continue;
     if(p.ally){if(p.geis)continue;const q=p.ally,w=q.hp<mx(q)*.4?.2:0,r=.03+trick(p)*.12+w+(alive().length<=3?.25:0)+Math.max(0,-rel(p,q))*.2;
-      if(Math.random()<r*(1.4-MB(p,'honor'))){grudge(q,p,-.8);breakAlly(p,q.me?`${esc(mn(p))}が同盟を破った！ 今夜、奇襲に来るかもしれない${p.m?`——${say(p,'裏切り',q)}`:''}`:p.tn&&q.tn||SV.auto?`${esc(nm(p))}のマスターが${esc(nm(q))}との同盟を破った`:'どこかで同盟が崩れたらしい');p.betray=q}continue}
+      if(Math.random()<r*(1.4-MB(p,'honor'))){grudge(q,p,-.8);bond(p,-15*SVK(p).gi);breakAlly(p,q.me?`${esc(mn(p))}が同盟を破った！ 今夜、奇襲に来るかもしれない${p.m?`——${say(p,'裏切り',q)}`:''}`:p.tn&&q.tn||SV.auto?`${esc(nm(p))}のマスターが${esc(nm(q))}との同盟を破った`:'どこかで同盟が崩れたらしい');p.betray=q}continue}
     if(alive().length<=3||Math.random()>.04+.14*MB(p,'social')+(p.hp<mx(p)*.6?.1:0))continue; // 社交的なほど同盟を持ちかける
     const c=alive().filter(q=>q!==p&&!q.ally&&!q.stray&&knows(p,q)&&p.betray!==q&&rel(p,q)>-.2).map(q=>[q,rel(p,q)+Math.random()*.4]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0];if(!c)continue;const gs=p.cs>=2&&Math.random()<.4;
     if(c.me&&!AU()){board();const r=await ask(`${esc(mn(p))}（${esc(PM(p,'name'))}）から同盟の申し出が来た${gs?'。令呪1画を賭けた自己強制証文つき':''}${p.m?`<small class="hint">${say(p,'同盟',c)}</small>`:''}`,[{id:'y',b:'受ける',k:'main',s:gs?'証文により、互いに裏切れない（最後の2組で契約は切れる）。戦わず、拠点を教え合い、同じ地点では共闘する':'互いに戦わず、拠点の情報を教え合う。同じ地点では共闘する。裏切られることもある'},{id:'n',b:'断る'}]);
@@ -188,7 +189,60 @@ function warnP(p,why){if(!p.alive||p.stray)return;p.warn=(p.warn||0)+1;SV.news.p
   if(p.warn<2)return;if(SV.bounty==null&&alive().length>3){SV.bounty=p.id;alive().forEach(q=>{if(q!==p){learn(q,p);nameIt(q,p)}});SV.news.push(`監督役が討伐令を出した：秘匿を破り続ける${esc(p.me?'あなたの'+p.c.name:p.c.name)}（拠点「${esc(node(p.base).name)}」）。討ち取った者には令呪1画`)}
   else if(p.cs>0&&SV.bounty!==p.id){p.cs--;SV.news.push(`監督役が${esc(p.me?'あなた':mn(p))}の令呪1画を剥奪した（残り${p.cs}）`)}}
 /* 魂食い：一般人から魔力を吸う。MP全回復・HP25%回復。35%で監督役に知られる */
-function soulEat(p){p.mp=p.c.mp;p.hp=Math.min(mx(p),p.hp+Math.round(mx(p)*.25));if(p.me)SV.news.push('サーヴァントに街の人々から魔力を吸わせた（MP全回復・HP回復）');if(Math.random()<.35)warnP(p,`${p.me?'あなた':esc(sn(p))}の魂食いが発覚した`)}
+function soulEat(p){p.mp=p.c.mp;p.hp=Math.min(mx(p),p.hp+Math.round(mx(p)*.25));if(p.me)SV.news.push('サーヴァントに街の人々から魔力を吸わせた（MP全回復・HP回復）');SV.harm+=1+Math.floor(Math.random()*3);if(Math.random()<.35)warnP(p,`${p.me?'あなた':esc(sn(p))}の魂食いが発覚した`);deedReact(p,15)}
+/* ---------- 段階3：主従の絆・悪事・昼の出会い ----------
+   絆（p.bd 0〜100）：英霊の義（悪事を嫌う）とマスターの残酷さの食い違いで始まり、悪事・暗殺・裏切りで下がり、撃破・休息で上がる。
+   30未満で義のある英霊は悪事を拒む（令呪で従わせられる）。20未満で離反（義が低ければマスターを手にかける）。80以上は英霊がマスターを守る（暗殺・留守の襲撃に強い） */
+const SVK=p=>window.Masters&&Masters.svOf?Masters.svOf(p.c.name):{gi:.5,chu:.5,ki:'忠実'};
+function bondStart(p){if(!p.m)return 50;const k=SVK(p),d=Math.abs(k.gi-(1-p.m.beh.cruel));return Math.round(Math.max(15,Math.min(85,50+30*(.4-d)+10*(k.chu-.5))))}
+const svSay=(p,sc)=>esc(Masters.svLine(p.c.name,sc,{m:p.m?p.m.name:'マスター'}));
+const unq=t=>t.replace(/^「|」$/g,'');
+const svNm=p=>p.me?p.c.name:sn(p),GD=q=>PM(q,'guard')+(q.bd>=80?10:0);
+function bond(p,d){if(!p.m||p.stray||!d)return;const was=p.bd==null?50:p.bd;p.bd=Math.max(0,Math.min(100,Math.round(was+d)));
+  if(was>=35&&p.bd<35&&seen(p))SV.news.push(`主従：${esc(svNm(p))}と${p.me?'あなた':'そのマスター'}の間に亀裂が走った（絆${p.bd}）`);
+  if(was<80&&p.bd>=80&&seen(p))SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,'信頼'))}」`)}
+/* 悪事への英霊の反応：義が低い英霊は面白がり、高い英霊は咎める */
+function deedReact(p,sev){const k=SVK(p);if(k.gi<.25){bond(p,4);if(seen(p)&&Math.random()<.5)SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,'賛同'))}」`);return}
+  if(p.me||SV.auto||(seen(p)&&Math.random()<.4))SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,'反対'))}」`);bond(p,-sev*k.gi)}
+const refuses=p=>p.bd<30&&SVK(p).gi>=.5;
+/* CPUの命令：拒まれたら、令呪2画以上なら1画で従わせる */
+function orderCpu(p){if(!refuses(p))return true;if(p.cs>=2&&Math.random()<.6){p.cs--;bond(p,-10);if(seen(p))SV.news.push(`主従：${esc(mn(p))}が令呪で${esc(svNm(p))}を従わせた——「${unq(svSay(p,'服従'))}」`);return true}
+  bond(p,-6);if(seen(p))SV.news.push(`主従：${esc(svNm(p))}がマスターの命令を拒んだ「${unq(svSay(p,'拒否'))}」`);return false}
+async function orderMe(me){if(!refuses(me))return true;board();const r=await ask(`${esc(me.c.name)}が命令を拒んだ：${svSay(me,'拒否')}`,[{id:'cs',k:'atk',b:'令呪で従わせる',s:'令呪1画を使う。絆はさらに下がる',dis:me.cs<1},{id:'n',b:'諦める',s:'今日は何もしない'}]);
+  if(r!=='cs'){SV.news.push(`${esc(me.c.name)}に命令を拒まれた`);return false}me.cs--;bond(me,-10);SV.news.push(`令呪で${esc(me.c.name)}を従わせた——${svSay(me,'服従')}`);return true}
+/* 悪事：人攫い（工房の贄）と結界による大規模な吸収。街に被害が出る（SV.harm）。発覚すると監督役が動く */
+const harmAt=(n,txt)=>{SV.harm+=n;SV.news.push(txt.replace('{n}',n))};
+function kidnap(p){p.mp=p.c.mp;p.hp=Math.min(mx(p),p.hp+Math.round(mx(p)*.15));if(p.ws<3)p.ws++;const n=3+Math.floor(Math.random()*6),nd=node(p.base);
+  harmAt(n,p.me?`工房の贄にするため、街の人々を攫った（{n}人。MP全回復・工房Lv${p.ws}）`:`失踪事件：「${esc(nd.name)}」の周辺で{n}人が行方不明になった`);
+  if(Math.random()<.4)warnP(p,`${p.me?'あなた':esc(sn(p))}の人攫いが発覚した`);deedReact(p,25)}
+function barrier(p){p.mp=p.c.mp;p.hp=mx(p);const c=shuffle(MAP.nodes.filter(n=>n.kind==='city'))[0]||node(p.base),n=20+Math.floor(Math.random()*41);
+  harmAt(n,`昏睡事件：「${esc(c.name)}」一帯で{n}人が意識を失った（ガス漏れ事故として報じられた）${p.me?'——あなたの張った結界だ（HP・MP全回復）':''}`);
+  if(Math.random()<.6){const who=p.me?'あなた':esc(sn(p));if(SV.bounty==null&&alive().length>3){p.warn=(p.warn||0)+2;SV.bounty=p.id;alive().forEach(q=>{if(q!==p){learn(q,p);nameIt(q,p)}});SV.news.push(`監督役が討伐令を出した：結界で街を襲った${p.me?'あなたの'+esc(p.c.name):esc(p.c.name)}（拠点「${esc(node(p.base).name)}」）。討ち取った者には令呪1画`)}else{warnP(p,`${who}の結界が発覚した`);warnP(p,`${who}の結界が発覚した`)}}
+  deedReact(p,35)}
+/* 離反：毎朝、絆が20未満なら。CPUは令呪で縛り直すことがある */
+function leaveM(p){if(p.ally){p.ally.ally=null;p.ally=null}SV.drop.push({name:p.name,pos:p.pos,m:p.m,cs:p.cs,mhp:p.mhp,me:p.me,ex:p.c.name});if(p.me){SV.me.fate='drop';p.me=false;p.known=p.tn=true}p.stray=1;p.strayD=0;p.cs=0;p.ws=0}
+function mutiny(){for(const p of alive().filter(x=>x.m&&!x.stray)){const k=SVK(p);bond(p,(k.chu-.5)*4-8*Math.max(0,Math.abs(k.gi-(1-p.m.beh.cruel))-.4));if(p.bd>=20)continue; // 忠義な英霊ほど絆が戻り、気性の合わない主従（義のある英霊と残酷なマスター、悪を好む英霊と善良なマスター）は少しずつ心が離れる
+    if(!p.me&&p.cs>=1&&Math.random()<.4){p.cs--;bond(p,25);if(seen(p))SV.news.push(`主従：${esc(mn(p))}が令呪で${esc(svNm(p))}を縛り直した——「${unq(svSay(p,'服従'))}」`);continue}
+    if(Math.random()>(20-p.bd)/30*(1.2-k.chu)+.05)continue;const kill=k.gi<.4&&Math.random()<.6,who=p.me?'あなた':mn(p);
+    SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,kill?'弑逆':'離反'))}」`);
+    if(kill)masterHit(p,99,`${esc(svNm(p))}がマスターを手にかけた`);else{SV.news.push(`${esc(svNm(p))}は${esc(who)}との契約を捨て、はぐれとなった`);leaveM(p)}}}
+/* 昼の出会い：街でほかのマスターと出くわす。あなたは探る・誘う・挑発する・立ち去るを選ぶ（昼の行動は使わない）。CPUどうしも出会い、相性で打ち解けたり険悪になったりする */
+const meetPlace=()=>shuffle(MAP.nodes.filter(n=>n.kind==='city'))[0]||shuffle(MAP.nodes.filter(n=>n.kind!=='church'&&n.kind!=='manor'))[0]||MAP.nodes[0]; // 人目のある街なかで出くわす
+async function meetMe(me){const q=shuffle(alive().filter(x=>!x.me&&!x.stray&&x.m&&x!==me.ally))[0];if(!q)return;const pl=meetPlace();q.met=1;gainMe(q,10);gain(q,me,10);board();
+  const r=await ask(`昼、「${esc(pl.name)}」で、ひとりの人物と目が合った——${esc(q.m.name)}（${q.m.age}歳・${esc(q.m.aff.name)}）。手の甲に令呪が見える<small class="hint">${say(q,'出会い',me)}</small>`,[
+    {id:'probe',ic:'探',b:'探りを入れる',s:'言葉を交わしながら相手を探る。情報値+20、うまくいけば拠点も'},
+    {id:'ally',ic:'盟',b:'手を組もうと持ちかける',s:me.ally?'すでに同盟相手がいる':'その場で同盟を持ちかける（受けてもらいやすい）',dis:!!me.ally},
+    {id:'taunt',ic:'挑',b:'挑発する',k:'atk',s:'怒らせて手の内を探る（情報値+30）。恨まれ、こちらの拠点を突き止められることもある'},
+    {id:'go',ic:'去',b:'立ち去る',s:'何もせず別れる'}],{cls:'cards'});const L=SV.mt,who=`${esc(q.m.name)}（${esc(mn(q))}）`;
+  if(r==='probe'){const g=gainMe(q,20);let b='';if(Math.random()<.35+(1-MB(q,'caution'))*.3){learn(me,q);b=`。拠点は「${esc(node(q.base).name)}」と突き止めた`}L.push(`出会い：「${esc(pl.name)}」で${who}を探った${g}${b}`)}
+  if(r==='ally'){const ok=accept(q,me,.1);if(ok)ally(me,q,false);L.push(`出会い：「${esc(pl.name)}」で${who}に同盟を持ちかけた——${say(q,ok?'同盟':'拒絶',me)}${ok?'。同盟を結んだ':''}`)}
+  if(r==='taunt'){grudge(q,me,-.3);const g=gainMe(q,30);let b='';if(Math.random()<.5){learn(q,me);b='。尾行され、拠点を知られたかもしれない'}L.push(`出会い：「${esc(pl.name)}」で${who}を挑発した——${say(q,'挑発',me)}${g}${b}`)}
+  if(r==='go')L.push(`出会い：「${esc(pl.name)}」で${who}とすれ違った`)}
+function cpuMeet(){if(Math.random()>.35)return;const [a,b]=shuffle(alive().filter(x=>!x.me&&!x.stray&&x.m));if(!b||a.ally===b)return;const pl=meetPlace(),r=(rel(a,b)+rel(b,a))/2;
+  gain(a,b,10);gain(b,a,10);let t='言葉を交わしたらしい';const ka=a.m.uid+'>'+b.m.uid,kb=b.m.uid+'>'+a.m.uid;
+  if(r>.15){SV.rd[ka]=(SV.rd[ka]||0)+.1;SV.rd[kb]=(SV.rd[kb]||0)+.1;if(MB(a,'social')>.55){learn(a,b);learn(b,a)}t='打ち解けたらしい'}
+  else if(r<-.15){grudge(a,b,-.15);grudge(b,a,-.15);t='険悪な空気になったらしい'}
+  if(seen(a,b))SV.news.push(`噂：${esc(spk(a))}と${esc(spk(b))}が「${esc(pl.name)}」で出くわし、${t}`)}
 /* 監督役：3日目以降、最も強い組に討伐令。討ち取った組に令呪1画 */
 function overseer(){if(SV.bounty!=null&&SV.ps[SV.bounty].alive)return;SV.bounty=null;if(SV.day<3||alive().length<=3||Math.random()>.25)return;
   const t=alive().filter(p=>!p.stray).sort((a,b)=>(b.kills||0)-(a.kills||0)||b.hp/mx(b)-a.hp/mx(a))[0];if(!t)return;SV.bounty=t.id;alive().forEach(p=>{if(p!==t){learn(p,t);nameIt(p,t)}});
@@ -197,11 +251,12 @@ function overseer(){if(SV.bounty!=null&&SV.ps[SV.bounty].alive)return;SV.bounty=
 /* ---------- 昼 ---------- */
 async function day(){SV.ph='am';if(end())return;const al=alive();
   al.filter(p=>!p.stray).forEach(p=>recover(p,.1,.1+node(p.base).ley*.1));
-  await strays();if(end())return;share();overseer();await diplomacy();rivals();
+  await strays();if(end())return;mutiny();if(end())return;share();overseer();await diplomacy();rivals();cpuMeet();SV.mt=[];
   al.filter(p=>p.alive&&LET(p)&&!p.stray).forEach(p=>{const u=shuffle(alive().filter(q=>q!==p&&!(knows(p,q)&&knowsName(p,q))))[0];if(u){learn(p,u);if(p.me){const g=gainMe(u,50);SV.news.push(`監督役からの密書：${esc(sn(u))}の拠点は「${esc(node(u.base).name)}」${g}`)}else gain(p,u,50)}}); /* 密書は拠点＋情報値50 */
   const me=meP();
   if(SV.omk>0){SV.omk--;const why=!me?'':me.hp<mx(me)*.5?'HPが半分を切った':me.mhp<=1?'マスターの体力が残り1':SV.bounty===me.id?'あなたに討伐令が出た':alive().length<=2?'残り2騎になった':'';
     if(!me)SV.omk=0;else if(why){SV.omk=0;SV.news.push(`${why}ので、おまかせを止めた`)}else if(!SV.omk)SV.news.push('おまかせの3日間が終わった')}
+  if(me&&!AU()&&Math.random()<.25)await meetMe(me);
   if(me&&!AU()){board();const foes=alive().filter(p=>!p.me&&p!==me.ally),reach2=within(me.base,2),movable=within(me.base,MV(me)).filter(n=>canBase(me,n)),d=dist(me.base);
     const tg=foes.filter(q=>q.known&&!q.stray&&d[q.base]<=2);
     const BK={id:'__back',b:'やめる',s:'行動を選び直す'};let id,t,gk;
@@ -211,7 +266,8 @@ async function day(){SV.ph='am';if(end())return;const al=alive();
       {id:'ws',ic:'工',b:'工房を強化',s:`拠点での防衛戦で装甲+2/Lv（キャスターは+4）。暗殺もされにくくなる。今Lv${me.ws}`,dis:me.ws>=3},
       {id:'mv',ic:'移',b:'拠点を移す',s:movable.length?`移れる先：${movable.map(n=>n.name).join('・')}（工房はLv0から）`:'移れる拠点がない',dis:!movable.length},
       {id:'asn',ic:'暗',b:'敵マスターを暗殺',k:'atk',s:tg.length?'2マス先までの、拠点の分かっている敵マスターを狙う。失敗すると返り討ちに遭うことも':'狙える相手がいない（偵察で拠点を突き止める）',dis:!tg.length},
-      {id:'eat',ic:'食',b:'魂食い',k:'atk',s:'街の人々から魔力を吸う：MP全回復・HPを25%回復。35%で監督役に知られ警告（2度目で討伐令）'},
+      {id:'evil',ic:'外',b:'外道の策',k:'atk',s:`街の人々を糧にする（魂食い・人攫い・結界）。監督役に知られれば警告や討伐令。${esc(me.c.name)}は${SVK(me).gi<.25?'喜ぶだろう':SVK(me).gi>=.5?'嫌がるだろう':'いい顔はしない'}`},
+      ...(me.bd<35&&me.cs>=1?[{id:'bind',ic:'令',b:'令呪で縛り直す',k:'atk',s:`離反しかけている${esc(me.c.name)}を令呪1画で繋ぎ止める（絆+25。今${me.bd}）`}]:[]),
       {id:'betray',ic:'裏',b:'同盟を破って奇襲',k:'atk',s:me.geis?'自己強制証文により裏切れない':me.ally?`今夜、${esc(me.ally.c.name)}の拠点「${esc(node(me.ally.base).name)}」を奇襲する（先攻・相手は最初の被弾まで回避−20）`:'同盟相手がいない',dis:!me.ally||me.geis},
       {id:'omk',ic:'任',b:'おまかせ（3日）',s:me.hp<mx(me)*.5?'HPが半分を切っている間は任せられない':'昼の行動をCPUに任せ、夜は拠点で迎え撃つ（暗殺・魂食いはしない）。敵が来た・HPが半分を切った・討伐令・残り2騎などで止まる',dis:me.hp<mx(me)*.5||alive().length<=2},
       {id:'ally',ic:'盟',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray)}],{cls:'cards',coach:'day',head:me.mhp<=1?'<p class="warn">マスターの体力が残り1。暗殺や留守の襲撃で命を落とす。「休息」で回復できる</p>':''});t=null;
@@ -220,24 +276,29 @@ async function day(){SV.ph='am';if(end())return;const al=alive();
     else if(id==='asn')t=await mapAsk('誰を狙う？',tg.map(q=>({id:String(q.id),nd:q.base,k:'atk',b:`${esc(q.c.name)}のマスター`,s:`${esc(PM(q,'name'))}・体力${hearts(q.mhp,PM(q,'mhp'))}・工房Lv${q.ws}・成功率${Math.max(5,35+PM(me,'asn')-q.ws*10-PM(q,'guard'))}%`})).concat([BK]));
     else if(id==='ally'){t=await ask('誰に同盟を持ちかける？',foes.filter(p=>p.known&&!p.stray).map(p=>({id:String(p.id),b:esc(sn(p)),s:`${esc(PM(p,'name'))}・HP${p.hp}/${mx(p)}`})).concat([BK]));
       if(t!=='__back'){gk=await ask('どんな同盟にする？',[{id:'n',b:'口約束の同盟',s:'裏切られることもある'},{id:'g',b:'令呪1画を賭けて自己強制証文を結ぶ',s:'互いに裏切れない（最後の2組で切れる）。受けてもらいやすい（+20%）',dis:me.cs<1},BK]);if(gk==='__back')t='__back'}}
+    else if(id==='evil')t=await ask('どんな手を使う？',[{id:'eat',b:'魂食い',s:'街の人々から魔力を吸う：MP全回復・HP25%。35%で発覚し警告'},{id:'kid',b:'人攫い（工房の贄）',s:'MP全回復・HP15%・工房Lv+1。数人が行方不明になる。40%で発覚し警告'},{id:'bar',b:'結界で街を呑む',s:'HP・MP全回復。数十人が倒れる。60%で発覚し、即座に討伐令'},BK]);
     else if(id==='betray')t=await ask(`${esc(me.ally.c.name)}のマスターとの同盟を破る？`,[{id:'y',k:'atk',b:'同盟を破って奇襲する',s:'今夜、相手の拠点を奇襲する。元には戻せない'},BK]);
     if(t!=='__back')break}
     SV.news=[];SV.ph='day';
-    if(id==='rest'){recover(me,.4,.6);me.mhp=Math.min(PM(me,'mhp'),me.mhp+1);SV.news.push('あなたは休息した')}
+    SV.news.push(...SV.mt);SV.mt=[];
+    if(id==='rest'){recover(me,.4,.6);me.mhp=Math.min(PM(me,'mhp'),me.mhp+1);bond(me,5);SV.news.push(`あなたは休息し、${esc(me.c.name)}と語らった`)}
+    if(id==='bind'){me.cs--;bond(me,25);SV.news.push(`令呪で${esc(me.c.name)}を縛り直した——${svSay(me,'服従')}`)}
     if(id==='omk'){SV.omk=3;SV.news.push('3日間、行動をCPUに任せた')}
     if(id==='ws'){me.ws++;SV.news.push(`工房を強化した（Lv${me.ws}）`)}
     if(id==='scout'){const q=baseAt(t);
       if(q&&q!==me){learn(me,q);const sp=Math.random()<SCSP,was=q.tn;const g=sp?(nameIt(me,q),''):gainMe(q,SCV()+(me.m?me.m.sc:0));SV.news.push(`偵察：「${esc(node(t).name)}」は${esc(sn(q))}（${q.stray?'マスター不在のはぐれ':esc(PM(q,'name'))}）の拠点${sp&&!was?`。使い魔が決定的な場面を見た——真名は${esc(q.c.name)}！`:g}`)}else SV.news.push(`偵察：「${esc(node(t).name)}」に拠点を構える者はいない`)}
     if(id==='mv'){me.base=t;me.ws=0;SV.news.push(`拠点を「${esc(node(t).name)}」へ移した`)}
     if(id==='asn'){assassinate(me,SV.ps[+t])}
-    if(id==='eat')soulEat(me);
-    if(id==='betray'){const q=me.ally;grudge(q,me,-.8);breakAlly(me,`${esc(q.c.name)}のマスターとの同盟を破った`);me.betray=q}
+    if(id==='evil'&&await orderMe(me)){if(t==='eat')soulEat(me);if(t==='kid')kidnap(me);if(t==='bar')barrier(me)}
+    if(id==='betray'){const q=me.ally;grudge(q,me,-.8);bond(me,-15*SVK(me).gi);breakAlly(me,`${esc(q.c.name)}のマスターとの同盟を破った`);me.betray=q}
     if(id==='ally'){const q=SV.ps[+t];
       const ok=accept(q,me,gk==='g'?.2:0);if(gk==='g')me.cs--;const ln=q.m?`——${esc(spk(q))}${say(q,ok?'同盟':'拒絶',me)}`:'';if(ok){ally(me,q,gk==='g');SV.news.push(`${esc(sn(q))}のマスターと同盟を結んだ${gk==='g'?'（自己強制証文）':''}${ln}`)}else SV.news.push(`${esc(sn(q))}のマスターは同盟を断った${gk==='g'?'（令呪は失われた）':''}${ln}`)}}
   else if(!(me&&SV.omk>0)){if(!SV.auto&&!SV.skip){board();const r=await ask(`${SV.day}日目：あなたは戦いを見守っている`,[{id:'n',b:'次の日へ',k:'main'},{id:'s',b:'決着まで飛ばす'}]);if(r==='s')SV.skip=1}SV.news=SV.news.filter(n=>/はぐれ|再契約|消えた|密書/.test(n)&&!/命を落とした/.test(n));SV.ph='day'}
   alive().filter(p=>(!p.me||AU())&&!p.stray).forEach(cpuDay);
   return night()}
-function cpuDay(p){if(!p.alive||p.stray)return;const om=p.me&&!SV.auto;/* おまかせ中のあなたの組は、暗殺・魂食いをしない *//* 魂食い：残酷で誇りのないマスターほど。とても残酷なら警告を受けても続ける */if(!om&&p.mp<p.c.mp*.5&&((p.warn||0)<1||MB(p,'cruel')>=.75)&&Math.random()<MB(p,'cruel')*.6*(1.2-MB(p,'honor'))){soulEat(p);return}if(p.hp<mx(p)*(.3+.4*MB(p,'caution'))||p.mp<p.c.mp*.3||p.mhp<PM(p,'mhp')-1){recover(p,.4,.6);p.mhp=Math.min(PM(p,'mhp'),p.mhp+1);if(om)SV.news.push('（おまかせ）休息した');return}
+function cpuDay(p){if(!p.alive||p.stray)return;const om=p.me&&!SV.auto;/* おまかせ中のあなたの組は、暗殺・魂食いをしない *//* 悪事：残酷なマスターほど。人攫い・結界は残酷0.6／0.75以上。とても残酷なら警告を受けても続ける */const cr=MB(p,'cruel'),wok=(p.warn||0)<1||cr>=.75;
+  if(!om&&cr>=.6&&wok&&(p.hp<mx(p)*.7||p.mp<p.c.mp*.6)&&Math.random()<(cr-.45)*.8*(1.2-MB(p,'honor'))){const big=cr>=.75&&p.hp<mx(p)*.6&&Math.random()<.5;if(orderCpu(p)){big?barrier(p):kidnap(p)}return}
+  if(!om&&p.mp<p.c.mp*.5&&wok&&Math.random()<cr*.6*(1.2-MB(p,'honor'))){if(orderCpu(p))soulEat(p);return}if(p.hp<mx(p)*(.3+.4*MB(p,'caution'))||p.mp<p.c.mp*.3||p.mhp<PM(p,'mhp')-1){recover(p,.4,.6);p.mhp=Math.min(PM(p,'mhp'),p.mhp+1);bond(p,3);if(om)SV.news.push('（おまかせ）休息した');return}
   const r=Math.random(),d=dist(p.base),tg=alive().filter(q=>q!==p&&q!==p.ally&&!q.stray&&knows(p,q)&&d[q.base]<=2).sort((a,b)=>rel(p,a)-rel(p,b))[0];
   if(!om&&tg&&r<(p.m?(p.m.beh.honor>.85?0:.02+.18*(1-p.m.beh.honor)+(p.m.asn>=20?.07:0)+(isRiv(p,tg)?.08:0)):p.pos==='seido'?.25:.1)){assassinate(p,tg);return} // 誇り高いマスターは暗殺しない
   if(r<.45){const t=shuffle(within(p.base,2).filter(n=>n.kind!=='church'))[0],q=t&&baseAt(t.id);let g='';if(q&&q!==p){learn(p,q);if(Math.random()<SCSP)nameIt(p,q);else if(om)g=gainMe(q,SCV()+(p.m?p.m.sc:0));else gain(p,q,SCV()+(p.m?p.m.sc:0))}if(om&&t)SV.news.push(q&&q!==p?`（おまかせ）偵察：「${esc(t.name)}」は${esc(sn(q))}の拠点${g}`:`（おまかせ）偵察：「${esc(t.name)}」に拠点を構える者はいない`)}
@@ -275,7 +336,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
     const da=dead(A),db=dead(B),out=da.concat(db),party=A.length+B.length>2;
     SV.news.push(`${SV.day}日目・夜「${esc(n.name)}」：${y.back?'（拠点へ引き返して迎撃）':''}${party?'共闘——':''}${nms(A)} 対 ${nms(B)} → ${da.length===A.length&&db.length===B.length?'相打ち':db.length===B.length?`${nms(A.filter(p=>p.alive))}の勝利`:da.length===A.length?`${nms(B.filter(p=>p.alive))}の勝利`:'決着つかず、両者退いた'}${out.length?`。${nms(out)}は脱落`:''}`);x.back=y.back=0}
   al.forEach(p=>p.amb=null);
-  for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-PM(q,'guard')){masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`,p);grudge(q,p,-.3)}else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
+  for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-GD(q)){masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`,p);grudge(q,p,-.3)}else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
   if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(SV.day>=3&&++SV.quiet>=2){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
   if(SV.me.fate!=='pair'&&!SV.rank)SV.rank=alive().length+1;
   if(SV.me.fate!=='pair'&&!SV.auto&&SV.told!==SV.me.fate){SV.told=SV.me.fate;board();await ask(SV.me.fate==='drop'?'サーヴァントを失った。あなたは教会に保護された':'あなたは命を落とした',[{id:'n',b:SV.me.fate==='drop'?'教会で再起を待つ':'残りの戦いを見届ける',k:'main'}])}
@@ -298,7 +359,7 @@ function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.m
       /* 戦った相手の情報：出会って+15、1ラウンドごとに+5（最大40） */
       const iv=ENC+Math.min(40,(rd||1)*RDV);let ig='';for(const [S,O] of [[TA,TB],[TB,TA]])S.forEach(a=>O.forEach(b=>{if(a.me&&!SV.auto){const t=gainMe(b,iv);if(t&&b.alive)ig+=`${esc(b.c.cls)}のサーヴァント${t}`}else gain(a,b,iv)}));if(ig)SV.news.push(`戦いで相手を見極めた：${ig}`);
       for(const [S,O] of [[TA,TB],[TB,TA]])for(const q of O.filter(q=>!q.alive)){const p=S.filter(p=>p.alive).sort((u,v)=>(v.me?1:0)-(u.me?1:0))[0];if(!p)continue;
-        p.kills=(p.kills||0)+1;honkai(p,q);grudge(q,p,-.5);if(al0.get(q)&&al0.get(q)!==p)grudge(al0.get(q),p,-.4);if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
+        p.kills=(p.kills||0)+1;bond(p,6);honkai(p,q);grudge(q,p,-.5);if(al0.get(q)&&al0.get(q)!==p)grudge(al0.get(q),p,-.4);if(q.id===SV.bounty&&!p.stray){p.cs++;SV.bounty=null;SV.news.push(`討伐令を果たした${esc(nm(p))}のマスターに、監督役から令呪1画が与えられた`)}}
       /* 近くに拠点を持つ組の使い魔が戦いを見ていた：宝具を撃った者の真名が知れる */
       for(const q of alive().filter(q=>!ps.includes(q)&&!q.stray&&dist(q.base)[n.id]<=1)){const seen=[...np].filter(p=>nameIt(q,p));ps.forEach(p=>gain(q,p,WIT));if(q.me&&seen.length)SV.news.push(`使い魔が「${esc(n.name)}」の戦いを目撃した：${seen.map(p=>`${esc(p.c.cls)}のサーヴァントの真名は${esc(p.c.name)}`).join('、')}`)}
       if(n.kind==='city')ps.forEach(p=>warnP(p,`人目のある「${n.name}」で戦った`));
