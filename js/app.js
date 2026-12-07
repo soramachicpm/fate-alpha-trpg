@@ -298,7 +298,7 @@ async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free
   if(sure&&has(o,'antiSure')){sure=false;log('必中無効化により、必中が消えた','ok')}
   const blockE=sure||noEva;
   let st=null;if(!counter&&!free&&G.opt.yomi!==false&&(!NB()||G.ym)){st=m.stCur;if(!st){const cm=!blockE;st=m.ai?aiStance(m,o,a,blockE,noSo,cm):await ask(`攻め方を選ぶ（相手には見えない）・${stHint(o.dh)}`,Object.keys(STN).map(k=>({id:k,k:'atk',b:STN[k],s:STD[k]})),{coach:'stance'});m.stCur=st}}
-  draw();const x=mult(m,a)*(dbl?2:1)*(isNP(a)&&m._pw?m._pw:1)*(m._pw2&&!counter?m._pw2:1),du=dieUp(m),pf=plusF(m),exp=(avg(f)+dieN(f)*du)*x+avg(pf);
+  draw();const x=mult(m,a)*(dbl?2:1)*(isNP(a)&&m._pw?m._pw:1)*(m._pw2&&!counter?m._pw2:1)*(m._ymW||1),du=dieUp(m),pf=plusF(m),exp=(avg(f)+dieN(f)*du)*x+avg(pf);
   const bk=brkOn(m,a,o),bh=bk&&pers(o).brkHalf;if(bk){o._guard=bh?Math.floor((o._guard||0)/2):0;log(bh?'崩し：守りの上乗せを半分剥がした':'崩し：守りの上乗せを剥がした','sp')}const ar0=arm(o,a),ar=bk?(bh?Math.ceil((ar0+Math.min(ar0,o.c.armor))/2):Math.min(ar0,o.c.armor)):ar0,sdf=sdF(o),soAdd=bk?(bh?Math.floor(sum(o,'soUp')/2):0):sum(o,'soUp'),big=exp-ar>=o.hp*.3;
   const opts=[{id:'eva',b:`回避（${evaR(o,m,a)}%）`,s:sure?'必中のため回避できない':noEva?'回避できない':'成功でダメージ0。スペシャルでカウンター',dis:blockE},{id:'so',b:`相殺（${soR(o,m,a)}%）`,s:noSo?'相殺できない':`成功でダメージ −（装甲${ar}+${sdf}${soAdd?'+'+soAdd:''}）${a.fx.halfSo?'の半分':''}`,dis:noSo}];
   const eb=o.c.evaBoost,ebOk=eb&&!blockE&&mpAvail(o)>=eb.mp;if(ebOk)opts.splice(1,0,{id:'evb',b:`回避＋MP${eb.mp}（${evaR(o,m,a)+eb.v}%）`,s:`MP${eb.mp}を払って判定+${eb.v}`});
@@ -674,6 +674,9 @@ async function autoFx(m,o,au){if(au.mp){if(m.mp<au.mp)return;m.mp-=au.mp}
   log(`<span class="cmd">【${esc(au.key)}】</span>`);heal(m,{f:au.f,res:au.type},au.x2&&stateLike(m,au.x2)?2:1)}
 /* 山場A（新しい戦闘、docs/battle2.md 2.3）：宝具を溜めた側の次の手番の始めに、両者が伏せて選ぶ。
    溜め側 S撃つ／K迎え撃つ／T溜め続ける、相手 B崩す／M守る／R退く。相手のこの選択は次の自分の手番の攻撃の代わり（ymSkip） */
+/* 読み勝ちの報酬（作者「報酬あげ」2026-12-07）：読み勝った側はこの山場（山場Bはそのターン）の攻撃×1.3、読み負けた側に隙15。AI.ymWin で倍率を変えられる */
+const YMW=()=>window.AI&&AI.ymWin!=null?AI.ymWin:1.3;
+function ymWin(w,l){if(YMW()<=1)return;w._ymW=YMW();l.gap=Math.max(l.gap||0,15);log(`読み勝ち：${esc(w.c.name)}の攻撃×${YMW()}、${esc(l.c.name)}に隙（防御−15）`,'sp')}
 const YM={S:'撃つ',K:'迎え撃つ',T:'溜め続ける',B:'崩す',M:'守る',R:'退く'};
 const YMD={S:'溜めた宝具を解放する（守りを固められると通りにくい）',K:'溜めたまま踏み込みに備える。踏み込まれたらカウンター',T:'溜めを続け、次の解放の威力+30%。踏み込まれると崩れる',
   B:'踏み込んで攻撃し、溜めを崩しに行く。迎え撃たれると返される',M:'守りを固める（宝具への防御+30）。溜め続けられると無駄になる',R:'間合いを離す（宝具への回避−20）。大負けはしない'};
@@ -702,7 +705,7 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
   const mem=(x,k,c)=>{const h=x[k]||(x[k]={});for(const z in h)h[z]*=.8;h[c]=(h[c]||0)+1};mem(m,'yhC',cc);mem(o,'yhD',dc);
   const v=P[cc][dc],big=Math.max(1,est(m,o,a)*.15),w=v>big?m:v<-big?o:null;
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
-  if(w){const l=w===m?o:m;ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
+  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
   if(o.ymSkip)o.ymSkip=0;o.ymSkip=1;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
   const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await hb(o,pers(o).ymB,()=>attack(o,m,q,false,true))};
   const away=async()=>{if(!far(o,m)&&!has(m,'bind')){o.moved=0;await move(o,m)}};
@@ -714,7 +717,7 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
       m.charge.rd=G.rd-1;return true}
     if(dc==='B'){await qa();if(m.charge){m.charge=null;m._pw=0;log(`${esc(m.c.name)}の溜めが崩れた！`,'sp');pop(m,'溜め崩し','sp')}m.gap=25;log(`${esc(m.c.name)}に隙ができた（次の手番まで防御−25）`,'ng');return true}
     m._pw=Math.min(1.6,(m._pw||1)+.3);log(`${esc(m.c.name)}は溜めを続けた（解放の威力×${m._pw.toFixed(1)}）`,'sp');if(dc==='R')await away();m.charge.rd=G.rd-1;return true}
-  finally{G.ym=0;o._guard=0;draw()}}
+  finally{G.ym=0;o._guard=0;m._ymW=o._ymW=0;draw()}}
 /* 山場B（2.3）：相手がHP25%以下になったら、追う側の手番の始めに両者が伏せて選ぶ（同じ相手には3ラウンドに1回）。
    追う側 F とどめ（このターンの攻撃×1.3、外すと隙25）／P 詰める（普段どおり）／W 見る（このターンは攻撃しない）
    追われる側 X 捨て身（先に一撃、ただしこのターンは互いに守れない＝見る・とどめの相手も）／G 守る（防御+30）／H しのぐ（最大HP15%回復。とどめには間に合わない）
@@ -734,7 +737,7 @@ async function yamaB(m,o){o.ybRd=G.rd;const rows=['F','P','W'],cols=['G','H'];if
   const mem=(x,k,c)=>{const h=x[k]||(x[k]={});for(const z in h)h[z]*=.8;h[c]=(h[c]||0)+1};mem(m,'yhC',cc);mem(o,'yhD',dc);
   const v=P[cc][dc],big=Math.max(2,o.max*.05),w=v>big?m:v<-big?o:null;
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
-  if(w){const l=w===m?o:m;ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}
+  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}
   if(o.ymSkip)o.ymSkip=0;o.ymSkip=1;
   if(cc==='F')m._pw2=1.3;if(cc==='W')m.noAtkT=1;
   if(dc==='G')o._guard=30;
@@ -759,7 +762,9 @@ async function turn(m,o,res){if(res){G.cur=m;await doAtk(m,o,res);if(G.over)retu
   if(!skip&&m.ai&&m.msup){await aiMS(m,o);if(G.over)return;if(o.hp<=0)o=opp(m)}
   if(!skip&&!G.over){if(m.ai)await aiTurn(m,o);else await playerTurn(m,o)}if(G.over)return;if(o.hp<=0)o=opp(m);
   await endTurn(m,o)}
-async function endTurn(m,o){
+/* MPの自動回復（新しい戦闘、作者案 2026-12-07）：自分のターンの終わりに最大MPの一定割合（AI.mpRg、初期0.1） */
+const MPRG=()=>window.AI&&AI.mpRg!=null?AI.mpRg:.1;
+async function endTurn(m,o){if(NB()){G.f.forEach(x=>x._ymW=0);const g=Math.round(m.c.mp*MPRG());if(g>0&&m.hp>0&&m.mp<m.c.mp)m.mp=Math.min(m.c.mp,m.mp+g)}
   for(const au of m.c.autos)if(!au.start&&(!au.state||inState(m,au.state))){await autoFx(m,o,au);if(G.over)return}
   if(m.burn>0)m.burn--;if(m.hb>0)m.hb--;
   for(const [n,s] of Object.entries(m.states)){s.left--;if(s.left<=0){delete m.states[n];if(m.sum&&m.sum.state===n){log(`${esc(m.sum.name)}が消えた`);m.sum=null}const bo=m.c.burnout;if(bo&&bo.state===n){const r=roll(bo.f);m.burn=r.t;log(`<span class="cmd">【${esc(bo.key)}】</span> ${r.s} ＞ ${r.t}ターンの間、術式と${m.c.altEva?esc(m.c.altEva.name):''}が使えない`,'ng')}}}
