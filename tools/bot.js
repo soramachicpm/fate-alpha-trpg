@@ -23,7 +23,7 @@ for(let run=0;run<+runs;run++){
    await p.click('[data-p="go"]')}
  else{await p.click('[data-p="surv"]');await p.waitForTimeout(400);
    if(sc==='sk')await p.click('[data-map="kyoto.json"]');
-   const pos=await p.$$('[data-pos]');await pos[Math.floor(Math.random()*pos.length)].click();
+   const pos=await p.$$('[data-pos]');if(pos.length)await pos[Math.floor(Math.random()*pos.length)].click(); // 立場の選択は2026-12-07に廃止（マスターは生成）
    await p.selectOption('#svme','-1');await p.click('[data-s="go"]');label=sc}
  let idle=0,steps=0,over=false,stuck=false;const lay=new Set();const t0=Date.now();
  while(Date.now()-t0<300000){await p.waitForTimeout(60);steps++;
