@@ -179,7 +179,7 @@ function assassinate(p,q){const r=35+PM(p,'asn')-q.ws*10-GD(q);learn(q,p);bond(p
 
 /* ---------- 同盟・裏切り・監督役 ---------- */
 const trick=p=>{if(p.m&&!p.stray)return p.m.beh.trick;const P=(window.AI&&AI.persona||{})[p.c.name]||{};return P.trick!=null?P.trick:.3};
-const accept=(q,from,b=0)=>!isRiv(q,from)&&Math.random()<b+rel(q,from)*.4+.3+(MB(q,'social')-.5)*.3+.4*(1-q.hp/mx(q))+Math.max(ALB(from),ALB(q))-(alive().length<=3?.3:0);
+const accept=(q,from,b=0)=>!(q.ally&&q.ally!==from)&&!isRiv(q,from)&&Math.random()<b+rel(q,from)*.4+.3+(MB(q,'social')-.5)*.3+.4*(1-q.hp/mx(q))+Math.max(ALB(from),ALB(q))-(alive().length<=3?.3:0);
 function ally(a,b,geis){a.ally=b;b.ally=a;a.geis=b.geis=!!geis;learn(a,b);learn(b,a);nameIt(a,b);nameIt(b,a)}
 function breakAlly(p,why){const q=p.ally;if(!q)return;p.ally=q.ally=null;p.geis=q.geis=false;if(why)SV.news.push(why)}
 /* 同盟相手どうしは毎朝、知っている拠点を教え合う */
@@ -240,7 +240,7 @@ const meetPlace=()=>shuffle(MAP.nodes.filter(n=>n.kind==='city'))[0]||shuffle(MA
 async function meetMe(me){const q=shuffle(alive().filter(x=>!x.me&&!x.stray&&x.m&&x!==me.ally))[0];if(!q)return;const pl=meetPlace();q.met=1;gainMe(q,10);gain(q,me,10);board();
   const r=await ask(`昼、「${esc(pl.name)}」で、ひとりの人物と目が合った——${esc(q.m.name)}（${q.m.age}歳・${esc(q.m.aff.name)}）。手の甲に令呪が見える<small class="hint">${say(q,'出会い',me)}</small>`,[
     {id:'probe',ic:'探',b:'探りを入れる',s:'言葉を交わしながら相手を探る。情報値+20、うまくいけば拠点も'},
-    {id:'ally',ic:'盟',b:'手を組もうと持ちかける',s:me.ally?'すでに同盟相手がいる':'その場で同盟を持ちかける（受けてもらいやすい）',dis:!!me.ally},
+    {id:'ally',ic:'盟',b:'手を組もうと持ちかける',s:me.ally?'すでに同盟相手がいる':q.ally?'相手はほかの組と同盟中らしい':'その場で同盟を持ちかける（受けてもらいやすい）',dis:!!me.ally||!!q.ally},
     {id:'taunt',ic:'挑',b:'挑発する',k:'atk',s:'怒らせて手の内を探る（情報値+30）。恨まれ、こちらの拠点を突き止められることもある'},
     {id:'go',ic:'去',b:'立ち去る',s:'何もせず別れる'}],{cls:'cards'});const L=SV.mt,who=`${esc(q.m.name)}（${esc(mn(q))}）`;
   if(r==='probe'){const g=gainMe(q,20);let b='';if(Math.random()<.35+(1-MB(q,'caution'))*.3){learn(me,q);b=`。拠点は「${esc(node(q.base).name)}」と突き止めた`}L.push(`出会い：「${esc(pl.name)}」で${who}を探った${g}${b}`)}
@@ -279,11 +279,11 @@ async function day(){SV.ph='am';if(end())return;const al=alive();
       ...(me.bd<35&&me.cs>=1?[{id:'bind',ic:'令',b:'令呪で縛り直す',k:'atk',s:`離反しかけている${esc(me.c.name)}を令呪1画で繋ぎ止める（絆+25。今${me.bd}）`}]:[]),
       {id:'betray',ic:'裏',b:'同盟を破って奇襲',k:'atk',s:me.geis?'自己強制証文により裏切れない':me.ally?`今夜、${esc(me.ally.c.name)}の拠点「${esc(node(me.ally.base).name)}」を奇襲する（先攻・相手は最初の被弾まで回避−20）`:'同盟相手がいない',dis:!me.ally||me.geis},
       {id:'omk',ic:'任',b:'おまかせ（3日）',s:me.hp<mx(me)*.5?'HPが半分を切っている間は任せられない':'昼の行動をCPUに任せ、夜は拠点で迎え撃つ（暗殺・魂食いはしない）。敵が来た・HPが半分を切った・討伐令・残り2騎などで止まる',dis:me.hp<mx(me)*.5||alive().length<=2},
-      {id:'ally',ic:'盟',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray)}],{cls:'cards',coach:'day',head:me.mhp<=1?'<p class="warn">マスターの体力が残り1。暗殺や留守の襲撃で命を落とす。「休息」で回復できる</p>':''});t=null;
+      {id:'ally',ic:'盟',b:'同盟を持ちかける',s:'正体の分かっている相手と。成功すれば互いに戦わない。最後の2組で決裂',dis:!!me.ally||!foes.some(p=>p.known&&!p.stray&&!p.ally)}],{cls:'cards',coach:'day',head:me.mhp<=1?'<p class="warn">マスターの体力が残り1。暗殺や留守の襲撃で命を落とす。「休息」で回復できる</p>':''});t=null;
     if(id==='scout')t=await mapAsk('どこを偵察する？',reach2.filter(n=>n.kind!=='church').map(n=>({id:n.id,nd:n.id,b:esc(n.name),s:esc(n.tip)})).concat([BK]));
     else if(id==='mv')t=await mapAsk('どこへ移る？',movable.map(n=>({id:n.id,nd:n.id,b:esc(n.name),s:`霊地${'◆'.repeat(n.ley)||'なし'} ・ ${esc(n.tip)}`})).concat([BK]));
     else if(id==='asn')t=await mapAsk('誰を狙う？',tg.map(q=>({id:String(q.id),nd:q.base,k:'atk',b:`${esc(q.c.name)}のマスター`,s:`${esc(PM(q,'name'))}・体力${hearts(q.mhp,PM(q,'mhp'))}・工房Lv${q.ws}・成功率${Math.max(5,35+PM(me,'asn')-q.ws*10-PM(q,'guard'))}%`})).concat([BK]));
-    else if(id==='ally'){t=await ask('誰に同盟を持ちかける？',foes.filter(p=>p.known&&!p.stray).map(p=>({id:String(p.id),b:esc(sn(p)),s:`${esc(PM(p,'name'))}・HP${p.hp}/${mx(p)}`})).concat([BK]));
+    else if(id==='ally'){t=await ask('誰に同盟を持ちかける？',foes.filter(p=>p.known&&!p.stray).map(p=>({id:String(p.id),b:esc(sn(p)),dis:!!p.ally,s:p.ally?'ほかの組と同盟中':`${esc(PM(p,'name'))}・HP${p.hp}/${mx(p)}`})).concat([BK]));
       if(t!=='__back'){gk=await ask('どんな同盟にする？',[{id:'n',b:'口約束の同盟',s:'裏切られることもある'},{id:'g',b:'令呪1画を賭けて自己強制証文を結ぶ',s:'互いに裏切れない（最後の2組で切れる）。受けてもらいやすい（+20%）',dis:me.cs<1},BK]);if(gk==='__back')t='__back'}}
     else if(id==='evil')t=await ask('どんな手を使う？',[{id:'eat',b:'魂食い',s:'街の人々から魔力を吸う：MP全回復・HP25%。35%で発覚し警告'},{id:'kid',b:'人攫い（工房の贄）',s:'MP全回復・HP15%・工房Lv+1。数人が行方不明になる。40%で発覚し警告'},{id:'bar',b:'結界で街を呑む',s:'HP・MP全回復。数十人が倒れる。60%で発覚し、即座に討伐令'},BK]);
     else if(id==='betray')t=await ask(`${esc(me.ally.c.name)}のマスターとの同盟を破る？`,[{id:'y',k:'atk',b:'同盟を破って奇襲する',s:'今夜、相手の拠点を奇襲する。元には戻せない'},BK]);
