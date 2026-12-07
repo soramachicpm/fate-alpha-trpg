@@ -103,7 +103,19 @@ async function clashFx(){const c=G&&G.cfx;if(!c)return;G.cfx=null;const l=$('#fx
   await new Promise(r=>setTimeout(r,2300));w.remove()}
 /* カットイン（開戦・ラウンド・手番・決着）。見た目だけで進行は待たない */
 function cutIn(cls,html,ms=1600){if(!G||G.sim)return;const l=$('#fxl');if(!l)return;l.querySelectorAll('.cut').forEach(x=>x.remove());const d=document.createElement('div');d.className='cut '+cls;d.innerHTML=html;l.appendChild(d);setTimeout(()=>d.remove(),ms)}
-async function npFx(m,a){if(!G||G.sim)return;const l=$('#fxl');if(!l)return;snd('np');const k=fxKind(a);if(typeof k==='function')return k(l,m,a);
+/* 技ごとの演出（js/fx.js）に渡す材料：使う側・相手の位置（陣営の枠の中心）、クラスの色、揺れ・光 */
+function fxCtx(m,a,o){const l=$('#fxl');if(!l||!window.FXV)return null;const R=l.getBoundingClientRect();if(!R.width)return null;o=o||opp(m);
+  const pt=x=>{const e=x&&$('#cd-'+G.f.indexOf(x));if(!e)return{x:R.width/2,y:side(x||m)==='top'?R.height*.15:R.height*.85};const r=e.getBoundingClientRect();return{x:r.left-R.left+r.width/2,y:r.top-R.top+r.height/2}};
+  return{l,W:R.width,H:R.height,A:pt(m),B:pt(o),top:side(m)==='top',col:(window.THEME&&THEME.CC[m.c.cls])||'#e3d6b8',m,a,o,st:Object.keys(m.states||{}).filter(k=>m.states[k].left>0).join(','),
+    snd,hit:x=>x&&bump($(side(x)==='top'?'#s-top':'#s-bot'),'hit'),flash:()=>bump($('#arena'),'flash')}}
+const RMO=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 通常の攻撃の短い演出（斬撃・打撃・矢・魔弾、技によっては専用） */
+async function atkFx(m,a,o){if(!G||G.sim||RMO())return;const c=fxCtx(m,a,o);if(!c)return;try{await FXV.atk(a)(c)}catch(e){console.warn(e)}}
+/* バフ・回復の演出（待たない。大技は npFx） */
+function buffFx(m,a){if(!G||G.sim||RMO())return;const c=fxCtx(m,a);if(!c)return;try{FXV.buff(a)(c)}catch(e){console.warn(e)}}
+async function npFx(m,a){if(!G||G.sim)return;const l=$('#fxl');if(!l)return;snd('np');const v=window.FXV&&!RMO()&&(FXV.np(a)||(!fxKind(a)&&a.kind==='atk'&&FXV.atk(a)));
+  if(v){const c=fxCtx(m,a);if(c){const d=document.createElement('div');d.className='banner nb';d.innerHTML=`<small>${esc(m.c.name)}・${a.kind==='atk'?'宝具解放':'発動'}</small>${esc(a.base||a.name)}`;l.appendChild(d);try{await Promise.all([v(c),wait(1300)])}catch(e){console.warn(e)}d.remove();return}}
+  const k=fxKind(a);if(typeof k==='function')return k(l,m,a);
   const d=document.createElement('div');d.className='banner';d.innerHTML=`<small>${esc(m.c.name)}・${a.kind==='atk'?'宝具解放':'発動'}</small>${esc(a.base||a.name)}`;l.appendChild(d);
   await Promise.all([k&&FXF[k]?FXF[k](l,m,a):null,wait(1300)]);d.remove()}
 function cost(m,a){if(a.fx.mpAll)return m.mp;if(a.kind==='atk'&&has(m,'free')&&(!isNP(a)||a.fx.sword))return 0; // UBW中のMP0：宝具は剣の投影（剣タグ）だけ
@@ -268,7 +280,7 @@ function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shi
   if(o.hp<=0){checkOver();if(!o.saidDown){o.saidDown=1;say(o,'敗北');if(party())mates(o).forEach(t=>say(t,'味方撃破',{o:opp(t)}))}if(!G.over&&!o.downLog){o.downLog=1;log(`${esc(o.c.name)}は倒れた`,'dmg');o.charge=null}}draw();return dealt}
 async function buff(m,a){if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1}const o=opp(m);if(G.tr)G.tr(m,o,a.kind,a.name);const c=cost(m,a),r=ccb(rate(m,a.rate)-(a.fx.vsUp&&o.max>m.max?a.fx.vsUp:0),a.name);if(a.kind==='buff')m.bt[a.name]=1;
   if(good(r)&&(a.mp>=20||/宝具|領域展開/.test((a.note||'')+a.name)||a.fx.free||a.fx.summon))say(m,'宝具',{a,o});
-  if(good(r)&&fxKind(a))await npFx(m,a);
+  if(good(r)&&(fxKind(a)||(window.FXV&&FXV.np(a))))await npFx(m,a);else if(good(r))buffFx(m,a);
   if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx()}else log('不発。MPは消費しない','ng');draw()}
 const pierce=a=>!!(a.fx.dispel||/空間/.test(a.note||''));
 const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can(o,m,x));
@@ -288,7 +300,7 @@ function aiStance(m,o,a,blockE,noSo,canMk){if(blockE)return Math.random()<.85?'p
 const stHint=h=>{const f=freq(h,['e','g','m']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${DTN[k]}が多い`:'相手の癖はまだ読めない'};
 const atHint=h=>{const f=freq(h,['pow','poke','feint']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${STN[k]}が多い`:'相手の攻め方はまだ読めない'};
 async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free?0:cost(m,a),rg=rng(o,a);
-  if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free)say(m,'攻撃',{a,o});
+  if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free){say(m,'攻撃',{a,o});await atkFx(m,a,o)}
   const r=ccb(hitR(m,o,a),a.name,sum(m,'spUp'));await wait(m.ai?350:150);
   if(!good(r)){m._mis=1;log('攻撃は外れた（MPは消費しない）','ng');pop(o,'ミス','ng');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ 外れた`,1);return}
   if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses)m.used[a.name]=(m.used[a.name]||0)+1;
