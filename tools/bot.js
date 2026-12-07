@@ -2,7 +2,7 @@
 // 先にリポジトリの直下で  python3 -m http.server 8765  を起動しておく
 // 使い方: node tools/bot.js <scenario> <幅> <高さ> <回数>
 // scenario: v1=1対1 / v2=2対2 / sf=サバイバル冬木 / sk=サバイバル京都（例: node tools/bot.js sf 390 780 2）
-// 環境変数: SHOT=1 で画面ごとのスクリーンショット（OUT のフォルダ、既定は一時フォルダ）
+// 環境変数: LS='seihai-lv=0' で設定（localStorage）を入れてから始める。SHOT=1 で画面ごとのスクリーンショット（OUT のフォルダ、既定は一時フォルダ）
 //           PRI=正規表現 で、合うボタンを優先して押す（例: PRI='同盟|暗殺|裏切'）
 const {chromium}=require('playwright');
 const [,,sc='v1',vw='390',vh='780',runs='2']=process.argv;const SMART=!!process.env.SMART;const SEEN=new Set();const HIT={};
@@ -12,6 +12,7 @@ const SEL='#ctl button[data-i]:not([disabled]),#ctl button[data-p]:not([disabled
 for(let run=0;run<+runs;run++){
  const p=await b.newPage({viewport:{width:+vw,height:+vh}});const errs=[];
  await p.addInitScript(()=>{const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,(ms||0)/6,...a)});
+ if(process.env.LS)await p.addInitScript(kv=>{for(const x of kv.split(',')){const [k,v]=x.split('=');localStorage.setItem(k,v)}},process.env.LS); // 例 LS='seihai-lv=0'
  p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' ')));p.on('console',m=>{if(m.type()==='error')errs.push('CE '+m.text())});
  await p.goto('http://localhost:8765/?'+Date.now());await p.waitForFunction(()=>window.Engine&&Engine.ROSTER().length>=14,null,{timeout:20000});await p.waitForTimeout(300);
  const R=await p.evaluate(()=>Engine.ROSTER().map(r=>r.name+(r.boss?'*':'')));

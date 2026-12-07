@@ -7,23 +7,24 @@
    eva/so/alt 防御の好み：1未満ほどその防御を選びやすい（相殺好きなら so<1）
    desperate 自分のHPがこの割合以下で「決死」→宝具解禁。finish 相手のHPがこの割合以下で「とどめ」→宝具解禁
    pace    慢心：HPが until の割合より多い間、宝具は np 発まで（消費MPが maxMp を超える大技は使わない）・王の財宝の連射は shots 発まで
+   plan    心眼の作戦の好み（作戦名:倍率。0でその作戦を取らない）。adapt 作戦の切り替えの速さ 0〜1（0＝最初の作戦のまま）。depth 先読みの深さ（1＝1.5手、2＝深め）
    pride   誇り：相手が宝具を撃ってきた直後か自分のHPが半分以下なら、パッシブを失う宝具も惜しまない */
 window.AI={
  persona:{
-  'アーチャー':{agg:.4,npRes:.2,caution:.8,trick:.3,rand:.1},                 // 慎重だが堅実に殺す
-  'セイバー':{agg:.6,npRes:.6,caution:.5,trick:.1,rand:.1},                    // 宝具はここぞで
-  'カルナ':{agg:.6,npRes:.4,caution:.3,trick:0,rand:.1,pride:1},               // 高貴。相手の宝具・決死には装甲を捨ててでも
-  'メディア':{agg:.3,npRes:.2,caution:.7,trick:.9,rand:.2},             // 姑息
-  'ギルガメッシュ':{agg:.5,npRes:.2,caution:.1,trick:.2,rand:.15,pace:{until:.6,np:2,shots:2,maxMp:20},npCool:4,serious:{agg:.8,npRes:.1,caution:.4,trick:.4}}, // なめ切っている→削られると本気
-  'クー・フーリン':{agg:.6,npRes:.3,caution:.4,trick:0,rand:.15},             // 勝負を重んじる（小細工しない）
-  'ジャンヌ・ダルク':{agg:.4,npRes:.6,caution:.6,trick:.2,rand:.1},           // 宝具はここぞで
-  'モードレッド':{agg:.9,npRes:.1,caution:.1,trick:.1,rand:.2,so:.8},          // 激しい
-  '両面宿儺':{agg:.7,npRes:.2,caution:.3,trick:.4,rand:.15},
-  '乙骨憂太':{agg:.7,npRes:.3,caution:.5,trick:.4,rand:.3,eva:.85},            // ヒットアンドアウェイ、慎重に見えて大胆
-  '五条悟':{agg:.6,npRes:.3,caution:.2,trick:.3,rand:.1},
-  'ヘラクレス':{agg:1,npRes:0,caution:0,trick:0,rand:.2,so:.9},               // 暴れまわる
-  'メドゥーサ':{agg:.4,npRes:.3,caution:.6,trick:.9,rand:.2},                  // 姑息
-  'アーラシュ':{agg:.5,npRes:.3,caution:.5,trick:.1,rand:.1}                   // 彼の通り（まっすぐ、堅実）
+  'アーチャー':{agg:.4,npRes:.2,caution:.8,trick:.3,rand:.1,plan:{引き撃ち:1.3,崩し:1.2,溜め通し:1.2},adapt:.7,depth:2},                 // 慎重だが堅実に殺す
+  'セイバー':{agg:.6,npRes:.6,caution:.5,trick:.1,rand:.1,plan:{押し込み:1.2,詰め:1.2},adapt:.5,depth:1},                    // 宝具はここぞで
+  'カルナ':{agg:.6,npRes:.4,caution:.3,trick:0,rand:.1,pride:1,plan:{押し込み:1.2,崩し:.5},adapt:.3,depth:1},               // 高貴。相手の宝具・決死には装甲を捨ててでも
+  'メディア':{agg:.3,npRes:.2,caution:.7,trick:.9,rand:.2,plan:{崩し:1.3,耐え:1.2},adapt:.7,depth:2},             // 姑息
+  'ギルガメッシュ':{agg:.5,npRes:.2,caution:.1,trick:.2,rand:.15,pace:{until:.6,np:2,shots:2,maxMp:20},npCool:4,serious:{agg:.8,npRes:.1,caution:.4,trick:.4,plan:{詰め:1.3,引き撃ち:1.2},adapt:.8,depth:2}}, // なめ切っている→削られると本気
+  'クー・フーリン':{agg:.6,npRes:.3,caution:.4,trick:0,rand:.15,plan:{押し込み:1.3,崩し:.3,耐え:.5},adapt:.4,depth:1},             // 勝負を重んじる（小細工しない）
+  'ジャンヌ・ダルク':{agg:.4,npRes:.6,caution:.6,trick:.2,rand:.1,plan:{耐え:1.3,崩し:1.2},adapt:.5,depth:1},           // 宝具はここぞで
+  'モードレッド':{agg:.9,npRes:.1,caution:.1,trick:.1,rand:.2,so:.8,plan:{押し込み:1.3,賭け:1.3,耐え:.4},adapt:.3,depth:1},          // 激しい
+  '両面宿儺':{agg:.7,npRes:.2,caution:.3,trick:.4,rand:.15,plan:{押し込み:1.2,詰め:1.2},adapt:.5,depth:1},
+  '乙骨憂太':{agg:.7,npRes:.3,caution:.5,trick:.4,rand:.3,eva:.85,plan:{引き撃ち:1.2,詰め:1.3},adapt:.8,depth:2},            // ヒットアンドアウェイ、慎重に見えて大胆
+  '五条悟':{agg:.6,npRes:.3,caution:.2,trick:.3,rand:.1,plan:{崩し:1.1},adapt:.6,depth:2},
+  'ヘラクレス':{agg:1,npRes:0,caution:0,trick:0,rand:.2,so:.9,plan:{引き撃ち:0,溜め通し:0,崩し:0,耐え:0,賭け:0},adapt:0,depth:1},               // 暴れまわる
+  'メドゥーサ':{agg:.4,npRes:.3,caution:.6,trick:.9,rand:.2,plan:{崩し:1.3,耐え:1.2},adapt:.7,depth:2},                  // 姑息
+  'アーラシュ':{agg:.5,npRes:.3,caution:.5,trick:.1,rand:.1,plan:{引き撃ち:1.3,賭け:1.2},adapt:.4,depth:1}                   // 彼の通り（まっすぐ、堅実）
  }
 };
 
