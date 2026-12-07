@@ -205,6 +205,8 @@ const fxTip=(n,fx)=>`${n}：${Palette.labels(fx||{}).filter(x=>!/^状態/.test(x
 function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" style="opacity:.4"><div class="row"><span class="sig dead">${esc(m.c.cls)}</span><div><div class="num">戦闘不能</div><h3>${esc(m.c.name)}</h3></div></div></div>`;const ch=Object.entries(m.states).filter(([,s])=>s.left>0).map(([n,s])=>n.startsWith('P:')?chip(ICON(s.fx),n.slice(2),'',fxTip('パッシブ「'+n.slice(2)+'」',s.fx)):chip(ICON(s.fx),n,s.left>=900?'∞':s.left,fxTip(n,s.fx)+(s.left>=900?'（永続）':`（残り${s.left}ターン）`),s.fx.bind||s.fx.stunEach)).join('')+m.c.guts.map((g,i)=>chip('命',g.name,m.gl[i],`${g.name}：HP0になっても判定で踏みとどまる（残り${m.gl[i]}回）`)).join('');
   const T=[];if(m.tmp.eva&&m.tmp.eva.left>0)T.push(chip('避','回避+'+m.tmp.eva.v,'','一時的に回避が上がっている'));if(m.tmp.dmg.length)T.push(chip('攻','ダメージ+'+m.tmp.dmg.join('+'),'','このターンの攻撃に加算'));if(m.tmp.die)T.push(chip('攻','ダイス毎+'+m.tmp.die,'','ダメージダイス1個ごとに加算'));
   if(sumOn(m))T.push(chip('従',m.sum.name,'',`${m.sum.name}：HP${m.sum.hp}・MP${m.sum.mp}。ダメージを先に受け、MPを先に払う`));if(m.pend.length)T.push(chip('予','次ターン：'+m.pend.map(x=>x.n).join('・'),'','次の自分のターンだけ効く'));
+  if(NB()&&m.gap>0)T.push(chip('隙','隙','',`隙：次の自分の手番まで回避・相殺・パリィ −${m.gap}。速い技で×1.3`,1));
+  if(NB()&&m.fam){const p=G.f.filter(x=>x.team!==m.team).map(x=>[x,fkP(x)]);for(const k in m.fam){const e=m.fam[k];const fo=p.find(([x,q])=>k.startsWith(q));if(fo&&e.n>0)T.push(chip('見',k.slice(fo[1].length),e.n,`見切り：${fo[0].c.name}の「${k.slice(fo[1].length)}」に慣れた（この技への守り+${Math.min(FAM().max,FAM().p*e.n)}）。別の技を使われると薄れる`))}}
   if(m.charge)T.push(chip('溜',m.charge.a.base||m.charge.a.name,'',`溜め中：次の自分のターンに解放（命中+10）。行動不能か最大HP25%以上の被弾で崩れる`,1));if(m.serious)T.push(chip('真','本気','','本気モード'));if(m.cs)T.push(chip('令','令呪',m.cs,`令呪 残り${m.cs}画：1ターン1回・手番を使わない`,1));if(m.csNP)T.push(chip('令','宝具即時解放','','次の宝具は溜め不要・必中',1));
   if(m.hb>0)T.push(chip('封','HP回復封印',m.hb,'HPを回復できない',1));if(m.stun)T.push(chip('縛','行動不能',m.stun,'次のターンは行動できない',1));if(m.aim)T.push(chip('狙','狙い済み','','次の攻撃に「威力2倍」か「必中」を付ける'));
   if(m.burn)T.push(chip('焼','術式使用不可',m.burn,'脳の焼尽：術式・領域・遮断が使えない',1));if(m.pen)T.push(chip('呪','判定−'+m.pen,'','すべての判定にマイナス',1));if(m.half||m.halfNext)T.push(chip('半','MP半減','','このターン（次ターン）の消費MPが半分',1));if(m.fat)T.push(chip('疲','回避疲労 −'+m.fat,'','回避に成功するたびに次の回避が下がる',1));
@@ -297,7 +299,7 @@ async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free
   const blockE=sure||noEva;
   let st=null;if(!counter&&!free&&G.opt.yomi!==false&&(!NB()||G.ym)){st=m.stCur;if(!st){const cm=!blockE;st=m.ai?aiStance(m,o,a,blockE,noSo,cm):await ask(`攻め方を選ぶ（相手には見えない）・${stHint(o.dh)}`,Object.keys(STN).map(k=>({id:k,k:'atk',b:STN[k],s:STD[k]})),{coach:'stance'});m.stCur=st}}
   draw();const x=mult(m,a)*(dbl?2:1)*(isNP(a)&&m._pw?m._pw:1)*(m._pw2&&!counter?m._pw2:1),du=dieUp(m),pf=plusF(m),exp=(avg(f)+dieN(f)*du)*x+avg(pf);
-  const bk=brkOn(m,a,o);if(bk){o._guard=0;log('崩し：守りの上乗せを剥がした','sp')}const ar=bk?Math.min(arm(o,a),o.c.armor):arm(o,a),sdf=sdF(o),soAdd=bk?0:sum(o,'soUp'),big=exp-ar>=o.hp*.3;
+  const bk=brkOn(m,a,o),bh=bk&&pers(o).brkHalf;if(bk){o._guard=bh?Math.floor((o._guard||0)/2):0;log(bh?'崩し：守りの上乗せを半分剥がした':'崩し：守りの上乗せを剥がした','sp')}const ar0=arm(o,a),ar=bk?(bh?Math.ceil((ar0+Math.min(ar0,o.c.armor))/2):Math.min(ar0,o.c.armor)):ar0,sdf=sdF(o),soAdd=bk?(bh?Math.floor(sum(o,'soUp')/2):0):sum(o,'soUp'),big=exp-ar>=o.hp*.3;
   const opts=[{id:'eva',b:`回避（${evaR(o,m,a)}%）`,s:sure?'必中のため回避できない':noEva?'回避できない':'成功でダメージ0。スペシャルでカウンター',dis:blockE},{id:'so',b:`相殺（${soR(o,m,a)}%）`,s:noSo?'相殺できない':`成功でダメージ −（装甲${ar}+${sdf}${soAdd?'+'+soAdd:''}）${a.fx.halfSo?'の半分':''}`,dis:noSo}];
   const eb=o.c.evaBoost,ebOk=eb&&!blockE&&mpAvail(o)>=eb.mp;if(ebOk)opts.splice(1,0,{id:'evb',b:`回避＋MP${eb.mp}（${evaR(o,m,a)+eb.v}%）`,s:`MP${eb.mp}を払って判定+${eb.v}`});
   const par=o.c.parry&&rg==='melee'&&!blockE;if(par)opts.push({id:'par',b:`パリィ（${parR(o,m,a)}%）`,s:'近接攻撃のみ。成功でダメージ0'});
@@ -701,13 +703,14 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
   const v=P[cc][dc],big=Math.max(1,est(m,o,a)*.15),w=v>big?m:v<-big?o:null;
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
   if(w){const l=w===m?o:m;ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
-  if(o.ymSkip)o.ymSkip=0;o.ymSkip=1;const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await attack(o,m,q,false,true)};
+  if(o.ymSkip)o.ymSkip=0;o.ymSkip=1;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
+  const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await hb(o,pers(o).ymB,()=>attack(o,m,q,false,true))};
   const away=async()=>{if(!far(o,m)&&!has(m,'bind')){o.moved=0;await move(o,m)}};
   G.ym=1;try{
     if(cc==='S'){if(dc==='B'){m._nobrk=1;await qa();m._nobrk=0}else if(dc==='M')o._guard=30;else o._guard=-20;
       if(!G.over&&m.hp>0&&m.charge&&can(m,o,a))await doAtk(m,o,a);else if(m.charge){m.charge=null;m._pw=0;log('宝具は届かなかった','ng')}
       o._guard=0;if(dc==='R'&&!G.over&&o.hp>0)await away();return true}
-    if(cc==='K'){if(dc==='B'){log(`${esc(m.c.name)}は踏み込みを見切った！`,'ok');pop(m,'見切り','ok');await counterAtk(m,o)}else if(dc==='R')await away();
+    if(cc==='K'){if(dc==='B'){log(`${esc(m.c.name)}は踏み込みを見切った！`,'ok');pop(m,'見切り','ok');await hb(m,pers(m).ymK,()=>counterAtk(m,o))}else if(dc==='R')await away();
       m.charge.rd=G.rd-1;return true}
     if(dc==='B'){await qa();if(m.charge){m.charge=null;m._pw=0;log(`${esc(m.c.name)}の溜めが崩れた！`,'sp');pop(m,'溜め崩し','sp')}m.gap=25;log(`${esc(m.c.name)}に隙ができた（次の手番まで防御−25）`,'ng');return true}
     m._pw=Math.min(1.6,(m._pw||1)+.3);log(`${esc(m.c.name)}は溜めを続けた（解放の威力×${m._pw.toFixed(1)}）`,'sp');if(dc==='R')await away();m.charge.rd=G.rd-1;return true}
@@ -794,7 +797,7 @@ function recHTML(){const r=loadRec(),L=Object.entries(r.c).sort((a,b)=>(b[1].w+b
   return`<h3>戦績</h3>${r.sv.runs?`<p class="num">サバイバル ${r.sv.runs}回 ・ 優勝 ${r.sv.wins}回${r.sv.best?` ・ 最高 ${r.sv.best}位`:''}</p>`:''}${L.length?`<table><thead><tr><th>サーヴァント</th><th>勝</th><th>敗</th><th>勝率</th></tr></thead><tbody>${L.map(([n,c])=>`<tr><td>${esc(n)}</td><td class="r">${c.w}</td><td class="r">${c.l}</td><td class="r">${Math.round(c.w/Math.max(1,c.w+c.l+c.d)*100)}%</td></tr>`).join('')}</tbody></table>`:''}`}
 function title(){G=null;setBattle(0);if(document.body)document.body.classList.remove('sv');$('#board').innerHTML='';const c=$('#ctl');
   c.innerHTML=`<div class="title"><div class="crest" aria-hidden="true">杯</div><h1>聖杯戦争</h1><p class="sub">バトルエンジン ─ ココフォリアのパレットで戦う非公式ファンゲーム</p></div>
-  <div class="btns"><button class="btn main" data-p="vs">対戦</button><button class="btn" data-p="surv"><b>聖杯戦争サバイバル</b><small>7騎で最後の1騎を目指す（昼の行動→夜の戦闘）</small></button><button class="btn" data-p="add"><b>パレットからキャラを追加</b><small>ココフォリアのパレットを貼り付ける</small></button><button class="btn" data-guide="1"><b>遊び方</b><small>戦闘のルールを9ページで</small></button></div>
+  <div class="btns"><button class="btn main" data-p="vs">対戦</button><button class="btn" data-p="surv"><b>聖杯戦争サバイバル</b><small>7騎で最後の1騎を目指す（昼の行動→夜の戦闘）</small></button><button class="btn" data-p="add"><b>パレットからキャラを追加</b><small>ココフォリアのパレットを貼り付ける</small></button><button class="btn" data-guide="1"><b>遊び方</b><small>戦闘のルールを10ページで</small></button></div>
   <div class="recs">${recHTML()}</div>`;updHud();
   c.onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;snd('click');c.onclick=null;const p=t.dataset.p;if(p==='vs')menu();else if(p==='surv')window.Survival.setup();else editor('')}}
 /* キャラの能力をレーダー図に。火力 = 攻撃のダメージ式の期待値の最大。ボスを除いた最大値を外周にする */
