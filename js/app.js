@@ -34,7 +34,12 @@ const teamDown=t=>!G.f.some(x=>x.team===t&&x.hp>0);
 const checkOver=()=>{if(teamDown(0)||teamDown(1))G.over=true};
 const party=()=>!!(G&&G.f&&G.f.length>2);
 const act=m=>Object.values(m.states).filter(s=>s.left>0);
-const has=(m,k)=>act(m).some(s=>s.fx[k]);
+/* 領域の押し合い（2026-12-07 作者決定）：領域展開・固有結界は「領域」（状態に dom）。相手も領域を張っているか、相手が簡易領域（domGuard）中なら、
+   こちらの領域の必中効果（必中・回避不可・相殺不可・毎ターン行動不能）は消え、領域の自動ダメージは半分（Claude仮置き） */
+const DOM=a=>/領域展開|ブレイドワークス|固有結界/.test(a.name),SUREK=new Set(['sure','noEva','noSo','stunEach']);
+const domOn=m=>Object.values(m.states).some(s=>s.left>0&&s.dom);
+const domSup=m=>{const o=G&&G.f?opp(m):null;return!!o&&(domOn(o)||Object.values(o.states).some(s=>s.left>0&&s.fx.domGuard))};
+const has=(m,k)=>act(m).some(s=>s.fx[k]&&!(s.dom&&SUREK.has(k)&&domSup(m)));
 const sum=(m,k)=>act(m).reduce((t,s)=>t+(+s.fx[k]||0),0);
 const prod=(m,k)=>act(m).reduce((t,s)=>t*(s.fx[k]||1),1);
 const inState=(m,n)=>!!(m.states[n]&&m.states[n].left>0);
@@ -125,9 +130,17 @@ function heal(m,h,mul=1){if(h.res==='hp'&&m.hb>0){log(`${esc(m.c.name)}はHP回�
 function cleanse(m,o){let n=0;for(const [k,s] of Object.entries(o.states))if(!k.startsWith('P:')&&DEBUFF.some(x=>s.fx[x])){delete o.states[k];n++}if(m.stun){m.stun=0;n++}if(n)log(`${esc(m.c.name)}に掛かっていた効果を解除した`,'ok')}
 function dispel(m,o){let n=0;for(const k of Object.keys(o.states))if(!k.startsWith('P:')){delete o.states[k];n++}if(o.shield>0){o.shield=0;n++}if(n)log(`${esc(o.c.name)}のバフ・結界を解除した`,'sp')}
 function stun(o,n){if(o.stunImm){log(`${esc(o.c.name)}は直前に行動不能だったため効かない`,'ng');return}o.stun=Math.max(o.stun,n);if(o.charge){o.charge=null;log('溜めが途切れた','sp')}log(`${esc(o.c.name)}は${n}ターン行動不能`,'sp')}
+/* 押し合い：後から張った側と、すでに張っている相手が判定対決（各自の領域の成功率でCCB、成功度＝成功率−出目）。差が30以上なら負けた領域は消える（脳の焼尽などの反動あり）、未満なら拮抗 */
+function clash(m,key){const ms=m.states[key];for(const o of foes(m)){const e=Object.entries(o.states).find(([,x])=>x.left>0&&x.dom);if(!e)continue;const [ok,os]=e;
+  const v1=1+Math.floor(Math.random()*100),v2=1+Math.floor(Math.random()*100),d1=ms.rate-v1,d2=os.rate-v2,df=d1-d2;
+  log(`領域の押し合い：${esc(ms.dname)}（${ms.rate}−${v1}＝${d1}） 対 ${esc(os.dname)}（${os.rate}−${v2}＝${d2}）`,'sp');pop(m,'押し合い','sp');
+  if(Math.abs(df)<30){log('拮抗——互いの必中効果が打ち消し合う','sys');continue}
+  const [w,l,lk]=df>0?[m,o,ok]:[o,m,key];delete l.states[lk];log(`${esc(w.c.name)}の領域が押し勝った！ ${esc(l.c.name)}の領域が破られた`,'sp');pop(l,'領域崩壊','ng');
+  const bo=l.c.burnout;if(bo&&bo.state===lk){const r=roll(bo.f);l.burn=r.t;log(`<span class="cmd">【${esc(bo.key)}】</span> ${r.s} ＞ ${r.t}ターンの間、術式と${l.c.altEva?esc(l.c.altEva.name):''}が使えない`,'ng')}
+  if(l===m)return}}
 function applyFx(m,a,o){const f=a.fx;if(f.next&&a.kind!=='atk'){m.pend.push({n:a.stateName||a.base,fx:{...f,next:0}});return}
   if(f.summon){m.sum={...f.summon,state:a.stateName,mpPay:!!f.mpPay,guard:!!f.guard};log(`${esc(f.summon.name)}が顕現した（HP${f.summon.hp}・MP${f.summon.mp}）`,'ok')}
-  if(f.turns){m.states[a.stateName]={left:f.turns+(a.kind==='atk'?1:0),fx:f};if(f.permBind&&f.permBind.includes(o.c.name)){m.states[a.stateName].left=999;m.states[a.stateName].noEsc=1;log(`${esc(o.c.name)}は脱出できない（永続）`,'sp')}}
+  if(f.turns){m.states[a.stateName]={left:f.turns+(a.kind==='atk'?1:0),fx:f};if(DOM(a)){Object.assign(m.states[a.stateName],{dom:1,rate:a.rate,dname:a.name});clash(m,a.stateName)}if(f.permBind&&f.permBind.includes(o.c.name)){m.states[a.stateName].left=999;m.states[a.stateName].noEsc=1;log(`${esc(o.c.name)}は脱出できない（永続）`,'sp')}}
   if(f.form&&m.c.formCh)transform(m);
   if(f.shield){m.shield=f.shield;m.cover=!!f.cover}if(f.halfNext)m.halfNext=1;if(f.evaUp&&!f.turns)m.tmp.eva={v:f.evaUp,left:2};
   if(!f.turns){if(f.dmgPlus)m.tmp.dmg.push(f.dmgPlus);if(f.dieUp)m.tmp.die=(m.tmp.die||0)+f.dieUp;if(f.hitUp)m.tmp.hit=(m.tmp.hit||0)+f.hitUp}
@@ -428,6 +441,7 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
   if(f.mpFull)v+=(m.c.mp-m.mp)*Math.max(mv,.3);
   if(f.free)v+=T*Math.max(0,...m.c.acts.filter(x=>x.kind==='atk'&&can(m,o,x)).map(x=>cost(m,x)))*Math.max(mv,.5);
   if(f.cleanse)v+=cleanseVal(m,o);
+  if(f.domGuard){const od=Object.values(o.states).filter(s=>s.left>0&&s.dom);if(!od.length||domOn(m))return-1;v+=od.some(s=>s.fx.stunEach)?inc*1.5+20:0;o.c.autos.filter(x=>x.state&&o.states[x.state]&&o.states[x.state].dom&&x.type==='dmg').forEach(x=>v+=avg(x.f)*.5)}
   if(f.npHalf)v+=10;if(f.form&&m.c.formCh)v+=200;
   if(a.once&&!(m.hp<m.max*.5||inc>=m.hp*.4||koko(m,o,a,p)))v*=.5;
   if(a.mp>=20&&p.npRes>=.5&&!(m.hp<=m.max*.5||(o.npRd&&o.npRd>=G.rd-1)||inc>=m.hp*.4))v*=1-p.npRes;
@@ -481,7 +495,7 @@ async function playerTurn(m,o){OPT.tab='攻撃';while(!G.over){o=opp(m);const op
 
 /* ---------- ターン進行 ---------- */
 async function autoFx(m,o,au){if(au.mp){if(m.mp<au.mp)return;m.mp-=au.mp}
-  if(au.type==='dmg'){const k={fx:au.fx||{}},ar=arm(o,k),r=roll(au.f);let v=Math.max(0,r.t-ar);const mul=prod(m,'vuln')*prod(o,'cut');if(mul!==1)v=Math.floor(v*mul);
+  if(au.type==='dmg'){const k={fx:au.fx||{}},ar=arm(o,k),r=roll(au.f);let v=Math.max(0,r.t-ar);const ds=au.state&&m.states[au.state]&&m.states[au.state].dom&&domSup(m);if(ds){v=Math.floor(v/2);log('必中が打ち消され、半分を防いだ','ok')}const mul=prod(m,'vuln')*prod(o,'cut');if(mul!==1)v=Math.floor(v*mul);
     log(`<span class="cmd">【${esc(au.key)}】</span> ${r.s} − 装甲${ar}${mul!==1?` ×${+mul.toFixed(2)}`:''} ＞ <b>${v}</b>`,'dmg');const d=damage(o,v,k);if(d>0&&has(m,'drain'))heal(m,{f:String(Math.floor(d/2)),res:'hp'});return}
   if(au.type==='drain'){const r=roll(au.f),v=Math.min(o.mp,r.t);o.mp-=v;log(`<span class="cmd">【${esc(au.key)}】</span> ${r.s} ＞ ${esc(o.c.name)}のMP −${v}`,'ok');if(v>0)heal(m,{f:String(v),res:m.hp<m.max?'hp':'mp'});return}
   if(au.type==='hp'&&(m.hp>=m.max||m.hb>0)||au.type==='mp'&&m.mp>=m.c.mp)return;
@@ -522,6 +536,7 @@ function F(c,ai){c={...c,acts:c.acts.slice()};return{c,ai,sum:null,pend:[],prevA
 const lineup=ai=>{const f=[F(ROSTER[OPT.a],ai||OPT.ctl!=='a'),F(ROSTER[OPT.b],ai||OPT.ctl!=='b')];f[0].team=0;f[1].team=1;
   if(ROSTER[OPT.a2]){const x=F(ROSTER[OPT.a2],true);x.team=0;f.push(x)}if(ROSTER[OPT.b2]){const x=F(ROSTER[OPT.b2],true);x.team=1;f.push(x)}return f};
 function start(){G={f:lineup(false),over:false,cur:null,opt:{...OPT}};
+  const c=$('#ctl');c.onclick=null;c.innerHTML=G.f.some(x=>!x.ai)?'<p class="lead">戦闘開始</p>':'<h3>観戦中</h3><p class="lead">AI同士の戦い。決着まで見守る</p>'; /* 準備画面が残ると「戦闘開始」で二重に始まる */
   $('#board').innerHTML=boardHTML();draw();run()}
 async function simulate(){const N=500,w=[0,0];let rds=0,q=0,dr=0;$('#simres').innerHTML='<p class="lead">計算中…</p>';await new Promise(r=>setTimeout(r,30));
   for(let i=0;i<N;i++){await new Promise(res=>{G={f:lineup(true),over:false,cur:null,sim:true,opt:{...OPT},done:(k,rd)=>{if(k===null)dr++;else w[k]++;rds+=rd;if(rd<=2)q++;res()}};run()})}

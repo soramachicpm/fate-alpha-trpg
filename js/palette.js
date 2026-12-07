@@ -1,7 +1,7 @@
 /* ココフォリアのチャットパレットを読み込んでキャラデータにする */
 window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
-const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
+const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',domGuard:()=>'領域の必中を防ぐ',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
   evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定+${v}`,hitUp:v=>`命中+${v}`,
   oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',
   ignArmor:()=>'装甲無視',halfArmor:()=>'装甲半減',ignShield:()=>'シールド無視',halfSo:()=>'相殺値半減',execute:v=>`残りHP${v}以下で即死`,
@@ -27,7 +27,7 @@ function fx(note){
     if(!stun)t(/(\d+)\s*(?:[tT]|ターン)(?!\s*(?:最大|封印))/,m=>f.turns=+m[1]);
     if(!/脱出不可/.test(seg))t(/永続/,()=>f.turns=999);
     t(/([^\d\s\x00-\x7F「」【】]+?)状態(?!異常)/,m=>{if(!/バフ|無敵|毒/.test(m[1]))f.state=m[1]});
-    const sure=t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
+    const sure=t(/領域の必中.*(無効|防)|簡易領域/,()=>f.domGuard=1)||t(/必中攻撃無効/,()=>f.antiSure=1)||t(/必中/,()=>f.sure=1);
     t(/「回避」使用不可/,()=>f.selfNoEva=1)||t(/回避・?宝具不可/,()=>{f.noEva=1;f.bind=1})||(!sure&&t(/回避不可/,()=>f.noEva=1));
     t(/捕縛/,()=>f.bind=1);
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
