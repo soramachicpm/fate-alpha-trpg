@@ -32,7 +32,7 @@ window.AI={
    move: 'near'|'far' は間合いの好み（v は移動の得点への加点）
    条件で使える c：hp・ohp（自分/相手のHP割合）、mp、near（近い間合い）、st(名前)・ost(名前)（自分/相手がその状態か）、
    charge（相手が宝具を溜めている）、oNP（相手が直前に宝具を撃った）、oBuff（相手の強化の数）、oRanged（相手が射撃を持つ）、oMissile（相手が宝具以外の飛び道具を持つ）、used(技名)、rd（ラウンド） */
-AI.pbScale=.5; // 加点の倍率。1.0だと総合勝率が±3%を超えて動くキャラが出るので 0.5（docs/proposals.md）
+AI.pbScale=1; // 加点の倍率（2026-12-07 作者決定で1.0。0.5との比較は docs/proposals.md の10）
 AI.playbooks={
  'アーチャー':[
   {k:'ロー・アイアス',v:30,if:c=>c.charge,why:'宝具の溜めを見てアイアスを張る'},
