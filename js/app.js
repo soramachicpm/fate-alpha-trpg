@@ -441,7 +441,7 @@ async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(
   if(aim&&atk&&can(m,o,aim)&&!kill&&m.hp>m.max*.4){const b=withS(m,{fx:{turns:1,sure:1},stateName:'_aim'},()=>est(m,o,atk));if(b>2*est(m,o,atk)*(1+p.agg*.3)){await buff(m,aim);return}}
   if(atk||flOK(m,o)){if(!(atk&&!ready(m,atk)))await buffs(true);if(G.over)return;const [b,bs]=chooseAtk(m,o,p,mpVal(m,o,p));if(b)atk=b;
     if(flOK(m,o)){const fs=avg(m.c.flurry.f)*Math.max(...flList(m,o).map(y=>est(m,o,flAct(m,y))));if(!atk||fs>bs){await flurry(m,o);return}}
-    if(atk&&can(m,o,atk))await doAtk(m,o,atk)}else{m.pass=(m.pass||0)+1;log(`${esc(m.c.name)}は様子を見た`)}}
+    if(atk&&can(m,o,atk))await doAtk(m,o,atk)}else{m.pass=(m.pass||0)+1;log(has(m,'noAtk')?`${esc(m.c.name)}は守りに徹した（攻撃不可）`:`${esc(m.c.name)}は様子を見た`)}}
 const why=(m,o,a)=>{if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
   if(a.once&&m.used[a.name]||a.uses&&(m.used[a.name]||0)>=a.uses)return'戦闘中の使用回数を使い切った';if(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)return`回復は戦闘中${HEALMAX}回まで`;if(a.kind==='buff'&&m.bt[a.name])return'このターンはもう使った';
   if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&has(o,'bind'))return'捕縛中は宝具を使えない';
