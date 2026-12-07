@@ -38,7 +38,7 @@ const MB=(p,k)=>p.m&&p.m.beh?p.m.beh[k]:.5,MV=p=>p.m?p.m.mv:p.pos==='kyokai'?2:1
 const mOf=p=>p&&!p.stray&&p.m&&p.m.uid?p.m:null;
 function relM(a,b){if(!a||!b||a===b)return 0;const k=a.uid+'>'+b.uid;if(SV.af[k]==null)SV.af[k]=Masters.affinity(a,b);return Math.max(-1,Math.min(1,SV.af[k]+(SV.rd[k]||0)))}
 const rel=(p,q)=>relM(mOf(p),mOf(q));
-const spk=p=>p.me?'あなた':p.known&&p.m?`${p.m.name}（${mn(p)}）`:mn(p),who=q=>q.me?'あなた':mn(q);
+const spk=p=>p.me?'あなた':p.known&&p.m?`${p.m.name}（${mn(p)}）`:mn(p),who=q=>q.me?`${q.c.cls}のマスター（あなた）`:mn(q); // 台詞の中では、相手から見た呼び名で（「あいつ」などの独り言の行でも自然に読めるように）
 const seen=(...a)=>SV.auto||a.some(p=>p&&(p.me||p.known));
 const say=(p,sc,q)=>esc(Masters.line(p.m,sc,{o:q?who(q):''}));
 function grudge(p,q,d){const a=mOf(p)||(p&&p.m),b=q&&(mOf(q)||q.m);if(!a||!b||a===b||!a.uid||!b.uid)return;const k=a.uid+'>'+b.uid,was=relM(a,b);SV.rd[k]=(SV.rd[k]||0)+d;
@@ -337,7 +337,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
   const teams=pairs.map(([x,y,n])=>{const T=[[x],[y]];let ch=1;while(ch){ch=0;for(const p of al){if(used.has(p)||p.dest!==n.id)continue;
       for(const k of [0,1])if(T[k].some(q=>q.ally===p)&&!T[1-k].some(q=>q.ally===p)){T[k].push(p);used.add(p);ch=1;break}}}return[T[0],T[1],n,x,y]});
   /* 主が他所で戦っている拠点に乗り込んだサーヴァントは、マスターを直接狙う（工房Lvごとに−10%） */
-  const raids=al.filter(p=>!used.has(p)&&p.dest!==p.base).map(p=>[p,baseAt(p.dest)]).filter(([p,q])=>q&&q!==p&&q!==p.ally&&used.has(q)&&!q.stray);
+  const raids=al.filter(p=>!used.has(p)&&p.dest!==p.base).map(p=>[p,baseAt(p.dest)]).filter(([p,q])=>q&&q!==p&&q!==p.ally&&used.has(q)&&!q.stray&&q.dest!==q.base); // 主が拠点で迎え撃っている時は留守ではない
   const hasMe=t=>t[0].concat(t[1]).some(p=>p.me);teams.sort((u,v)=>hasMe(u)-hasMe(v));
   const nms=T=>T.map(p=>esc(nm(p))).join('・'),dead=T=>T.filter(p=>!p.alive);
   SV.bt=teams.map(t=>t[2].id).concat(raids.map(([p])=>p.dest));
