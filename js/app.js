@@ -45,7 +45,7 @@ const pk=(a,b)=>{const i=G.f.indexOf(a),j=G.f.indexOf(b);return i<j?i+'-'+j:j+'-
 const far=(m,o)=>{if(!G)return false;m=m||G.cur||G.f[0];o=o||opp(m);return dGet(m,o)==='far'},distPen=(m,o,a)=>G&&!far(m,o)&&rng(o,a)==='ranged'?10:0;
 const ready=(m,a)=>!isNP(a)||!!a.fx.quick||!!m.csNP||!!(m.charge&&m.charge.a===a)||(a.fx.sword&&has(m,'free')); // UBW中の剣の投影は溜め不要
 const chant=(m,a)=>a.kind==='buff'&&!!a.fx.free&&!(m.charge&&m.charge.a===a); // 固有結界（攻撃MP0のバフ）は1ターン詠唱してから
-const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60:50)+(m.c.sp-o.c.sp)*5));
+const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60+(mates(m).some(x=>dGet(o,x)==='near')?10:0):50)+(m.c.sp-o.c.sp)*5));/* 味方が引きつけている相手には詰めやすい（提案5） */
 const snd=n=>{if(G&&G.sim)return;if(window.SFX)SFX.play(n)};
 const meF=()=>G&&G.f?(G.f.find(x=>!x.ai)||G.f[0]):null,side=m=>{const me=meF();return me&&m.team===me.team?'bot':'top'};
 const tIx=m=>G.f.filter(x=>x.team===m.team).indexOf(m),tN=m=>G.f.filter(x=>x.team===m.team).length;
@@ -64,7 +64,7 @@ function say(m,sc,ctx={}){if(!G||G.sim||!m||!m.c.lines)return;const C=m.c.lines.
   if(P<1&&G.saidRd===G.rd&&G.saidBy===m)return;if(Math.random()>P)return;
   const nb=B.filter(l=>l!==m.lastLine),l=(nb.length?nb:B)[Math.floor(Math.random()*(nb.length||B.length))];m.lastLine=l;G.saidRd=G.rd;G.saidBy=m;
   log(`${esc(m.c.name)}「${esc(l.text)}」`,'say');const f=$('#fxl');if(!f||!f.appendChild||!G.f)return;const d=document.createElement('div');d.className='sayb '+(side(m)==='top'?'top':'bot');
-  d.style.left=(tN(m)>1?(tIx(m)?68:32):50)+'%';d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);f.appendChild(d);setTimeout(()=>d.remove(),2800)}
+  d.style.left=(tN(m)>1?(tIx(m)?68:32):side(m)==='top'?25:75)+'%';{const fd=$('#field'),ar=$('#arena');if(fd&&ar&&fd.offsetHeight){if(side(m)==='top')d.style.top=(fd.offsetTop+4)+'px';else d.style.bottom=(ar.offsetHeight-fd.offsetTop-fd.offsetHeight+4)+'px'}}/* 吹き出しは真ん中の帯の上に出し、名前・HPを隠さない（提案8 案A） */d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);const k='sb'+G.f.indexOf(m);f.querySelectorAll('.sayb').forEach(x=>{if(x.dataset.k===k)x.remove()});d.dataset.k=k;f.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function pop(m,t,k){if(!G||G.sim)return;const l=$('#fxl');if(!l||!G.f)return;const d=document.createElement('div');d.className='pop '+(k||'');d.style.left=(tN(m)>1?(tIx(m)?72:28):44+Math.random()*12)+'%';d.style.top=side(m)==='top'?'6%':'70%';d.textContent=t;l.appendChild(d);setTimeout(()=>d.remove(),1400);
   if(k==='dmg'){const big=Math.abs(parseInt(t))>=m.max*.25;snd(big?'big':'hit');bump($('#s-'+side(m)),'hit');if(big)bump($('#arena'),'flash')}else if(t==='溜め'||t==='詠唱')snd('charge')}
 /* CCBの1D100ゲージ。成功域（緑）・スペシャル域（金）・ファンブル域（赤）に針が止まる */
@@ -160,8 +160,10 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   ${m.shield>0?`<div class="num">シールド ${m.shield}</div>${bar(m.shield,100,'sh')}`:''}<div>${ch}${T.join('')}</div></div>`}
 const boardHTML=()=>`<div class="arena" id="arena"><div class="slot" id="s-top"></div><div class="field" id="field"><div class="track"></div><div class="dlab" id="dlab"></div>
   <div class="dice" id="dice"><div class="t"><span id="dn">判定</span><b id="dr"></b></div><div class="g"><div class="z" id="dz" style="width:0"></div><div class="z s" id="ds" style="width:0"></div><div class="f"></div><div class="n" id="dneedle" style="left:0"></div></div></div></div>
-  <div class="slot" id="s-bot"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
-if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
+  <div class="slot" id="s-bot"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><span class="lgb"><button class="btn small" id="lgx" aria-expanded="false">ログを広げる</button><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></span></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
+const logX=on=>{if(!document.body)return;document.body.classList.toggle('logx',!!on);const b=$('#lgx');if(b){b.textContent=on?'閉じる':'ログを広げる';b.setAttribute('aria-expanded',on?'true':'false')}const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
+if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('logx'))logX(0)})}
+if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgx')){logX(!document.body.classList.contains('logx'));return}if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
   if(e.target.closest('#snd')){SFX.on=!SFX.on;updHud();snd('click')}
   const tp=e.target.closest('[data-tip]'),tip=$('#tip');if(tp&&tip){tip.textContent=tp.dataset.tip;tip.classList.add('on');clearTimeout(tip._t);tip._t=setTimeout(()=>tip.classList.remove('on'),3500)}});
 const setBattle=on=>{if(document.body&&document.body.classList)document.body.classList.toggle('battle',!!on)};
@@ -169,14 +171,14 @@ const CSP=['M10 3C4 9 4 14 10 18C16 22 14 26 7 26','M3 5L10 14L17 5M10 14V26','M
 function updHud(){const h=$('#hud');if(!h||!document.body||!window.SFX)return;const p=G&&!G.sim&&G.f?G.f.find(x=>!x.ai):null,n=p?p.cs||0:0;
   h.innerHTML=`${p&&n?`<div class="cs" role="img" aria-label="令呪 残り${n}画" title="令呪 残り${n}画">${[0,1,2].map(i=>`<svg viewBox="0 0 20 28" class="${i<n?'':'off'}"><path d="${CSP[i]}" fill="none" stroke="#e0485e" stroke-width="2.6" stroke-linecap="round"/></svg>`).join('')}</div>`:''}<button id="snd" aria-pressed="${SFX.on}">${SFX.on?'♪ 音あり':'♪ 音なし'}</button>`}
 function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.filter(x=>x.team===t),slot=L=>L.length>1?`<div class="grid2">${L.map(card).join('')}</div>`:L.map(card).join('');
-  const t=$('#s-top'),b=$('#s-bot');if(t)t.innerHTML=mask(slot(T(1-me.team)));if(b)b.innerHTML=mask(slot(T(me.team)));const fl=$('#field');
+  const t=$('#s-top'),b=$('#s-bot');const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};put(t,mask(slot(T(1-me.team))));put(b,mask(slot(T(me.team))));/* 変わった時だけ描き直す */const fl=$('#field');
   G.f.forEach((m,i)=>{if(m._gh===undefined||m._gh<m.hp)m._gh=m.hp;else if(m._gh>m.hp){const mm=m;setTimeout(()=>{mm._gh=mm.hp;const e=$(`#cd-${i} .gh`);if(e)e.style.width=pctW(mm.hp,mm.max)+'%'},420)}
     if(!fl||!fl.appendChild)return;let k=$('#tk-'+i);if(!k){k=document.createElement('div');k.id='tk-'+i;k.className='tok';fl.appendChild(k)}if(!k.classList)return;
     const sd=side(m)==='top',two=tN(m)>1,off=two?(tIx(m)?7:-7)*(sd?1:-1):0;k.textContent=m.c.cls;const fr=far(m,opp(m));k.style.left=((sd?(fr?86:58):(fr?14:42))+off)+'%';k.style.display=m.hp>0||!party()?'':'none';
     k.classList.toggle('me',!m.ai);k.classList.toggle('sm',two);k.classList.toggle('now',G.cur===m);k.classList.toggle('charge',!!m.charge);
     if(m._chv&&!m.charge&&!m._rel){const e=document.createElement('span');e.className='brk';k.appendChild(e);setTimeout(()=>e.remove(),700);snd('break')}if(!m.charge)m._rel=0;m._chv=!!m.charge});
   const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');d.textContent=`間合い${party()?'（'+dm.c.name.slice(0,6)+'↔'+opp(dm).c.name.slice(0,6)+'）':''}：${dn?'遠い':'近い'}`}updHud()}
-function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');setBattle(!!(document.getElementById&&document.getElementById('arena')));
+function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
   if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(\d+)%）$/);if(x){o.pc=x[1]+'%';o.b=o.b.replace(/（\d+%）$/,'')}});
   const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
   const TO=['攻撃','バフ','回復・他'],tabs=[...new Set(opts.filter(o=>o.tab).map(o=>o.tab))].sort((x,y)=>TO.indexOf(x)-TO.indexOf(y)),ix=opts.map((o,i)=>[o,i]);
@@ -279,7 +281,7 @@ async function soCounter(o,m,sc){const c=cost(o,sc),r=ccb(rate(o,sc.rate,1),sc.n
   log(`<span class="cmd">【反撃：${esc(sc.base)}】</span> ${d.s}${add?` +装甲${add}`:''} − 装甲${ar} ＞ <b>${v}ダメージ</b>`,'dmg');damage(m,Math.floor(v*prod(m,'cut')),sc)}
 /* 1ターンに何発も撃てる技（光弾雨・王の財宝）。2発目からは続けるか選ぶ */
 /* 攻撃の入口：宝具は溜め→次の自分のターンに解放（命中+10）。溜め中は相手に見え、行動不能か最大HP25%以上の被弾で崩れる */
-async function doAtk(m,o,a){if(chant(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の詠唱を始めた`,'sp');pop(m,'詠唱','sp');draw();return}
+async function doAtk(m,o,a){m.pass=0;if(chant(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の詠唱を始めた`,'sp');pop(m,'詠唱','sp');draw();return}
   if(isNP(a)&&!ready(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の構え——魔力を溜めている`,'sp');pop(m,'溜め','sp');draw();return}
   if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1;m.tmp.hit=(m.tmp.hit||0)+10}else if(m.charge&&a.kind==='atk'){m.charge=null;log('溜めを解いて別の攻撃に移った','ng')}
   await attackL(m,o,a)}
@@ -419,7 +421,9 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
   return v}
 /* 間合いのAI：今の距離と反対の距離で「自分の最善の攻撃 − 相手の脅威×慎重さ」を比べ、得なら動く */
 function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));return b-threat(o,m)*(.4+p.caution)}finally{dSet(m,o,k)}}
-async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur);if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
+const atkAt=(m,o,d)=>{const k=dGet(m,o);dSet(m,o,d);try{return atkList(m,o).length}finally{dSet(m,o,k)}};
+const noAtkPen=(m,o,d,e)=>!atkAt(m,o,d)&&atkAt(m,o,e)?3+(m.pass||0)*3:0;
+async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(oth==='near'&&(m.pass||0)>=2?m.pass*3:0)+noAtkPen(m,o,cur,oth)-noAtkPen(m,o,oth,cur);/* 攻撃が1つも使えない間合いには留まらない・移らない。自分が2ターン以上攻めていなければ間合いを詰める（提案2） */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
 async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(G.over)return;
   if(escOK(m)&&m.hp<m.max*(.35+.3*p.caution)&&(effHP(m)<=threat(o,m)*2.5||m.hp/m.max<o.hp/o.max-.25)&&Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))))<effHP(o)*.8&&Math.random()<.4+.5*p.caution-.3*p.agg){await flee(m);return}await aiMove(m,o,p);if(G.over)return;
   const done=new Set(),buffs=async now=>{for(let i=0;i<5&&!G.over;i++){const mv=mpVal(m,o,p),bn=Math.max(0,...atkList(m,o).map(x=>est(m,o,x,shotsOf(m,o,x))));
@@ -437,7 +441,7 @@ async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(
   if(aim&&atk&&can(m,o,aim)&&!kill&&m.hp>m.max*.4){const b=withS(m,{fx:{turns:1,sure:1},stateName:'_aim'},()=>est(m,o,atk));if(b>2*est(m,o,atk)*(1+p.agg*.3)){await buff(m,aim);return}}
   if(atk||flOK(m,o)){if(!(atk&&!ready(m,atk)))await buffs(true);if(G.over)return;const [b,bs]=chooseAtk(m,o,p,mpVal(m,o,p));if(b)atk=b;
     if(flOK(m,o)){const fs=avg(m.c.flurry.f)*Math.max(...flList(m,o).map(y=>est(m,o,flAct(m,y))));if(!atk||fs>bs){await flurry(m,o);return}}
-    if(atk&&can(m,o,atk))await doAtk(m,o,atk)}else log(`${esc(m.c.name)}は様子を見た`)}
+    if(atk&&can(m,o,atk))await doAtk(m,o,atk)}else{m.pass=(m.pass||0)+1;log(has(m,'noAtk')?`${esc(m.c.name)}は守りに徹した（攻撃不可）`:`${esc(m.c.name)}は様子を見た`)}}
 const why=(m,o,a)=>{if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
   if(a.once&&m.used[a.name]||a.uses&&(m.used[a.name]||0)>=a.uses)return'戦闘中の使用回数を使い切った';if(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)return`回復は戦闘中${HEALMAX}回まで`;if(a.kind==='buff'&&m.bt[a.name])return'このターンはもう使った';
   if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&has(o,'bind'))return'捕縛中は宝具を使えない';
@@ -528,18 +532,19 @@ function radar(ch){const ax=[['HP',r=>r.hp],['MP',r=>r.mp],['装甲',r=>r.armor]
 function detail(i){const r=ROSTER[i];if(!r)return'';const memo=window.AI&&AI.memo&&AI.memo[r.name];
   return`<div class="detail">${radar(r)}<div><div class="row"><span class="sig">${esc(r.cls)}</span><div><h3>${esc(r.name)}</h3><div class="num">HP${r.hp}（×${OPT.hpMul}） MP${r.mp} 装甲${r.armor} SP${r.sp} 回避${r.eva} ・ 技${r.acts.length}</div></div></div>
   ${memo?`<p class="memo">${esc(memo)}</p>`:''}${r.boss?'<span class="chip r">ボス</span>':''}${r.custom?'<span class="chip">追加</span>':''}<div style="margin-top:8px"><button class="btn small" data-p="edit:${i}" data-s="edit:${i}">パレットの中身</button></div></div></div>`}
-let PICK='a',SHOW=null;
+let PICK='a',SHOW=null;const uiOpen=k=>{try{return !!(JSON.parse(localStorage.getItem('seihai-ui'))||{})[k]}catch(e){return false}};
 function menu(){G=null;setBattle(0);if(document.body)document.body.classList.remove('sv');$('#board').innerHTML='';const c=$('#ctl');const A=ROSTER[OPT.a],B=ROSTER[OPT.b];if(OPT.a2==null)OPT.a2=-1;if(OPT.b2==null)OPT.b2=-1;if(SHOW===null||!ROSTER[SHOW])SHOW=OPT[PICK]>=0?OPT[PICK]:OPT.a;
   const who=k=>k.length>1?'味方・AI':OPT.ctl===k?'あなた':'AI',lab=k=>k.length>1?k[0].toUpperCase()+'の味方':k.toUpperCase(),slot=(k,r)=>`<div class="slotb${PICK===k?' on':''}" data-p="slot:${k}" role="button" tabindex="0" aria-pressed="${PICK===k}"><span class="num">${lab(k)} ・ ${who(k)}</span>${r?`<span class="sig">${esc(r.cls)}</span><br><b>${esc(r.name)}</b>`:'<span class="sig" style="opacity:.35">＋</span><br><b class="num">なし</b>'}</div>`;
   c.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:22px">対戦の準備</h2><button class="btn small" data-p="title">タイトル</button></div>
   <div class="slots" style="margin-top:12px">${slot('a',A)}<span class="vs">VS</span>${slot('b',B)}${slot('a2',ROSTER[OPT.a2])}<span class="num" style="text-align:center">味方</span>${slot('b2',ROSTER[OPT.b2])}</div>
   <p class="num" style="margin:8px 0 0">${lab(PICK)}の枠を選び中：下の印章をタップ${PICK.length>1?'（味方は任意。2対1・2対2になる）':''}</p>
-  <div class="pickgrid">${PICK.length>1?`<button class="pk${OPT[PICK]<0?' a':''}" data-p="pick:-1"><span class="sig" style="opacity:.35">－</span>なし</button>`:''}${ROSTER.map((r,i)=>`<button class="pk${i===OPT.a||i===OPT.a2?' a':''}${i===OPT.b||i===OPT.b2?' b':''}" data-p="pick:${i}" aria-label="${esc(r.name)}"><span class="sig">${esc(r.cls)}</span>${esc(r.name)}${r.boss?'<small>ボス</small>':r.custom?'<small>追加</small>':''}</button>`).join('')}</div>
+  <div class="pickgrid">${PICK.length>1?`<button class="pk${OPT[PICK]<0?' a':''}" data-p="pick:-1"><span class="sig" style="opacity:.35">－</span>なし</button>`:''}${ROSTER.map((r,i)=>`<button class="pk${i===OPT.a||i===OPT.a2?' a':''}${i===OPT.b||i===OPT.b2?' b':''}" data-p="pick:${i}" aria-pressed="${OPT[PICK]===i}" aria-label="${esc(r.name)}${i===OPT.a?'（A）':i===OPT.b?'（B）':i===OPT.a2?'（Aの味方）':i===OPT.b2?'（Bの味方）':''}"><span class="sig">${esc(r.cls)}</span>${esc(r.name)}${r.boss?'<small>ボス</small>':r.custom?'<small>追加</small>':''}</button>`).join('')}</div>
   <div class="card" style="margin-top:12px">${detail(SHOW)}</div>
+  <details class="pnl opts" data-ui="menuopts" ${uiOpen('menuopts')?'open':''}><summary><b>設定</b><span class="num">${OPT.ctl==='ai'?'AI同士で観戦':OPT.ctl.toUpperCase()+'を操作'} ・ HP×${OPT.hpMul} ・ 令呪${OPT.cs?'あり':'なし'} ・ 回避疲労${OPT.fat?'あり':'なし'}</span></summary>
   <label>操作</label><div class="btns three"><button class="btn pick${OPT.ctl==='a'?' on':''}" data-p="ctl:a"><b>Aを操作</b></button><button class="btn pick${OPT.ctl==='b'?' on':''}" data-p="ctl:b"><b>Bを操作</b></button><button class="btn pick${OPT.ctl==='ai'?' on':''}" data-p="ctl:ai"><b>AI同士で観戦</b></button></div>
   <label>バランス調整</label><div class="btns three"><button class="btn pick${OPT.hpMul===2?' on':''}" data-p="hp:2"><b>HP×2</b><small>標準</small></button><button class="btn pick${OPT.hpMul===1?' on':''}" data-p="hp:1"><b>HP×1</b><small>パレットのまま</small></button><button class="btn pick${OPT.hpMul===3?' on':''}" data-p="hp:3"><b>HP×3</b><small>長期戦</small></button><button class="btn pick${OPT.cs?' on':''}" data-p="cs"><b>令呪 ${OPT.cs?'あり':'なし'}</b><small>3画。サバイバルでは常にあり</small></button><button class="btn pick${OPT.fat?' on':''}" data-p="fat"><b>回避疲労 ${OPT.fat?'あり':'なし'}</b><small>回避成功ごとに次の回避−15%</small></button></div>
-  <div class="btns" style="margin-top:14px"><button class="btn main" data-p="go">戦闘開始</button><button class="btn" data-p="sim"><b>バランス検証</b><small>AI同士500戦して勝率を出す</small></button><button class="btn" data-p="add"><b>パレットからキャラを追加</b><small>ココフォリアのパレットを貼り付ける</small></button></div>
-  <div id="simres"></div>`;updHud();
+  <div class="btns" style="margin-top:14px"><button class="btn" data-p="sim"><b>バランス検証</b><small>AI同士500戦して勝率を出す</small></button><button class="btn" data-p="add"><b>パレットからキャラを追加</b><small>ココフォリアのパレットを貼り付ける</small></button></div></details>
+  <div id="simres"></div><div class="gobar"><button class="btn main" data-p="go">戦闘開始</button></div>`;updHud();
   c.onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;snd('click');const[p,v]=t.dataset.p.split(':');
     if(p==='go'){c.onclick=null;start()}else if(p==='title'){c.onclick=null;title()}else if(p==='sim')simulate();else if(p==='add')editor('');else if(p==='edit')editor(ROSTER[+v].src);
     else{if(p==='slot'){PICK=v;SHOW=OPT[v]>=0?OPT[v]:SHOW}if(p==='pick'){OPT[PICK]=+v;if(+v>=0)SHOW=+v;if(PICK==='a')PICK='b'}if(p==='ctl')OPT.ctl=v;if(p==='hp')OPT.hpMul=+v;if(p==='fat')OPT.fat=!OPT.fat;if(p==='cs')OPT.cs=!OPT.cs;menu()}}}
