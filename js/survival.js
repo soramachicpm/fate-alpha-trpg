@@ -78,7 +78,7 @@ async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).fi
   await loadMaps();if(!MAP)MAP=MAPS[0];
   c.innerHTML=`<h3>聖杯戦争サバイバル</h3><label>舞台</label><div class="btns two">${MAPS.map(m=>`<button class="btn pick${m===MAP?' on':''}" data-map="${esc(m.file)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small></button>`).join('')}</div>
   <p class="num" style="margin:10px 0 4px">あなたも含め、7人のマスターは毎回ちがう人物として生まれる（年齢・所属・生い立ち・性格・理念・願い・魔術・話し方）。誰になるかは召喚してからのお楽しみ</p>
-  <label>原作のマスター</label><div class="btns three">${[['some','おまかせ','その英霊が出たら半々で'],['all','いつも','その英霊には必ず'],['off','出さない','全員を生成']].map(([k,b,t])=>`<button class="btn pick${CNM()===k?' on':''}" data-cn="${k}"><b>${b}</b><small>${t}</small></button>`).join('')}</div>
+  <label>原作のマスター</label><div class="btns tri">${[['some','おまかせ','その英霊が出たら半々で'],['all','いつも','その英霊には必ず'],['off','出さない','全員を生成']].map(([k,b,t])=>`<button class="btn pick${CNM()===k?' on':''}" data-cn="${k}"><b>${b}</b><small>${t}</small></button>`).join('')}</div>
   <p class="num" style="margin:2px 0 8px">遠坂凛・衛宮士郎などが、原作の英霊と組んで現れる（あなたがなることも）</p>
   <label for="svme">召喚するサーヴァント（同じクラスは1騎まで。7騎目はイレギュラー）</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.cls)}：${esc(r.name)}</option>`).join('')}</select>
   <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
@@ -208,7 +208,7 @@ const svSay=(p,sc)=>esc(Masters.svLine(p.c.name,sc,{m:p.m?p.m.name:'マスター
 const unq=t=>t.replace(/^「|」$/g,'');
 const svNm=p=>p.me?p.c.name:sn(p),GD=q=>PM(q,'guard')+(q.bd>=80?10:0);
 function bond(p,d){if(!p.m||p.stray||!d)return;const was=p.bd==null?50:p.bd;p.bd=Math.max(0,Math.min(100,Math.round(was+d)));
-  if(was>=35&&p.bd<35&&seen(p))SV.news.push(`主従：${esc(svNm(p))}と${p.me?'あなた':'そのマスター'}の間に亀裂が走った（絆${p.bd}）`);
+  if(was>=35&&p.bd<35&&SV.day>1&&seen(p))SV.news.push(`主従：${esc(svNm(p))}と${p.me?'あなた':'そのマスター'}の間に亀裂が走った（絆${p.bd}）`);
   if(was<80&&p.bd>=80&&seen(p))SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,'信頼'))}」`)}
 /* 悪事への英霊の反応：義が低い英霊は面白がり、高い英霊は咎める */
 function deedReact(p,sev){const k=SVK(p);if(k.gi<.25){bond(p,4);if(seen(p)&&Math.random()<.5)SV.news.push(`主従：${esc(svNm(p))}「${unq(svSay(p,'賛同'))}」`);return}
