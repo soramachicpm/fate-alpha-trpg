@@ -251,9 +251,10 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}}
 @media(max-width:480px){.card{padding:10px}.sig{width:34px;height:34px;font-size:16px}}
 /* 遊び方ガイド・初回ヒント */
-.coach{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--gold);border-radius:10px;background:#2a2615}
-.coach .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;font-size:13px}
-.coach p{margin:0;font-size:13.5px;line-height:1.5}.coach .cb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.coach .btn.small{min-height:36px;padding:4px 10px;font-size:13px}
+.coach{display:flex;gap:8px;align-items:center;margin:4px 0 6px;padding:5px 6px 5px 8px;border:1px solid var(--gold);border-radius:8px;background:#2a2615}
+.coach .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;font-size:11px}
+.coach p{flex:1;margin:0;font-size:12.5px;line-height:1.4}.coach button{flex:none;width:36px;height:36px;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--gold);font-size:16px;cursor:pointer}
+.goff{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px;color:var(--dim)}
 #guide{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:center;justify-content:center;padding:12px}#guide.on{display:flex}
 .gbox{width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--bone);border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px #000c}
 .ghead{display:flex;justify-content:space-between;align-items:center}.gtabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
@@ -270,10 +271,10 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/sfx.js?v=42"></script>
-<script src="js/palette.js?v=42"></script>
-<script src="js/ai.js?v=42"></script>
-<script src="js/guide.js?v=42"></script>
-<script src="js/app.js?v=42"></script>
-<script src="js/survival.js?v=42"></script>
+<script src="js/sfx.js?v=43"></script>
+<script src="js/palette.js?v=43"></script>
+<script src="js/ai.js?v=43"></script>
+<script src="js/guide.js?v=43"></script>
+<script src="js/app.js?v=43"></script>
+<script src="js/survival.js?v=43"></script>
 </body></html>

@@ -51,23 +51,23 @@ const PAGES=[
 
 // 初めての場面で1回だけ出るヒント
 const COACH={
-  turn:'あなたのターン。移動とバフは手番を使わずに各1回。攻撃か回復を選ぶとターン終了。迷ったら「攻撃」の「期待」が大きい技を。',
-  def:'攻撃が来た。守り方を選ぶ。ボタンの％が成功率、その下が予想ダメージ。失敗しても装甲の分は減らせる。',
-  stance:'当たった！ 攻め方を選ぶ（相手には見えない）。強攻＝重いが避けられやすい、牽制＝軽いが当てやすい、フェイント＝見切り崩し。',
-  sp:'スペシャル（出目1〜5）！ 威力2倍か、回避できない必中かを選ぶ。',
-  cs:'令呪は手番を使わない切り札。3画しかないので、ここぞという時に。',
-  day:'昼はマスターの行動を1つ選ぶ。まずは「偵察」で敵を探すか、「工房を強化」で守りを固めるのがおすすめ。',
-  night:'夜はサーヴァントの行き先を選ぶ。拠点で待てば工房の守りで戦える。敵の拠点が分かっていれば出撃できる。',
+  turn:'移動・バフは手番を使わず各1回。攻撃か回復でターン終了。迷ったら「期待」の大きい攻撃を',
+  def:'守り方を選ぶ。％は成功率、下は予想ダメージ。失敗しても装甲ぶんは減る',
+  stance:'攻め方は相手に見えない。強攻＝重いが避けられやすい／牽制＝当てやすい／フェイント＝見切り崩し',
+  sp:'スペシャル！ 威力2倍か、回避できない必中かを選ぶ',
+  cs:'令呪は手番を使わない切り札。3画だけ',
+  day:'昼はマスターの行動を1つ。まずは偵察か工房強化がおすすめ',
+  night:'夜は行き先を選ぶ。拠点なら工房の守りで戦える',
 };
 const coach=k=>{if(!COACH[k]||load()[k]||load().off)return'';
-  return`<div class="coach" role="note"><span class="ic" aria-hidden="true">？</span><p>${COACH[k]}</p><div class="cb"><button type="button" class="btn small" data-coach="${k}">わかった</button><button type="button" class="btn small" data-guide="1">遊び方</button><button type="button" class="btn small" data-coach="off">ヒントを出さない</button></div></div>`};
+  return`<div class="coach" role="note"><span class="ic" aria-hidden="true">？</span><p>${COACH[k]}</p><button type="button" data-coach="${k}" aria-label="わかった（このヒントを消す）" title="わかった">✓</button></div>`};
 
 let pg=0;
 const render=()=>{const o=document.getElementById('guide');if(!o)return;const [h,b]=PAGES[pg];
   o.innerHTML=`<div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gh"><div class="ghead"><span class="num">遊び方 ${pg+1}/${PAGES.length}</span><button type="button" class="btn small" data-gx="close" aria-label="閉じる">✕</button></div>
   <nav class="gtabs">${PAGES.map((p,i)=>`<button type="button" data-gp="${i}" class="${i===pg?'on':''}" aria-current="${i===pg}">${p[0]}</button>`).join('')}</nav>
   <h3 id="gh">${h}</h3><div class="gbody">${b}</div>
-  <div class="gnav"><button type="button" class="btn" data-gx="prev" ${pg?'':'disabled'}>前へ</button>${pg<PAGES.length-1?'<button type="button" class="btn main" data-gx="next">次へ</button>':'<button type="button" class="btn main" data-gx="close">閉じる</button>'}</div></div>`;
+  <label class="goff"><input type="checkbox" data-goff ${load().off?'checked':''}> 初めての場面のヒントを出さない</label><div class="gnav"><button type="button" class="btn" data-gx="prev" ${pg?'':'disabled'}>前へ</button>${pg<PAGES.length-1?'<button type="button" class="btn main" data-gx="next">次へ</button>':'<button type="button" class="btn main" data-gx="close">閉じる</button>'}</div></div>`;
   const f=o.querySelector('.gnav .main');if(f)f.focus()};
 const open=(p=0)=>{let o=document.getElementById('guide');if(!o){o=document.createElement('div');o.id='guide';document.body.appendChild(o)}pg=p;o.classList.add('on');render()};
 const close=()=>{const o=document.getElementById('guide');if(o)o.classList.remove('on')};
@@ -76,6 +76,7 @@ if(document.addEventListener){
   document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
     const g=t.closest('[data-guide]');if(g){open(0);return}
     const c=t.closest('[data-coach]');if(c){const s=load();s[c.dataset.coach]=1;save(s);const box=c.closest('.coach');if(box)box.remove();return}
+    if(t.matches&&t.matches('[data-goff]')){const s=load();if(t.checked)s.off=1;else{for(const k in s)delete s[k]}save(s);return}
     const p=t.closest('[data-gp]');if(p){pg=+p.dataset.gp;render();return}
     const x=t.closest('[data-gx]');if(x){const k=x.dataset.gx;if(k==='close')close();else{pg=Math.max(0,Math.min(PAGES.length-1,pg+(k==='next'?1:-1)));render()}return}
     if(t.id==='guide')close()});
