@@ -45,7 +45,7 @@ const pk=(a,b)=>{const i=G.f.indexOf(a),j=G.f.indexOf(b);return i<j?i+'-'+j:j+'-
 const far=(m,o)=>{if(!G)return false;m=m||G.cur||G.f[0];o=o||opp(m);return dGet(m,o)==='far'},distPen=(m,o,a)=>G&&!far(m,o)&&rng(o,a)==='ranged'?10:0;
 const ready=(m,a)=>!isNP(a)||!!a.fx.quick||!!m.csNP||!!(m.charge&&m.charge.a===a)||(a.fx.sword&&has(m,'free')); // UBW中の剣の投影は溜め不要
 const chant=(m,a)=>a.kind==='buff'&&!!a.fx.free&&!(m.charge&&m.charge.a===a); // 固有結界（攻撃MP0のバフ）は1ターン詠唱してから
-const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60:50)+(m.c.sp-o.c.sp)*5));
+const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60+(mates(m).some(x=>dGet(o,x)==='near')?10:0):50)+(m.c.sp-o.c.sp)*5));/* 味方が引きつけている相手には詰めやすい（提案5） */
 const snd=n=>{if(G&&G.sim)return;if(window.SFX)SFX.play(n)};
 const meF=()=>G&&G.f?(G.f.find(x=>!x.ai)||G.f[0]):null,side=m=>{const me=meF();return me&&m.team===me.team?'bot':'top'};
 const tIx=m=>G.f.filter(x=>x.team===m.team).indexOf(m),tN=m=>G.f.filter(x=>x.team===m.team).length;
@@ -64,7 +64,7 @@ function say(m,sc,ctx={}){if(!G||G.sim||!m||!m.c.lines)return;const C=m.c.lines.
   if(P<1&&G.saidRd===G.rd&&G.saidBy===m)return;if(Math.random()>P)return;
   const nb=B.filter(l=>l!==m.lastLine),l=(nb.length?nb:B)[Math.floor(Math.random()*(nb.length||B.length))];m.lastLine=l;G.saidRd=G.rd;G.saidBy=m;
   log(`${esc(m.c.name)}「${esc(l.text)}」`,'say');const f=$('#fxl');if(!f||!f.appendChild||!G.f)return;const d=document.createElement('div');d.className='sayb '+(side(m)==='top'?'top':'bot');
-  d.style.left=(tN(m)>1?(tIx(m)?68:32):50)+'%';d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);const k='sb'+G.f.indexOf(m);f.querySelectorAll('.sayb').forEach(x=>{if(x.dataset.k===k)x.remove()});d.dataset.k=k;f.appendChild(d);setTimeout(()=>d.remove(),2800)}
+  d.style.left=(tN(m)>1?(tIx(m)?68:32):side(m)==='top'?25:75)+'%';{const fd=$('#field'),ar=$('#arena');if(fd&&ar&&fd.offsetHeight){if(side(m)==='top')d.style.top=(fd.offsetTop+4)+'px';else d.style.bottom=(ar.offsetHeight-fd.offsetTop-fd.offsetHeight+4)+'px'}}/* 吹き出しは真ん中の帯の上に出し、名前・HPを隠さない（提案8 案A） */d.innerHTML=mask(`<b>${esc(m.c.name)}</b>${esc(l.text)}`);const k='sb'+G.f.indexOf(m);f.querySelectorAll('.sayb').forEach(x=>{if(x.dataset.k===k)x.remove()});d.dataset.k=k;f.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function pop(m,t,k){if(!G||G.sim)return;const l=$('#fxl');if(!l||!G.f)return;const d=document.createElement('div');d.className='pop '+(k||'');d.style.left=(tN(m)>1?(tIx(m)?72:28):44+Math.random()*12)+'%';d.style.top=side(m)==='top'?'6%':'70%';d.textContent=t;l.appendChild(d);setTimeout(()=>d.remove(),1400);
   if(k==='dmg'){const big=Math.abs(parseInt(t))>=m.max*.25;snd(big?'big':'hit');bump($('#s-'+side(m)),'hit');if(big)bump($('#arena'),'flash')}else if(t==='溜め'||t==='詠唱')snd('charge')}
 /* CCBの1D100ゲージ。成功域（緑）・スペシャル域（金）・ファンブル域（赤）に針が止まる */
@@ -423,7 +423,7 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
 function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));return b-threat(o,m)*(.4+p.caution)}finally{dSet(m,o,k)}}
 const atkAt=(m,o,d)=>{const k=dGet(m,o);dSet(m,o,d);try{return atkList(m,o).length}finally{dSet(m,o,k)}};
 const noAtkPen=(m,o,d,e)=>!atkAt(m,o,d)&&atkAt(m,o,e)?3+(m.pass||0)*3:0;
-async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(oth==='near'&&(m.pass||0)>=2&&((o.pass||0)>=2||mates(m).some(x=>dGet(o,x)==='near'))?m.pass*3:0)+noAtkPen(m,o,cur,oth)-noAtkPen(m,o,oth,cur);/* 攻撃が1つも使えない間合いには留まらない・移らない。両者とも攻めない睨み合い、または味方が相手と組み合っているのに自分だけ遠くで様子見が続いたら間合いを詰める */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
+async function aiMove(m,o,p){if(m.moved||has(o,'bind'))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(oth==='near'&&(m.pass||0)>=2?m.pass*3:0)+noAtkPen(m,o,cur,oth)-noAtkPen(m,o,oth,cur);/* 攻撃が1つも使えない間合いには留まらない・移らない。自分が2ターン以上攻めていなければ間合いを詰める（提案2） */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
 async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(G.over)return;
   if(escOK(m)&&m.hp<m.max*(.35+.3*p.caution)&&(effHP(m)<=threat(o,m)*2.5||m.hp/m.max<o.hp/o.max-.25)&&Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))))<effHP(o)*.8&&Math.random()<.4+.5*p.caution-.3*p.agg){await flee(m);return}await aiMove(m,o,p);if(G.over)return;
   const done=new Set(),buffs=async now=>{for(let i=0;i<5&&!G.over;i++){const mv=mpVal(m,o,p),bn=Math.max(0,...atkList(m,o).map(x=>est(m,o,x,shotsOf(m,o,x))));
