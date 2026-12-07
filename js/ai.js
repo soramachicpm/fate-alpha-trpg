@@ -56,7 +56,7 @@ AI.playbooks={
   {k:'刺し穿つ',v:8,if:c=>c.near,why:'間合いに入ったら因果の槍'},
   {move:'near',v:3,why:''}],
  'ジャンヌ・ダルク':[
-  {k:'リュミノジテ',v:12,if:c=>c.charge&&c.hp<=.7,why:'宝具の溜めを見て聖旗を掲げる'},
+  {k:'リュミノジテ',v:12,if:c=>c.charge,why:'宝具の溜めを見て聖旗を掲げる'},
   {k:'神明裁決',v:25,if:c=>c.charge,why:'神明裁決で溜めを崩す'},
   {move:'near',v:3,why:''}],
  'モードレッド':[

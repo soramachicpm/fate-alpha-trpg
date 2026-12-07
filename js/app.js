@@ -88,6 +88,13 @@ const FXF={
   cut:(l)=>{for(let i=0;i<9;i++)setTimeout(()=>{fxEl(l,'cut',{top:(15+Math.random()*70)+'%','--r':(Math.random()*70-35)+'deg'});snd('slash')},i*110);return wait(1300)},
   ubw:(l)=>{fxEl(l,'dusk');for(let i=0;i<16;i++)setTimeout(()=>fxEl(l,'sword',{left:(4+Math.random()*92)+'%',height:(18+Math.random()*25)+'%'}),200+i*60);return wait(2000)},
   domain:(l,m,a)=>{fxEl(l,'domain');const k=fxEl(l,'kanji');k.textContent=a.name.replace(/^領域展開[：:]/,'');return wait(1900)}};
+/* 押し合いの演出：上下から2つの領域がせり出してぶつかり、拮抗なら火花、勝てば相手側を呑み込む */
+async function clashFx(){const c=G&&G.cfx;if(!c)return;G.cfx=null;const l=$('#fxl');if(!l||G.sim)return;snd('np');
+  const nm=n=>n.replace(/^領域展開[：:]/,'').replace(/^アンリミテッドブレイドワークス$/,'無限の剣製');const mt=side(c.m)==='top';
+  const w=document.createElement('div');w.className='fx clash';w.innerHTML=`<div class="cl t"><b>${esc(nm(mt?c.mn:c.on))}</b></div><div class="cl b"><b>${esc(nm(mt?c.on:c.mn))}</b></div><div class="cls"></div><div class="clr">${c.res?'押し勝ち':'拮抗'}</div>`;
+  if(c.res){const wt=(c.res>0)===mt;w.classList.add(wt?'wt':'wb')}else w.classList.add('tie');l.appendChild(w);
+  setTimeout(()=>{snd('slash');bump($('#arena'),'flash')},700);if(c.res)setTimeout(()=>{snd('break');bump($(c.res>0===mt?'#s-bot':'#s-top'),'hit')},1300);
+  await new Promise(r=>setTimeout(r,2300));w.remove()}
 async function npFx(m,a){if(!G||G.sim)return;const l=$('#fxl');if(!l)return;snd('np');const k=fxKind(a);if(typeof k==='function')return k(l,m,a);
   const d=document.createElement('div');d.className='banner';d.innerHTML=`<small>${esc(m.c.name)}・${a.kind==='atk'?'宝具解放':'発動'}</small>${esc(a.base||a.name)}`;l.appendChild(d);
   await Promise.all([k&&FXF[k]?FXF[k](l,m,a):null,wait(1300)]);d.remove()}
@@ -134,6 +141,7 @@ function stun(o,n){if(o.stunImm){log(`${esc(o.c.name)}は直前に行動不能�
 function clash(m,key){const ms=m.states[key];for(const o of foes(m)){const e=Object.entries(o.states).find(([,x])=>x.left>0&&x.dom);if(!e)continue;const [ok,os]=e;
   const v1=1+Math.floor(Math.random()*100),v2=1+Math.floor(Math.random()*100),d1=ms.rate-v1,d2=os.rate-v2,df=d1-d2;
   log(`領域の押し合い：${esc(ms.dname)}（${ms.rate}−${v1}＝${d1}） 対 ${esc(os.dname)}（${os.rate}−${v2}＝${d2}）`,'sp');pop(m,'押し合い','sp');
+  if(G&&!G.sim)G.cfx={m,o,mn:ms.dname,on:os.dname,res:Math.abs(df)<30?0:df>0?1:-1};
   if(Math.abs(df)<30){log('拮抗——互いの必中効果が打ち消し合う','sys');continue}
   const [w,l,lk]=df>0?[m,o,ok]:[o,m,key];delete l.states[lk];log(`${esc(w.c.name)}の領域が押し勝った！ ${esc(l.c.name)}の領域が破られた`,'sp');pop(l,'領域崩壊','ng');
   const bo=l.c.burnout;if(bo&&bo.state===lk){const r=roll(bo.f);l.burn=r.t;log(`<span class="cmd">【${esc(bo.key)}】</span> ${r.s} ＞ ${r.t}ターンの間、術式と${l.c.altEva?esc(l.c.altEva.name):''}が使えない`,'ng')}
@@ -222,7 +230,7 @@ function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shi
 async function buff(m,a){if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1}const o=opp(m),c=cost(m,a),r=ccb(rate(m,a.rate)-(a.fx.vsUp&&o.max>m.max?a.fx.vsUp:0),a.name);if(a.kind==='buff')m.bt[a.name]=1;
   if(good(r)&&(a.mp>=20||/宝具|領域展開/.test((a.note||'')+a.name)||a.fx.free||a.fx.summon))say(m,'宝具',{a,o});
   if(good(r)&&fxKind(a))await npFx(m,a);
-  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o)}else log('不発。MPは消費しない','ng');draw()}
+  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx()}else log('不発。MPは消費しない','ng');draw()}
 const pierce=a=>!!(a.fx.dispel||/空間/.test(a.note||''));
 const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can(o,m,x));
 /* 防御の判定。黄金率（振り直し）を持っていれば、痛い攻撃のときだけ使う */
@@ -247,7 +255,7 @@ async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free
   if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses)m.used[a.name]=(m.used[a.name]||0)+1;
   if(a.fx.selfLost&&!counter)m.lost=1;
   if(isNP(a)&&!counter){m.npUsed=(m.npUsed||0)+1;m.npRd=G.rd}
-  applyFx(m,a,o);if(!a.fx.copy){m.last={n:a.name,f,r:rg,mi:!!a.fx.missile,sw:!!a.fx.sword};m.lastAct=a}if(!counter)m.atkThis=a.base||a.name;
+  applyFx(m,a,o);await clashFx();if(!a.fx.copy){m.last={n:a.name,f,r:rg,mi:!!a.fx.missile,sw:!!a.fx.sword};m.lastAct=a}if(!counter)m.atkThis=a.base||a.name;
   if(rg==='melee'&&has(o,'meleeImm')){log(`${esc(o.c.name)}は近接攻撃を自動で回避した`,'ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が自動回避`,1);draw();return}
   let sure=(a.fx.sure&&!a.fx.turns)||has(m,'sure')||(isNP(a)&&!!m.csNP),dbl=false;if(isNP(a)&&m.csNP&&!counter)m.csNP=0;const noEva=!!a.fx.noEva||has(m,'noEva')||has(o,'selfNoEva'),noSo=!!a.fx.noSo||has(m,'noSo');
   let picks=(r==='sp'?1:0)+(m.aim&&!counter?1:0);if(m.aim&&!counter){m.aim=0;log('狙いを定めた一撃','sp')}
@@ -609,7 +617,7 @@ async function boot(toMenu){let texts=[],list0=[];try{const list=await(await fet
   await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await(await fetch('chars/'+c.formFile,{cache:'no-cache'})).text());c.formCh.lines=c.lines}catch(e){}}));
   ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。</p>';editor('');return}
   OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);toMenu?menu():title()}
-window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
+window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},getG:()=>G,clashFx,ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
 window.__test={title,menu,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
 boot();
 }
