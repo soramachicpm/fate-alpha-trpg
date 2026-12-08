@@ -79,7 +79,11 @@
   '伏黒恵':{a:'#07080e',b:'#5a6cff',c:'#d8dcf0',w:'足元の影だまりから立ち上がる狼の影と、それを囲む十の点（影から式神を呼ぶ術師）',
    m:S('M18 72 Q50 62 82 72 Q50 84 18 72Z','#141830','#5a6cff',1.6)+rot(10,i=>C(50,16,i%5?2:3,i%5?'#5a6cff':'#d8dcf0'))+
     S('M36 70 L38 44 L32 30 L42 38 L50 34 L58 38 L68 30 L62 44 L64 70 Q50 60 36 70Z','#1c2040','#d8dcf0',1.6)+
-    S('M43 47 L47 49 M57 47 L53 49','','#8fa0ff',2.2)+S('M46 58 L50 62 L54 58','','#d8dcf0',1.4)}
+    S('M43 47 L47 49 M57 47 L53 49','','#8fa0ff',2.2)+S('M46 58 L50 62 L54 58','','#d8dcf0',1.4)},
+  'ランスロット':{a:'#0a0a14',b:'#6a8cff',c:'#c02030',w:'湖面から立ち上がる黒い剣と、それを包む黒い霧の環（狂える湖の騎士）',
+   m:C(50,48,34,0,'#c0203088',3,' stroke-dasharray="5 6"')+S('M50 10 L55 20 L55 58 L45 58 L45 20Z','#1a1a28','#6a8cff',1.8)+S('M50 16V54','','#6a8cff88',1.2)+
+    S('M35 58h30v5H35z','#2a2a3a','#6a8cff',1)+S('M39 59.6h7v1.8h-7z M54 59.6h7v1.8h-7z','#c02030')+S('M47 63h6v11h-6z','#3a1a22')+
+    S('M16 78 Q24 72 32 78 T48 78 T64 78 T80 78 T88 76','','#6a8cff',2.6)+S('M22 86 Q30 81 38 86 T54 86 T70 86 T80 85','','#6a8cff66',2)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');

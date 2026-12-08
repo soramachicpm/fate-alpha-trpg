@@ -316,6 +316,14 @@ function mgGeneral(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circ
   an(wh,[{opacity:0,transform:'scale(.4) rotate(0)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.4},{opacity:1,transform:'scale(1) rotate(90deg)',offset:.8},{opacity:0,transform:'scale(1.3) rotate(135deg)'}],2600,600);
   pool(c,A,220,2800,200);later(1200,()=>c.snd('np'));slash(c,B,{col:'#fff8e0',a:-50,w:10,len:Math.min(320,c.W*.8),dl:1700,dur:360});slash(c,B,{col:'#fff8e0',a:20,w:8,len:Math.min(280,c.W*.7),dl:1850,dur:360});
   later(1750,()=>{c.flash();c.hit(c.o)});text(c,'八握剣異戒神将魔虚羅',{y:.62,size:Math.min(24,c.W/13),dur:1800,dl:900,col:'#fff8e0',glow:'#a08040'});return done(3000)}
+/* ランスロット：掴んだ物を黒く染めて武器にする・湖の光の剣 */
+const LKB='#c02030',LKL='#6a8cff';
+function owner(c){ring(c,c.A,LKB,150,500,0,4,1);parts(c,c.A,14,{col:'#401020',inward:1,r:110,dur:420});proj(c,behind(c,0,30),c.B,SW('#1a0a14','#401020',LKB),{w:90,h:18,dur:280,dl:300});glow(c,c.B,LKB,80,300,580);later(580,()=>{c.hit(c.o);c.snd('slash')});return done(800)}
+function gunBurst(c){for(let i=0;i<4;i++)proj(c,c.A,{x:c.B.x+RND(-26,26),y:c.B.y+RND(-14,14)},ORB('#ff6040'),{w:10,h:10,dur:160,dl:i*70});later(160,()=>c.hit(c.o));boomS(c,c.B,LKB,160+3*70);return done(500)}
+function arondight(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#0a0a24cc,#000d 80%)',2200,0,.88);parts(c,A,30,{col:'#20102a',r:160,dur:900});
+  later(300,()=>c.snd('break'));glow(c,A,LKL,150,900,350);for(let i=0;i<3;i++)ring(c,A,i%2?'#bcd0ff':LKL,110+i*50,900,400+i*120,3);
+  for(let i=0;i<5;i++)slash(c,{x:B.x+RND(-30,30),y:B.y+RND(-20,20)},{col:i%2?'#dfe8ff':LKL,a:RND(-70,70),len:Math.min(220,c.W*.5),w:6,dl:1100+i*90});
+  later(1150,()=>{c.flash();c.hit(c.o)});text(c,'無毀なる湖光',{y:.12,size:Math.min(28,c.W/11),dur:1800,dl:300,col:'#eef2ff',glow:LKL});return done(2200)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -324,7 +332,7 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint],[/嵌合暗翳庭/,mgDomain],[/魔虚羅/,mgGeneral]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint],[/嵌合暗翳庭/,mgDomain],[/魔虚羅/,mgGeneral],[/アロンダイト|無毀なる湖光/,arondight]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
@@ -337,7 +345,7 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
- [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/魔弾の連射/,c=>aoShots(c,3)],[/玉犬/,mgDog],[/鵺/,mgNue],[/大蛇/,mgSnake],[/満象/,mgElephant],[/影からの奇襲/,c=>(pool(c,c.B,120,600),G.strike(c,MGB))],[/呪具/,c=>G.slash(c,'#c8ccff')],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/ナイト・オブ・オーナー|徒手にて死せず/,owner],[/奪った銃/,gunBurst],[/掴んだ鉄柱/,c=>G.strike(c,'#8a8fa0')],[/黒い甲冑の突進/,c=>G.strike(c,LKB)],[/魔弾の連射/,c=>aoShots(c,3)],[/玉犬/,mgDog],[/鵺/,mgNue],[/大蛇/,mgSnake],[/満象/,mgElephant],[/影からの奇襲/,c=>(pool(c,c.B,120,600),G.strike(c,MGB))],[/呪具/,c=>G.slash(c,'#c8ccff')],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/流水の太刀/,c=>kjFlow(c,2)],[/虚の構え/,c=>kjFlow(c,1)],[/物干し竿/,c=>G.slash(c,KJB)],
  [/鉄甲作用/,c=>kKeys(c,1,1)],[/^黒鍵$/,c=>kKeys(c,3)],[/黒鍵の投擲/,c=>kKeys(c,1)],[/猛虎硬爬山/,c=>kFist(c,1)],[/^八極拳$/,c=>kFist(c)],[/震脚/,c=>(ring(c,c.A,KRC,140,400,0,3),kFist(c))],
  [/ダーク投擲/,c=>hsDarks(c,3)],[/影からの投擲/,c=>hsDarks(c,1)],[/背後からの一刺し|^短刀$/,c=>G.slash(c,HSB)],
