@@ -67,7 +67,11 @@
   '呪腕のハサン':{a:'#120810',b:'#b0203c',c:'#d8ccb8',w:'影から伸びる細く長い腕が掴もうとする心臓と、三本の黒い短刀（呪いの腕の暗殺者）',
    m:S('M50 66 L34 50 A9 9 0 0 1 50 38 A9 9 0 0 1 66 50Z','#b0203c','#ff8090',1.6)+
     S('M14 88 C24 76 26 70 30 62 C33 56 36 54 40 54','','#8a7480',6)+S('M40 54 l4 -6 M40 54 l6 -2 M40 54 l5 2','','#8a7480',2.6)+
-    [-40,0,40].map(r=>`<g transform="rotate(${r} 50 50)">`+S('M50 6 L53 18 L50 26 L47 18Z','#d8ccb8')+S('M46 26h8','','#b0203c',2)+'</g>').join('')}
+    [-40,0,40].map(r=>`<g transform="rotate(${r} 50 50)">`+S('M50 6 L53 18 L50 26 L47 18Z','#d8ccb8')+S('M46 26h8','','#b0203c',2)+'</g>').join('')},
+  'イスカンダル':{a:'#2a0a10',b:'#c8303c',c:'#ffd27a',w:'雷をまとう戦車の車輪と、その上に戴く王冠（征服王の進軍）',
+   m:C(50,58,24,0,'#ffd27a',4)+C(50,58,5,'#ffd27a')+rot(8,()=>S('M50 58 L50 36','','#ffd27a',2.2)).replace(/50 50/g,'50 58')+
+    S('M34 26 L38 14 L44 22 L50 10 L56 22 L62 14 L66 26Z','#ffd27a','#2a0a10',1.2)+
+    S('M18 40 L26 50 L21 52 L30 66','','#8fd0ff',2.6)+S('M82 40 L74 50 L79 52 L70 66','','#8fd0ff',2.6)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
