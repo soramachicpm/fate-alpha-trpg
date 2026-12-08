@@ -13,6 +13,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 
 - `index.html` 画面とCSS。ビルド不要、素のJS
 - `css/theme.css`・`js/theme.js` 見た目のテーマ（2026-12 作者「ゲームらしく」）。七芒星の魔術陣の背景・火の粉・クラス色の印章（`THEME.CC`）・金の角飾りの枠・コマンド風ボタン。index.html のCSSの後に読み、色と質感だけ上書き
+- `js/crest.js` キャラごとのオリジナル紋章（2026-12-08 作者「それぞれのキャラのオリジナル紋章」）。`CREST[名前]` に色と図案のSVG。印章（`.sig`・帯の `.tok`）の横の名前が一致した時だけ紋章に替え、クラスの字は右下の小札に残す。伏せた真名は一致しないので漏れない。一覧は `crests.html`。原作の絵・ロゴは写さない
 - `js/fx.js` 技ごとの演出（`FXV.np`＝宝具・大技、`FXV.atk`＝通常の攻撃、`FXV.buff`）。技名の正規表現→演出の表（`NP`・`ATK`・`BUFF`）。部品は glow/ring/beam/slash/proj/bolt/text/circ（色付きの魔術陣）など。CSSとSVGの図形だけでキャラの絵は描かない
 - `js/sfx.js` 効果音（Web Audioで合成）
 - `js/guide.js` 遊び方ガイド（`Guide.open()`、11ページ）と初回ヒント（`ask(…,{coach:'turn'})` で1回だけ出る。localStorage `seihai-guide`）

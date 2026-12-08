@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>紋章一覧 — Fate+α</title>
+<style>body{margin:0;padding:16px;background:#0b0c12;color:#efe7d6;font-family:"Shippori Mincho B1",serif}h1{font-size:18px;margin:0 0 4px}p{color:#a89f8c;font-size:12px;margin:0 0 14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.c{background:#14161e;border:1px solid #3a3226;border-radius:10px;padding:12px 8px;text-align:center}
+.c .sig{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;border:3px double;font-size:40px;font-weight:800}.c b{display:block;margin-top:8px;font-size:14px}.c small{display:block;color:#a89f8c;font-size:11px;margin-top:4px;line-height:1.4}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;justify-content:center}.row .sig{width:34px;height:34px;font-size:16px;border-width:3px}</style>
+<script src="js/theme.js"></script><script src="js/crest.js"></script></head><body>
+<h1>キャラの紋章</h1><p>オリジナルの図案（原作の絵・ロゴは写していない）。右下の小さな字はクラス。直すときは js/crest.js の CREST。</p>
+<div class="g" id="g"></div>
+<script>const K={'アーチャー':'弓','セイバー':'剣','カルナ':'槍','メディア':'術','ギルガメッシュ':'弓','クー・フーリン':'槍','ジャンヌ・ダルク':'裁','モードレッド':'剣','両面宿儺':'復','乙骨憂太':'剣','五条悟':'術','ヘラクレス':'狂','メドゥーサ':'騎','アーラシュ':'弓'};
+document.getElementById('g').innerHTML=Object.keys(CREST.list).map(n=>`<div class="c"><span class="sig" data-n="${n}">${K[n]||''}</span><b>${n}</b><small>${CREST.list[n].w}</small><div class="row"><span class="sig" data-n="${n}">${K[n]||''}</span></div></div>`).join('');</script>
+</body></html>
