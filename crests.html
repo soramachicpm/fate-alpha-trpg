@@ -6,6 +6,6 @@
 <script src="js/theme.js"></script><script src="js/crest.js"></script></head><body>
 <h1>キャラの紋章</h1><p>オリジナルの図案（原作の絵・ロゴは写していない）。右下の小さな字はクラス。直すときは js/crest.js の CREST。</p>
 <div class="g" id="g"></div>
-<script>const K={'アーチャー':'弓','セイバー':'剣','カルナ':'槍','メディア':'術','ギルガメッシュ':'弓','クー・フーリン':'槍','ジャンヌ・ダルク':'裁','モードレッド':'剣','両面宿儺':'復','乙骨憂太':'剣','五条悟':'術','ヘラクレス':'狂','メドゥーサ':'騎','アーラシュ':'弓','蒼崎青子':'術','アルトリア・オルタ':'剣'};
+<script>const K={'アーチャー':'弓','セイバー':'剣','カルナ':'槍','メディア':'術','ギルガメッシュ':'弓','クー・フーリン':'槍','ジャンヌ・ダルク':'裁','モードレッド':'剣','両面宿儺':'復','乙骨憂太':'剣','五条悟':'術','ヘラクレス':'狂','メドゥーサ':'騎','アーラシュ':'弓','蒼崎青子':'術','アルトリア・オルタ':'剣','佐々木小次郎':'殺'};
 document.getElementById('g').innerHTML=Object.keys(CREST.list).map(n=>`<div class="c"><span class="sig" data-n="${n}">${K[n]||''}</span><b>${n}</b><small>${CREST.list[n].w}</small><div class="row"><span class="sig" data-n="${n}">${K[n]||''}</span></div></div>`).join('');</script>
 </body></html>
