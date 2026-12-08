@@ -297,8 +297,25 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 .pnew{display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;background:#c62f45;color:#fff;font-size:11px;font-weight:700;line-height:17px;vertical-align:middle;letter-spacing:.03em}
 .gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
 #hud button[data-guide]{width:36px;padding:0;font-weight:700}
+/* 2026-12-08 UIの検証から */
+#hud{position:absolute} /* 固定だとスクロールした設定などの文字が「？」「音」の下に潜る。ページの上に置くだけにする（戦闘・サバイバルはページがスクロールしないので見た目は同じ） */
+.cs{align-items:center}.cs .csl{font:700 11px/1 "Shippori Mincho B1",serif;color:#ff9aa8;margin-right:3px;letter-spacing:.05em} /* 令呪の3画が文字に見えないよう「令呪」と添える */
+.btn.main small{letter-spacing:.02em} /* 赤いボタンの小さい説明は字間を空けない */
+.kp{word-break:keep-all;overflow-wrap:anywhere} /* 名前は「・」の後で折り返す（入らない時だけ途中で） */
+.recap thead th{padding:4px 2px}
+#board>h3 .num{display:inline-block} /* サバイバルの見出し「あと3夜で満ちる」「聖杯 ●○」を言葉の途中で折り返さない */
+.shr{display:flex;align-items:center;gap:8px}.shr .num{white-space:nowrap}.shr .bar{flex:1}
+@media(max-width:600px){
+ body.battle .chs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.battle .chs::-webkit-scrollbar{display:none}body.battle .chs .chip{flex:0 0 auto;white-space:nowrap} /* 状態チップは1行（横にスクロール）。行が増えて自分のHPが行動欄に隠れるのを防ぐ */
+ body.battle #ctl{max-height:44vh;max-height:44dvh}body.battle .log{min-height:58px} /* ログが2〜3行は見えるように */
+}
+.pkrow .pkd{margin-top:12px}
+@media(min-width:1000px){
+ .wrap:has(.pkrow){max-width:1060px}
+ .pkrow{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}.pkrow .pkd{margin-top:10px} /* 準備画面：キャラの詳細を印章の横に置き「戦闘開始」に隠れないように */
+}
 </style>
-<link rel="stylesheet" href="css/theme.css?v=85">
+<link rel="stylesheet" href="css/theme.css?v=86">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -306,15 +323,15 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/theme.js?v=85"></script>
-<script src="js/crest.js?v=85"></script>
-<script src="js/sfx.js?v=85"></script>
-<script src="js/fx.js?v=85"></script>
-<script src="js/palette.js?v=85"></script>
-<script src="js/ai.js?v=85"></script>
-<script src="js/guide.js?v=85"></script>
-<script src="js/patch.js?v=85"></script>
-<script src="js/app.js?v=85"></script>
-<script src="js/masters.js?v=85"></script>
-<script src="js/survival.js?v=85"></script>
+<script src="js/theme.js?v=86"></script>
+<script src="js/crest.js?v=86"></script>
+<script src="js/sfx.js?v=86"></script>
+<script src="js/fx.js?v=86"></script>
+<script src="js/palette.js?v=86"></script>
+<script src="js/ai.js?v=86"></script>
+<script src="js/guide.js?v=86"></script>
+<script src="js/patch.js?v=86"></script>
+<script src="js/app.js?v=86"></script>
+<script src="js/masters.js?v=86"></script>
+<script src="js/survival.js?v=86"></script>
 </body></html>
