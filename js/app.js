@@ -496,6 +496,7 @@ function chooseAtk(m,o,p,mv){if(!m.spam)return chooseAtk0(m,o,p,mv);const n0=G.n
 function chooseAtk0(m,o,p,mv){let held=null;const L=[];
   for(const a of m.c.acts.filter(x=>x.kind==='atk'&&can(m,o,x))){
     if(a.fx.selfLost&&!(est(m,o,a)>=effHP(o,a)*.95||m.hp<=m.max*.35&&expDmg(m,o,a)-arm(o,a)>=effHP(o,a)))continue;
+    if(a.fx.selfLost&&G.surv&&!G.final&&!(m.hp<=m.max*.5&&expDmg(m,o,a)-arm(o,a)>=effHP(o,a)))continue; // サバイバルでは自滅の宝具で倒しても脱落するので、最後の決戦以外はHP半分以下で倒し切れる時だけ（2026-12-08。アーラシュの優勝 0%→約15%。20%以下だと36%）
     if(a.fx.loseP&&m.states['P:'+a.fx.loseP]){const pr=p.pride&&((o.npRd&&o.npRd>=G.rd-1&&evaR(o,m,a)<60)||m.hp<=m.max*.5);if(!pr&&est(m,o,a)<effHP(o,a)*.6){held=held||a;continue}}
     let s=atkScore(m,o,a,p,mv);if(!ready(m,a))s*=.6;if(heavy(m,a)&&!noGapA(m,a))s-=threat(o,m)*(a.fx.quick?.08:.15)*(.5+p.caution); // 隙の代償（新しい戦闘）
     if(o.charge&&ready(m,a)&&expDmg(m,o,a)*(a.fx.shots>1?2:1)-arm(o,a)>=o.max*.25)s+=est(o,m,o.charge.a)*.6*Math.min(100,hitR(m,o,a))/100;

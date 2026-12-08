@@ -23,6 +23,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `js/app.js` 戦闘ルール・ターン進行・汎用AI・設定画面・パレット追加画面
 - `js/ai.js` CPUの性格（`AI.persona`）とキャラ別の定石（`AI.playbooks[キャラ名]`：条件に合う技・間合いに加点。倍率 `AI.pbScale`）
 - `js/survival.js` 聖杯戦争サバイバル（マップ・拠点・昼夜）。`maps/*.json` マップ
+- `js/matchup.js` 1対1の相性表（自動生成、`node tools/matchup.js 100`）。サバイバルの夜の「勝ち目」が真名の分かった相手にだけ使う。キャラや数値を変えたら作り直す
 - `js/masters.js` マスター生成（`Masters.gen(枠)`）。部品は `masters/parts.txt`（作者が直す叩き台。書き方は `masters/README.md`）
 - `lines/*.txt` キャラのセリフ（ファイル名はパレットと同じ。書き方は `lines/README.md`）
 - `chars/*.txt` 同梱キャラのパレット。追加したら `chars/index.json` にファイル名を足す
