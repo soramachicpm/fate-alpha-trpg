@@ -182,7 +182,7 @@ const plusF=m=>[...(m.tmp.dmg||[]),...act(m).filter(s=>s.fx.dmgPlus).map(s=>s.fx
 const expDmg=(m,o,a)=>{const f=formula(m,o,a);return f?(avg(f)+dieN(f)*dieUp(m)+(a.addArmor?arm(m):0))*mult(m,a)+avg(plusF(m)):0};
 const burnt=(m,a)=>m.burn>0&&/術式|虚式|領域/.test(a.name);
 const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&has(o,'bind'))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
-function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy)p.push(o.last&&o.last.sw?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は剣・剣技ではないのでコピーできない`:'相手が剣・剣技で攻撃するとコピーできる');else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${x}`)}
+function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy)p.push(o.last&&o.last.sw?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は剣・剣技ではないのでコピーできない`:'相手が剣・剣技で攻撃するとコピーできる');else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${+x.toFixed(2)}`)}
   if(a.heal)p.push(`${a.heal.res==='mp'?'MP':'HP'}回復 ${a.heal.f}`);
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
 const DEBUFF=['oppEva','oppDef','oppSo','stunEach','bind','vuln','noEva','noSo'];
@@ -356,7 +356,7 @@ async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free
   if(G.over)return;
   const dm=roll(f),bonus=dieN(f)*du+(a.addArmor?arm(m):0),pr=pf?roll(pf):null,cr=(r==='sp'&&a.crit)?roll(a.crit):null;
   const sm=dmS(st,dt)*fastX(m,a,o),v=Math.floor(((dm.t+bonus)*x+(pr?pr.t:0)+(cr?cr.t:0))*sm);if(sm!==1)log(st?`${STN[st]}：ダメージ×${+sm.toFixed(2)}`:`速い一撃：隙を突いた ×${+sm.toFixed(2)}`,st?'sys2':'sys2 det');
-  log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${bonus?` +${a.addArmor?'装甲・':''}補正${bonus}`:''}${x>1?` ×${x}`:''}${pr?` ＋ ${pr.s}`:''}`);
+  log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${bonus?` +${a.addArmor?'装甲・':''}補正${bonus}`:''}${x>1?` ×${+x.toFixed(2)}`:''}${pr?` ＋ ${pr.s}`:''}`);
   if(cr)log(`黒閃！ <span class="cmd">【追加ダメージ】</span> ${cr.s}`,'sp');
   let fin=Math.max(0,v-red);log(`${lab}で −${red} ＞ <b>${fin}ダメージ</b>`,'dmg det');
   const vu=prod(m,'vuln'),cu=cutF(o,a);if(fin>0&&(vu!==1||cu!==1)){fin=Math.floor(fin*vu*cu);log(`${vu!==1?`被ダメージ×${vu} `:''}${cu!==1?`軽減×${+cu.toFixed(2)} `:''}＞ <b>${fin}ダメージ</b>`,'dmg')}
@@ -749,7 +749,7 @@ function ymRead(me,isC,P,rows,cols,op,w){const own=isC?rows:cols,oth=isC?cols:ro
   const ev=own.map(x=>oth.reduce((t,y,j)=>t+q[j]*(isC?P[x][y]:-P[y][x]),0)),bi=ev.indexOf(Math.max(...ev)),tv=q.reduce((t,v,j)=>t+Math.abs(v-e[j]),0)/2,c=Math.min(.85,(tot+A.n*.5)/4)*Math.min(1,tv/(window.AI&&AI.ymTv||.15)); // 均衡からのずれ（tv）が小さければ読まない
   return w.map((v,i)=>v*(1-c)+(i===bi?c*w.reduce((a,b)=>a+b,0):0))}
 function ymAI(me,isC,P,rows,cols,op){const own=isC?rows:cols,p=pers(me);if(own.length===1)return own[0];if(me.bias){const b=own.find(k=>me.bias.includes(k));if(b&&Math.random()<.7)return b} // 検証用：山場で癖のある相手（tools/b2.js BIAS）
-  if(p.noGap)return isC?(own.includes('S')?'S':own[0]):(own.includes('B')?'B':own[0]); // ヘラクレスは撃つ・崩すだけ
+  if(p.noGap&&Math.random()<.8)return isC?(own.includes('S')?'S':own[0]):(own.includes('B')?'B':own[0]); // ヘラクレスは撃つ・崩すが8割（2026-12-08 自律作業：毎回同じで読まれていた。残り2割は普通に混ぜる）
   if(lvOf(me)===0)return own[Math.floor(Math.random()*own.length)];
   const[pr,pc]=eqMix(P,rows,cols);let w=(isC?pr:pc).slice();const tl=isC?{S:p.agg,K:(p.caution+p.trick)/2,T:(1-p.caution)/2}:{B:p.agg,M:p.caution,R:p.trick*.5+p.caution*.3};
   w=w.map((v,i)=>v*(.6+.8*(tl[own[i]]||0))+.04);if(isC&&slowed(me,p)&&own.includes('T'))w[own.indexOf('T')]+=.6; // 慢心は溜め続けがち（読まれやすい）
@@ -848,9 +848,8 @@ async function run(){const g=G;g.dd={};G.f.forEach((x,i)=>{if(x.team==null)x.tea
   else if(!g.over){const ts=teams(),r=ts.map(tr),b=Math.max(...r);if(r.filter(x=>x===b).length===1){wt=ts[r.indexOf(b)];judge=true;log(`60ラウンド経過：残りHPの割合で判定（${ts.map((t,i)=>`${tn(t)} ${Math.round(r[i]*100)}%`).join(' 対 ')}）`,'sys')}}
   if(g.retreat){wt=null;judge=false}
   const draw60=wt==null;if(g.sim){g.done(wt,g.rd);return}if(NB())yhSave();
-  if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));
   G.cur=null;draw();log(draw60?(g.retreat?'撤退により決着つかず':g.maxRd&&!g.over?'小競り合い':g.over?'相打ち':'60ラウンドで決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,'sys');
-  const pl=G.f.find(hum);cutIn(draw60?'drw':!pl||wt===pl.team?'win':'lose',draw60?'<small>DRAW</small>決着つかず':!pl?`<small>WINNER</small>${tn(wt)}`:wt===pl.team?'<small>VICTORY</small>勝利':'<small>DEFEAT</small>敗北',3200);snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
+  const pl=G.f.find(hum);cutIn(draw60?'drw':!pl||wt===pl.team?'win':'lose',draw60?'<small>DRAW</small>決着つかず':!pl?`<small>WINNER</small>${tn(wt)}`:wt===pl.team?'<small>VICTORY</small>勝利':'<small>DEFEAT</small>敗北',3200);G.cutT=Date.now()+2700; /* 勝利のセリフは決着のカットインが消えてから（以前はカットインに消されるか、重なっていた） */if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
   if(g.surv){await ask(draw60?(g.retreat?'撤退':'決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,[{id:'n',b:'夜を続ける',k:'main'}],{head:recap()});g.done(wt,g.rd);return}
   const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る',esc:1},{id:'title',b:'タイトルへ'}],{head:recap()});r==='again'?start():r==='menu'?menu():title()}
 function F(c,ai){c={...c,acts:c.acts.slice()};return{c,ai,own:ai?0:1,sum:null,pend:[],prevAtk:null,atkThis:null,lastAct:null,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:Object.fromEntries((c.passives||[]).map(p=>['P:'+p.name,{left:Infinity,fx:p.fx}])),
