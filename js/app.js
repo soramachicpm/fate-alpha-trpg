@@ -377,7 +377,7 @@ async function useCS(m,o,k){if(m.own&&m.ai&&!G.sim&&await ask(`おまかせ：�
   if(k==='run'){if(leave(m))log(`${esc(m.c.name)}は戦場から離脱した（残りの者で戦いは続く）`,'sys2');else{G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から離脱した`,'sys2')}}draw()}
 /* 三つ巴（3陣営以上）で退いた陣営は戦場から抜け、残りで戦いを続ける */
 function leave(m){if(upT().length<=2)return false;G.f.filter(x=>x.team===m.team).forEach(x=>x.fled=1);G.f=G.f.filter(x=>x.team!==m.team);return true}
-const csOK=(m,k)=>m.cs>0&&m.csT!==G.rd&&(k!=='run'||!!G.surv&&!G.final)&&(k!=='np'||m.c.acts.some(a=>isNP(a)&&!ready(m,a)&&can(m,opp(m),a)));
+const csOK=(m,k)=>m.cs>0&&m.csT!==G.rd&&(k!=='run'||!!G.surv&&!G.final&&!G.noEsc)&&(k!=='np'||m.c.acts.some(a=>isNP(a)&&!ready(m,a)&&can(m,opp(m),a)));
 /* 戦場のマスター（サバイバルのみ。m.msup={name,k,who,p}）：1戦1回・手番を使わない援護。使うとマスターが身をさらす（m.mexp、戦いの後に流れ弾の危険） */
 const MSK={撃:'魔術を撃ち込む（2D8+4・装甲無視）',癒:'傷を癒やす（HPを最大の15%回復）',守:'守りを固める（装甲+6・2ターン）',看:'弱点を見抜く（相手の回避・相殺-15・2ターン）',呪:'呪いで蝕む（1D10+3・装甲無視、相手の回避-10・2ターン）',励:'声をかけて奮い立たせる（命中+10・このターン）'};
 const msOK=m=>!!m.msup&&!m.msupU&&m.hp>0;
@@ -389,7 +389,7 @@ async function mSup(m,o){const s=m.msup;m.msupU=1;m.mexp=1;log(`マスターの�
 async function aiMS(m,o){if(!msOK(m)||G.over)return;const s=m.msup,lo=m.hp<m.max*.5,w=Math.random()<s.p;if(!w)return;
   if((s.k==='癒'&&lo)||(s.k==='守'&&m.hp<m.max*.6)||((s.k==='撃'||s.k==='呪')&&G.rd>=2&&(o.hp<=12||Math.random()<.35))||((s.k==='看'||s.k==='励')&&G.rd>=2&&Math.random()<.4))await mSup(m,o)}
 /* 退く（サバイバルのみ・令呪なし）：手番を使う判定。成功で戦闘終了・両者生存。遠いほど・相手より速いほど成功しやすい */
-const escOK=m=>!!G.surv&&!G.final&&!has(opp(m),'bind'),escRate=m=>Math.max(20,Math.min(85,(foes(m).every(x=>far(m,x))?60:40)+(m.c.sp-Math.max(...foes(m).map(x=>x.c.sp)))*5));
+const escOK=m=>!!G.surv&&!G.final&&!G.noEsc&&!has(opp(m),'bind'),escRate=m=>Math.max(20,Math.min(85,(foes(m).every(x=>far(m,x))?60:40)+(m.c.sp-Math.max(...foes(m).map(x=>x.c.sp)))*5));
 async function flee(m){const r=ccb(escRate(m),'戦場から退く');if(good(r)){say(m,'撤退');if(leave(m))log(`${esc(m.c.name)}は戦場から退いた（残りの者で戦いは続く）`,'sys2');else{G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から退いた`,'sys2')}}else log('退けなかった','ng');draw()}
 /* CPUの令呪：倒されそうな時に回復、溜めずに宝具で倒し切れる時に即時解放、サバイバルで負けが見えたら撤退 */
 async function aiCS(m,o,p){if(!m.cs||m.csT===G.rd)return;const th=threat(o,m),np=m.c.acts.filter(a=>isNP(a)&&!ready(m,a)&&can(m,o,a));
