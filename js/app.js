@@ -68,7 +68,7 @@ function parseLines(t){const L=[];for(const raw of String(t).split(/\r?\n/)){con
     const cond=(x[2]||'').split(/[、,]/).map(v=>v.trim()).filter(Boolean).map(v=>{const q=v.match(/^(相手クラス|相手|技|味方)\s*=\s*(.+)$/);return q?{k:q[1],v:q[2].split('|').map(w=>w.trim())}:{k:v}});
     L.push({sc:x[1].trim(),cond,text:x[3].trim()})}return L}
 function condOK(m,c,ctx){const o=ctx.o||opp(m),has1=(V,n)=>!!n&&V.some(v=>n.includes(v));
-  switch(c.k){case'相手':return party()?foes(m).some(f=>has1(c.v,f.c.name)):!!o&&has1(c.v,o.c.name);case'相手クラス':return !!o&&c.v.includes(o.c.cls);case'技':return !!ctx.a&&has1(c.v,ctx.a.base||ctx.a.name);
+  switch(c.k){case'相手':return party()?foes(m).some(f=>has1(c.v,f.c.name)):!!o&&has1(c.v,o.c.name);case'相手クラス':return !!o&&c.v.includes(o.c.cls);case'技':return !!ctx.a&&has1(c.v,ctx.a.name||ctx.a.base); // name はカッコ内の読み（ロー・アイアス）も含む
     case'味方':return mates(m).some(f=>has1(c.v,f.c.name));case'決戦':return !!G.final;case'サバイバル':return !!G.surv;case'本気':return !!m.serious;case'慢心':return !m.serious;case'共闘':return party();case'1対1':return !party();default:return false}}
 function say(m,sc,ctx={}){if(!G||G.sim||!m||!m.c.lines)return;const C=m.c.lines.filter(l=>l.sc===sc&&l.cond.every(c=>condOK(m,c,ctx)));if(!C.length)return;
   const top=Math.max(...C.map(l=>l.cond.length)),B=C.filter(l=>l.cond.length===top);let P=SAYP[sc]!=null?SAYP[sc]:.3;if(top)P=Math.min(1,P*2.5);
