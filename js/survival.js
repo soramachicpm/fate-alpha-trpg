@@ -418,7 +418,14 @@ function fighter(p,n,watch){const m=E().F(p.c,!p.me||AU()||SVA()==='auto'||!watc
   if(p.up&&(p.up.hit||p.up.eva||p.up.arm))m.states['P:霊基強化']={left:Infinity,fx:{hitUp:p.up.hit||0,evaUp:p.up.eva||0,armorUp:p.up.arm||0}};m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
   if(p.m&&!p.stray)m.msup={name:p.m.magic.name,k:p.m.magic.sup||'励',who:p.me?'あなた':p.m.name,p:1-.5*MB(p,'caution')}; // 戦場のマスター：1戦1回の援護
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
-function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.me)){SV.omk=0;SV.news.push('敵が来たので、おまかせを止めた')} /* 自分の戦いは自分で */const ps=ps0,sk=SV.day<=2&&alive().length>2,meIn=ps.find(p=>p.me&&!SV.auto),hp0=meIn?meIn.hp:0,watch=!!meIn&&!AU()&&!sk; /* 1〜2日目の小競り合いは、あなたの組でも自動で進める（2026-12-08 提案10） */TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
+/* 小競り合い（1〜2日目・5ラウンド）：初めてなら「自分で戦う」を勧める（戦いの練習になる）。選んだら localStorage seihai-skf に覚える */
+const SKF=()=>{try{return localStorage.getItem('seihai-skf')==='1'}catch(e){return false}};
+async function skAsk(me,ps,TA,n){const O=ps.filter(q=>TA.includes(q)!==TA.includes(me)),f=!SKF();board(n.id);
+  const r=await ask(`${SV.day}日目・夜「${esc(n.name)}」：${O.map(q=>esc(sn(q))).join('・')}と鉢合わせた。小競り合い（5ラウンドで両者退く）`,[
+    {id:'me',k:'atk',b:f?'自分で戦う（おすすめ）':'自分で戦う',s:f?'戦い方の練習になる。5ラウンドで終わり、ふつうは命までは取られない':'5ラウンドだけ、自分で技を選んで戦う'},
+    {id:'auto',b:'自動で済ませる',s:'CPUに任せて、結果だけ見る'}],{cls:'cards'});
+  if(r==='me')try{localStorage.setItem('seihai-skf','1')}catch(e){}return r==='auto'}
+async function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.me)){SV.omk=0;SV.news.push('敵が来たので、おまかせを止めた')} /* 自分の戦いは自分で */const ps=ps0,sk=SV.day<=2&&alive().length>2,meIn=ps.find(p=>p.me&&!SV.auto),hp0=meIn?meIn.hp:0,skA=sk&&!!meIn&&!AU()?await skAsk(meIn,ps,TA,n):sk,watch=!!meIn&&!AU()&&!skA; /* 1〜2日目の小競り合いは、自分で戦うか自動で済ませるかを選ぶ（2026-12-08 作者「チュートリアルも兼ねてるから選択式に」） */TA.forEach(a=>TB.forEach(b=>{learn(a,b);learn(b,a)}));
   return new Promise(res=>{const M=new Map(),P=new Map(),np=new Set();ps.forEach(p=>{const m=fighter(p,n,watch);m.team=TA.includes(p)?0:1;M.set(p,m);P.set(m,p)});
     ps.forEach(p=>{const m=M.get(p);m.tnk=new Set(ps.filter(q=>M.get(q).team!==m.team&&knowsName(p,q)).map(q=>M.get(q)))});
     const first=amb?M.get(amb):null;if(amb&&amb.amb&&M.get(amb.amb))M.get(amb.amb).fat=20;
@@ -437,7 +444,7 @@ function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.m
       /* 近くに拠点を持つ組の使い魔が戦いを見ていた：宝具を撃った者の真名が知れる */
       for(const q of alive().filter(q=>!ps.includes(q)&&!q.stray&&dist(q.base)[n.id]<=1)){const seen=[...np].filter(p=>nameIt(q,p));ps.forEach(p=>gain(q,p,WIT));if(q.me&&seen.length)SV.news.push(`使い魔が「${esc(n.name)}」の戦いを目撃した：${seen.map(p=>`${esc(p.c.cls)}のサーヴァントの真名は${esc(p.c.name)}`).join('、')}`)}
       if(n.kind==='city')ps.forEach(p=>warnP(p,`人目のある「${n.name}」で戦った`));
-      if(sk&&meIn&&!SV.auto){const O=ps.filter(q=>M.get(q).team!==M.get(meIn).team);SV.skm=`${SV.day}日目・夜「${esc(n.name)}」：${O.map(q=>esc(sn(q))).join('・')}と小競り合いになった。互いに5合ほど打ち合い、${meIn.alive?'両者退いた':'——'}。${esc(meIn.c.name)}のHP ${hp0}→${Math.max(0,meIn.hp)}、相手は${O.map(q=>`${esc(q.c.cls)}（HP${Math.round(q.hp/mx(q)*100)}%）`).join('・')}`}
+      if(skA&&meIn&&!SV.auto){const O=ps.filter(q=>M.get(q).team!==M.get(meIn).team);SV.skm=`${SV.day}日目・夜「${esc(n.name)}」：${O.map(q=>esc(sn(q))).join('・')}と小競り合いになった。互いに5合ほど打ち合い、${meIn.alive?'両者退いた':'——'}。${esc(meIn.c.name)}のHP ${hp0}→${Math.max(0,meIn.hp)}、相手は${O.map(q=>`${esc(q.c.cls)}（HP${Math.round(q.hp/mx(q)*100)}%）`).join('・')}`}
       E().setG(null);res(k)}};
     E().setG(g);if(watch){$('#board').innerHTML=`<p class="num" style="margin:4px 0 6px">${SV.day}日目・夜 ・ ${esc(n.name)}${g.f.some(m=>m.states['P:工房（防衛）'])?' ・ 拠点の防衛戦':''}${ps.length>2?' ・ 共闘':''}</p>`+E().boardHTML();E().draw()}E().run()})}
 
