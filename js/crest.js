@@ -83,7 +83,11 @@
   'ランスロット':{a:'#0a0a14',b:'#6a8cff',c:'#c02030',w:'湖面から立ち上がる黒い剣と、それを包む黒い霧の環（狂える湖の騎士）',
    m:C(50,48,34,0,'#c0203088',3,' stroke-dasharray="5 6"')+S('M50 10 L55 20 L55 58 L45 58 L45 20Z','#1a1a28','#6a8cff',1.8)+S('M50 16V54','','#6a8cff88',1.2)+
     S('M35 58h30v5H35z','#2a2a3a','#6a8cff',1)+S('M39 59.6h7v1.8h-7z M54 59.6h7v1.8h-7z','#c02030')+S('M47 63h6v11h-6z','#3a1a22')+
-    S('M16 78 Q24 72 32 78 T48 78 T64 78 T80 78 T88 76','','#6a8cff',2.6)+S('M22 86 Q30 81 38 86 T54 86 T70 86 T80 85','','#6a8cff66',2)}
+    S('M16 78 Q24 72 32 78 T48 78 T64 78 T80 78 T88 76','','#6a8cff',2.6)+S('M22 86 Q30 81 38 86 T54 86 T70 86 T80 85','','#6a8cff66',2)},
+  'スカサハ':{a:'#1a0a24',b:'#c02848',c:'#c8a8f0',w:'交差する二本の紅い槍と、影の国の門を示す紫のルーンの環',
+   m:C(50,50,32,0,'#c8a8f088',1.6)+rot(8,i=>S('M50 16 L53 22 L50 20 L47 22Z','#c8a8f0'))+
+    [-30,30].map(r=>`<g transform="rotate(${r} 50 50)">${S('M50 26V90','','#c02848',3.6)}${S('M50 10 L57 28 L50 24 L43 28Z','#c02848')}${S('M50 34 L56 40 M50 34 L44 40','','#c02848',2)}</g>`).join('')+
+    S('M50 44 L56 52 L50 60 L44 52Z','#1a0a24','#c8a8f0',2)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
