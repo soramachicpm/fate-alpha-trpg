@@ -49,7 +49,11 @@
   '蒼崎青子':{a:'#06122e',b:'#3a8cff',c:'#bfe4ff',w:'時を刻む青い環と、そこから放たれる三つの魔弾（青の魔法使い）',
    m:C(50,50,30,0,'#3a8cff',4)+rot(12,i=>S(i%3?'M49 22h2v5h-2z':'M48 20h4v8h-4z','#bfe4ff'))+
     S('M50 50 L50 30','','#bfe4ff',3)+S('M50 50 L64 58','','#bfe4ff',3)+C(50,50,4,'#3a8cff','#bfe4ff',1.5)+
-    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')}
+    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')},
+  '呪腕のハサン':{a:'#120810',b:'#b0203c',c:'#d8ccb8',w:'影から伸びる細く長い腕が掴もうとする心臓と、三本の黒い短刀（呪いの腕の暗殺者）',
+   m:S('M50 66 L34 50 A9 9 0 0 1 50 38 A9 9 0 0 1 66 50Z','#b0203c','#ff8090',1.6)+
+    S('M14 88 C24 76 26 70 30 62 C33 56 36 54 40 54','','#8a7480',6)+S('M40 54 l4 -6 M40 54 l6 -2 M40 54 l5 2','','#8a7480',2.6)+
+    [-40,0,40].map(r=>`<g transform="rotate(${r} 50 50)">`+S('M50 6 L53 18 L50 26 L47 18Z','#d8ccb8')+S('M46 26h8','','#b0203c',2)+'</g>').join('')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
