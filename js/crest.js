@@ -49,7 +49,11 @@
   '蒼崎青子':{a:'#06122e',b:'#3a8cff',c:'#bfe4ff',w:'時を刻む青い環と、そこから放たれる三つの魔弾（青の魔法使い）',
    m:C(50,50,30,0,'#3a8cff',4)+rot(12,i=>S(i%3?'M49 22h2v5h-2z':'M48 20h4v8h-4z','#bfe4ff'))+
     S('M50 50 L50 30','','#bfe4ff',3)+S('M50 50 L64 58','','#bfe4ff',3)+C(50,50,4,'#3a8cff','#bfe4ff',1.5)+
-    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')}
+    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')},
+  '両儀式':{a:'#0a0c18',b:'#5aa0ff',c:'#dfe8ff',w:'見開いた蒼い眼と、それを断つ一本の死の線、散る椿の花弁',
+   m:S('M14 50 Q50 20 86 50 Q50 80 14 50Z','#121a30','#5aa0ff',2.4)+C(50,50,13,'#1c3a80','#9fc4ff',2)+C(50,50,5,'#dfe8ff')+
+    S('M20 84 L82 16','','#dfe8ff',2.2)+S('M24 80 L78 20','','#5aa0ff99',1)+
+    [[22,26],[78,78],[30,86]].map(([x,y],i)=>S(`M${x} ${y} q4 -6 8 0 q-4 6 -8 0Z`,'#d04060','#ff9ab0',.8)).join('')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
