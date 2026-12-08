@@ -845,9 +845,8 @@ async function run(){const g=G;g.dd={};G.f.forEach((x,i)=>{if(x.team==null)x.tea
   else if(!g.over){const ts=teams(),r=ts.map(tr),b=Math.max(...r);if(r.filter(x=>x===b).length===1){wt=ts[r.indexOf(b)];judge=true;log(`60ラウンド経過：残りHPの割合で判定（${ts.map((t,i)=>`${tn(t)} ${Math.round(r[i]*100)}%`).join(' 対 ')}）`,'sys')}}
   if(g.retreat){wt=null;judge=false}
   const draw60=wt==null;if(g.sim){g.done(wt,g.rd);return}if(NB())yhSave();
-  if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));
   G.cur=null;draw();log(draw60?(g.retreat?'撤退により決着つかず':g.maxRd&&!g.over?'小競り合い':g.over?'相打ち':'60ラウンドで決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,'sys');
-  const pl=G.f.find(hum);cutIn(draw60?'drw':!pl||wt===pl.team?'win':'lose',draw60?'<small>DRAW</small>決着つかず':!pl?`<small>WINNER</small>${tn(wt)}`:wt===pl.team?'<small>VICTORY</small>勝利':'<small>DEFEAT</small>敗北',3200);snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
+  const pl=G.f.find(hum);cutIn(draw60?'drw':!pl||wt===pl.team?'win':'lose',draw60?'<small>DRAW</small>決着つかず':!pl?`<small>WINNER</small>${tn(wt)}`:wt===pl.team?'<small>VICTORY</small>勝利':'<small>DEFEAT</small>敗北',3200);G.cutT=Date.now()+2700; /* 勝利のセリフは決着のカットインが消えてから（以前はカットインに消されるか、重なっていた） */if(wt!=null)G.f.filter(x=>x.team===wt&&x.hp>0).forEach(x=>say(x,'勝利',{o:G.f.find(y=>y.team!==wt)}));snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
   if(g.surv){await ask(draw60?(g.retreat?'撤退':'決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,[{id:'n',b:'夜を続ける',k:'main'}],{head:recap()});g.done(wt,g.rd);return}
   const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る',esc:1},{id:'title',b:'タイトルへ'}],{head:recap()});r==='again'?start():r==='menu'?menu():title()}
 function F(c,ai){c={...c,acts:c.acts.slice()};return{c,ai,own:ai?0:1,sum:null,pend:[],prevAtk:null,atkThis:null,lastAct:null,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:Object.fromEntries((c.passives||[]).map(p=>['P:'+p.name,{left:Infinity,fx:p.fx}])),
