@@ -223,6 +223,26 @@ function aoMagic(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle
   for(let i=0;i<3;i++)ring(c,A,i%2?'#bfe4ff':AOB,120+i*60,1200,i*150,3);circ(c,A,150,AOB,1300,100);parts(c,A,24,{col:'#bfe4ff',inward:1,r:170,dur:800});
   later(1000,()=>c.snd('np'));beam(c,A,B,{w:Math.min(110,c.W*.26),col:AOB,over:c.H,dl:1000,dur:1000,bg:'linear-gradient(180deg,'+AOB+',#9fd0ff 35%,#fff 50%,#9fd0ff 65%,'+AOB+')'});
   later(1150,()=>{c.flash();c.hit(c.o)});text(c,'第五魔法「青」',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#e6f2ff',glow:AOB});return done(2300)}
+/* イスカンダル：雷をまとう戦車の突進と、砂塵の地平に並ぶ軍勢（固有結界） */
+const IKG='#ffd27a',IKB='#8fd0ff';
+function ikBolts(c,p,n=4,dl=0){for(let i=0;i<n;i++)bolt(c,{x:p.x+RND(-60,60),y:p.y-RND(60,120)},{x:p.x+RND(-20,20),y:p.y+RND(-10,10)},IKB,dl+i*70,320,2.5,22)}
+function ikCharge(c,big){const A=c.A,B=c.B,s=big?70:46;glow(c,A,IKG,big?130:90,500);ikBolts(c,A,big?5:3);
+  proj(c,A,B,COMET(IKG),{w:s*2.4,h:s,dur:big?520:380,dl:big?250:120,ease:'cubic-bezier(.6,0,.9,.6)'});
+  for(let i=0;i<(big?6:3);i++)bolt(c,toward(c,.2+i*.12),toward(c,.32+i*.12),IKB,(big?250:120)+i*60,260,2,18);
+  const t=(big?770:500);later(t,()=>{c.hit(c.o);c.snd('break')});glow(c,B,IKG,big?200:110,500,t);ikBolts(c,B,big?6:3,t);if(big){ring(c,B,IKB,240,600,t,4);parts(c,B,22,{col:IKG,r:150,dl:t,dur:700});later(t,()=>c.flash())}
+  return done(t+(big?500:260))}
+function ikVia(c){c.snd('np');tint(c,'radial-gradient(ellipse at 50% 30%,#2a3a6acc,#05060ae6 80%)',2300,0,.9);circ(c,behind(c,0,30),150,IKG,1200);
+  for(let i=0;i<8;i++)bolt(c,{x:RND(0,c.W),y:0},{x:c.A.x+RND(-40,40),y:c.A.y},IKB,i*90,360,3,40);
+  text(c,'遥かなる蹂躙制覇',{y:.12,size:Math.min(28,c.W/11),dur:2000,dl:150,col:'#fff4d6',glow:IKG});sub(c,'VIA EXPUGNATIO',{y:.12+Math.min(28,c.W/11)/c.H+.04,dur:2000,dl:300});
+  later(800,()=>ikCharge(c,1));return done(2300)}
+function ikArmy(c){const W=c.W,H=c.H;c.snd('np');
+  tint(c,'linear-gradient(180deg,#5a8ad0 0%,#a8c8e8 40%,#f0d8a0 58%,#c89a58 60%,#8a6030 100%)',3000,0,.95);
+  an(E(c,'',{left:0,right:0,top:(H*.6-2)+'px',height:'3px',background:'linear-gradient(90deg,transparent,#fff4c0,transparent)',boxShadow:'0 0 18px 4px #ffd27a'}),[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)',offset:.2},{opacity:1,offset:.85},{opacity:0}],3000);
+  for(let r=0;r<3;r++)for(let i=0;i<18;i++){const x=(i+.5)/18*W+RND(-6,6),y=H*(.6+r*.06),h=18+r*8,e=E(c,`<svg viewBox="0 0 10 40" width="100%" height="100%"><line x1="5" y1="0" x2="5" y2="40" stroke="#3a2a18" stroke-width="1.4"/><path d="M5 0 L7.5 6 L2.5 6Z" fill="#e8e0c8"/><rect x="1" y="22" width="8" height="18" rx="2" fill="#2a1e12"/></svg>`,{left:(x-h/8)+'px',top:(y-h)+'px',width:(h/4)+'px',height:h+'px'});
+   an(e,[{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)',offset:.25},{opacity:1,offset:.85},{opacity:0}],2800,200+r*250+i*20)}
+  parts(c,{x:W/2,y:H*.62},26,{col:'#f0d8a0',up:1,r:H*.5,dur:2000,jit:1200,size:3});
+  text(c,'王の軍勢',{y:.16,dur:2600,dl:500,col:'#fff6dc',glow:IKG});sub(c,'IONIOI HETAIROI',{y:.16+Math.min(40,W/9)/H+.04,dur:2600,dl:650});
+  later(400,()=>c.snd('slash'));return done(3000)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -231,7 +251,7 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
@@ -245,9 +265,10 @@ const ATK=[
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
  [/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/戦車の蹂躙/,c=>ikCharge(c,0)],[/神牛の雷撃/,c=>(bolt(c,c.A,c.B,IKB,0,380,3,30),boomS(c,c.B,IKB,200),done(480))],[/キュプリオトの剣|覇王の剣閃/,c=>G.slash(c,IKG)],[/王の踏み込み/,c=>G.strike(c,IKG)],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
 const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
- [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
+ [/魔眼/,mystic],[/神威の車輪|ゴルディアス/,c=>(ikBolts(c,c.A,4),ring(c,c.A,IKG,180,600,0,3),done(0))],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
  np:a=>find(NP,a),
