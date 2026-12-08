@@ -538,7 +538,7 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
   v-=cost(m,a)*mv;if(f.hpCost)v-=m.hp<=f.hpCost+1?999:f.hpCost*(.3+p.caution)*(m.hp<m.max*.4?3:1);
   return v+pbBonus(m,o,a)[0]+sgBuff(m,o,a,v)}
 /* 間合いのAI：今の距離と反対の距離で「自分の最善の攻撃 − 相手の脅威×慎重さ」を比べ、得なら動く */
-function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));return b-threat(o,m)*(.4+p.caution)}finally{dSet(m,o,k)}}
+function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));let t=threat(o,m);if(d==='far'&&mvOK(o,m)){const pc=mvRate(o,m)/100;dSet(m,o,'near');t=Math.max(t,threat(o,m)*pc)}return b-t*(.4+p.caution)}finally{dSet(m,o,k)}}/* 遠くても相手が詰めて来られるなら、詰める成功率ぶんの脅威は残る（近接どうしで離れては様子見を繰り返すのを直す） */
 const atkAt=(m,o,d)=>{const k=dGet(m,o);dSet(m,o,d);try{return atkList(m,o).length}finally{dSet(m,o,k)}};
 const noAtkPen=(m,o,d,e)=>!atkAt(m,o,d)&&atkAt(m,o,e)?3+(m.pass||0)*3:0;
 const mvOK=(m,o)=>!has(o,'bind')||far(m,o); // 捕縛中は離せないが、鎖を手繰って詰めることはできる（2026-12-08 作者決定）
