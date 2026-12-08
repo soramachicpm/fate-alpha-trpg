@@ -135,7 +135,7 @@ const newsHTML=()=>{const L=SV.news.map((n,i)=>[n,i]).sort((a,b)=>NPR(b[0])-NPR(
   return`<details class="news pnl" data-ui="news" ${ui().news===false?'':'open'}><summary><h3>${SV.ph==='day'?'今日の出来事':'朝の報せ'}<small>${SV.day}日目 ・ ${SV.news.length}件</small></h3></summary>${SV.over?`<div class="nws all">${L.map(nwP).join('')}</div>`:`<div class="nwt">${nwP(top)}</div>${rest.length?`<details class="nwm" data-ui="nwm" ${ui().nwm?'open':''}><summary>ほかの報せ ${rest.length}件</summary><div class="nws">${rest.map(nwP).join('')}</div></details>`:''}`}</details>`};
 function board(sel,tg){if(document.body)document.body.classList.add('sv');const ps=SV.ps,fate=SV.me.fate;let brk=false;const dc=p=>{if(p.alive)return'';const c=p.seen?' dead':' shatter';if(!p.seen)brk=true;p.seen=1;return c};const me=meP();
   const shp=p=>p.me||p.ally||!p.alive||(p.inf||0)>=25||SV.over;const mini=p=>{const kb=shp(p);return`<span class="rs${p.alive?'':' out'}${p.me?' me':''}${p.ally?' al':''}" title="${esc(p.me||p.tn||!p.alive?p.c.name:nm(p))}"><span class="sig${dc(p)}">${esc(p.c.cls)}</span>${p.alive&&kb?`<i style="width:${Math.round(p.hp/mx(p)*100)}%"></i>`:''}</span>`};
-  $('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" title="聖杯が満ちると、全員が打って出る">${SV.over?'':full()?'聖杯は満ちた':`あと${DL-SV.day}夜で満ちる`}</span> <span class="num" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span>${SV.harm?` <span class="num" title="魂食い・人攫い・結界で被害を受けた街の人々">街の被害 ${SV.harm}人</span>`:''}</h3>
+  $('#board').innerHTML=`<h3 style="margin:6px 0 8px">${SV.day}日目 ・ ${esc(MAP.name)} <span class="num" style="white-space:nowrap" title="聖杯が満ちると、全員が打って出る">${SV.over?'':full()?'聖杯は満ちた':`あと${DL-SV.day}夜で満ちる`}</span> <span class="num" style="white-space:nowrap" title="脱落した英霊の魂">聖杯 ${'●'.repeat(grail())}${'○'.repeat(Math.max(0,SV.ps.length-1-grail()))}</span>${SV.harm?` <span class="num" style="white-space:nowrap" title="魂食い・人攫い・結界で被害を受けた街の人々">街の被害 ${SV.harm}人</span>`:''}</h3>
   ${SV.news.length?newsHTML():''}
   ${SV.over&&fate&&fate!=='pair'?`<p class="warn">聖杯戦争は終わった。あなたの最終順位は${SV.rank||'?'}位（${ps.length}組中）</p>`:fate==='drop'?'<p class="warn">あなたはサーヴァントを失い、教会に保護されている。はぐれサーヴァントが現れれば再契約できるかもしれない</p>':fate==='dead'?'<p class="warn">あなたは命を落とした</p>':''}
   ${mapSVG(sel,tg)}
@@ -352,9 +352,12 @@ function cpuDest(p){if(p.betray&&p.betray.alive){p.amb=p.betray;p.betray=null;re
   const sc=q=>q.hp/mx(q)+d[q.base]*.15-(q.id===SV.bounty?.4:0)+rel(p,q)*.4,tg=alive().filter(q=>q!==p&&q!==p.ally&&knows(p,q)&&d[q.base]<=reach()&&node(q.base).kind!=='church').sort((a,b)=>sc(a)-sc(b))[0];if(tg)return tg.base;
   const pt=shuffle(within(p.base,2).filter(n=>n.kind!=='church'&&!baseAt(n.id)))[0];return pt?pt.id:p.base}
 /* 夜は「場所」ではなく「相手」を選ぶ（2026-12-08 作者承認の提案3）。知っている敵ごとのカードに勝ち目の目安・討伐令・因縁を出す。
-   勝ち目は、あなたに見えている範囲（情報値25でHP）だけで出す目安：HPの割合の差−相手の工房Lv×8%（真名を知っていれば+5%） */
+   勝ち目は、あなたに見えている範囲（情報値25でHP）だけで出す目安：HPの割合の差−相手の工房Lv×8%。
+   真名を知っていれば、1対1の相性（js/matchup.js、tools/matchup.js で作る）も足す：（勝率−50%）×0.8（2026-12-08 満タンのヘラクレスにも「五分」と出ていた） */
 function odds(me,q){if(!(q.tn||(q.inf||0)>=25))return['不明','相手の力量がまだ分からない（偵察・出会いで分かる）'];
-  const r=me.hp/mx(me)-q.hp/mx(q)-q.ws*.08+(q.tn?.05:0);return r>=.2?['高い','こちらが優勢']:r>-.15?['五分','互角']:['低い','相手が優勢']}
+  const mu=q.tn&&window.MATCHUP&&MATCHUP[me.c.name]?MATCHUP[me.c.name][q.c.name]:null,r=me.hp/mx(me)-q.hp/mx(q)-q.ws*.08+(mu!=null?(mu-50)/100*.8:0);
+  const af=mu==null?'':mu>=60?'・相性は有利':mu<=40?'・相性は不利':'・相性は互角';
+  return r>=.2?['高い','こちらが優勢'+af]:r>-.15?['五分','互角'+af]:['低い','相手が優勢'+af]}
 async function nightPick(me){const d=dist(me.base),R=reach(),rch=n=>n&&d[n.id]>0&&d[n.id]<=R&&n.kind!=='church';
   const home={id:me.base,nd:me.base,ic:'守',b:`拠点「${esc(node(me.base).name)}」で迎え撃つ`,s:`工房Lv${me.ws}の守りで戦える。来なければ戦いは起きない`};
   const away=me.mhp<=2?`留守にすると、マスター（体力${me.mhp}）が襲われるかもしれない`:'拠点を空ける（工房の守りはない）';
@@ -399,7 +402,7 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
   for(const [p,q] of raids){if(!p.alive||!q.alive||q.stray)continue;learn(q,p);if(Math.random()*100<70-q.ws*10-GD(q)){masterHit(q,2,`${esc(nm(p))}が主の留守の「${esc(node(q.base).name)}」を襲撃`,p);grudge(q,p,-.3)}else SV.news.push(`${esc(nm(p))}が「${esc(node(q.base).name)}」を襲ったが、工房の守りに阻まれた`)}
   if(!pairs.length&&!raids.length){SV.news.push(`${SV.day}日目・夜：戦いは起きなかった`);if(SV.day>=3&&++SV.quiet>=(SV.day>=DL-2?1:2)){SV.quiet=0;alive().forEach(p=>alive().forEach(q=>q!==p&&learn(p,q)));SV.news.push('監督役が全マスターの拠点を通達した。戦いを促している')}}else SV.quiet=0;
   if(SV.me.fate!=='pair'&&!SV.rank)SV.rank=alive().length+1;
-  if(SV.me.fate!=='pair'&&!SV.auto&&SV.told!==SV.me.fate){SV.told=SV.me.fate;board();await ask(SV.me.fate==='drop'?'サーヴァントを失った。あなたは教会に保護された':'あなたは命を落とした',[{id:'n',b:SV.me.fate==='drop'?'教会で再起を待つ':'残りの戦いを見届ける',k:'main'}])}
+  if(SV.me.fate!=='pair'&&!SV.auto&&SV.told!==SV.me.fate&&alive().length>1){SV.told=SV.me.fate;board();await ask(SV.me.fate==='drop'?'サーヴァントを失った。あなたは教会に保護された':'あなたは命を落とした',[{id:'n',b:SV.me.fate==='drop'?'教会で再起を待つ':'残りの戦いを見届ける',k:'main'}])}
   const gn=grail();if(gn>(SV.gn||0)){SV.news.push(`聖杯に英霊の魂が注がれた（${gn}/${SV.ps.length-1}）`);SV.gn=gn}
   SV.day++;if(SV.day>40){SV.over=true;return}return day()}
 
@@ -408,11 +411,12 @@ const UPS=[{id:'hp',b:'霊基の強化',s:'最大HP+15%（その分HPも回復�
 function upApply(p,id){const u=p.up||(p.up={});u.n=(u.n||0)+1;if(id==='hp'){const a=mx(p);p.hpB=(p.hpB||0)+.15;p.hp=Math.min(mx(p),p.hp+mx(p)-a)}else if(id==='hit')u.hit=(u.hit||0)+5;else if(id==='eva')u.eva=(u.eva||0)+5;else if(id==='arm')u.arm=(u.arm||0)+2;else if(id==='cs')p.cs++;
   const x=UPS.find(v=>v.id===id);if(p.me&&!SV.auto)SV.news.push(`霊基強化：${esc(p.c.name)}は「${x.b}」を得た（${x.s}）`)}
 function grow(p){if(!p.alive)return;if(p.me&&!SV.auto){SV.upq=(SV.upq||0)+1;return}const L=UPS.filter(u=>!u.ok||u.ok(p));upApply(p,L[Math.floor(Math.random()*L.length)].id)}
-/* 一度だけの敗走（2026-12-08 作者「負けても一度だけ退けるように。代わりにデメリットを」）：あなたの組が負けた時、1回の聖杯戦争で1回だけ脱落せずに逃げ延びる。
-   代償：令呪1画（無ければマスターの体力−1。体力1なら逃げられない）、相手に真名を知られる、HPは最大の15%で戻る。最後の2騎・自滅の宝具（ステラ）では使えない */
-const canFlee1=(p,m,g)=>p.me&&!SV.auto&&!SV.esc1&&!m.lost&&!g.final&&alive().length>2&&(p.cs>0||p.mhp>1);
-function flee1(p,O){SV.esc1=1;p.hp=Math.max(1,Math.round(mx(p)*.15));const cs=p.cs>0;if(cs)p.cs--;else p.mhp--;O.forEach(q=>nameIt(q,p));
-  const t=`敗走：${esc(p.c.name)}は霊核を砕かれる寸前で戦場を離れた（一度きり）。代償に${cs?`令呪1画が消え（残り${p.cs}画）`:`あなたが身を挺して庇い、マスターの体力−1（残り${p.mhp}）`}、相手に真名を知られた`;SV.news.push(t);SV.fl=t}
+/* 一度だけの敗走（2026-12-08 作者「負けても一度だけ退けるように。代わりにデメリットを」→「代償を重くして」）：あなたの組が負けた時、1回の聖杯戦争で1回だけ脱落せずに逃げ延びる。
+   代償：マスターの体力−1（体力1なら逃げられない）と令呪1画（あれば）、霊基の傷（最大HP−FLC、この聖杯戦争の間ずっと）、相手に真名を知られる、HPは最大のFLH・MPは0で戻る。
+   最後の2騎・自滅の宝具（ステラ）・聖杯が満ちた後（7夜目から）は使えない。代償が軽いと優勝率が2倍（12→28%）になったので重くした */
+const FLH=.1,FLC=.4,canFlee1=(p,m,g)=>p.me&&!SV.auto&&!SV.esc1&&!m.lost&&!g.final&&!full()&&alive().length>2&&p.mhp>1;
+function flee1(p,O){SV.esc1=1;p.hpB=(p.hpB||0)-FLC;p.hp=Math.max(1,Math.round(mx(p)*FLH));p.mp=0;const cs=p.cs>0;if(cs)p.cs--;p.mhp--;O.forEach(q=>nameIt(q,p));
+  const t=`敗走：${esc(p.c.name)}は霊核を砕かれる寸前で戦場を離れた（一度きり）。代償に${cs?`令呪1画が消え（残り${p.cs}画）、`:''}あなたも身を挺して庇い体力−1（残り${p.mhp}）。霊基は傷つき（最大HP−${FLC*100}%）、魔力は尽き、相手に真名を知られた`;SV.news.push(t);SV.fl=t}
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
 function fighter(p,n,watch){const m=E().F(p.c,!p.me||AU()||SVA()==='auto'||!watch);m.own=p.me&&!AU()&&watch?1:0;m.cs=p.cs;m.max=mx(p);m.hp=p.hp;
   if(p.up&&(p.up.hit||p.up.eva||p.up.arm))m.states['P:霊基強化']={left:Infinity,fx:{hitUp:p.up.hit||0,evaUp:p.up.eva||0,armorUp:p.up.arm||0}};m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
@@ -427,7 +431,7 @@ function fight(TA,TB,n,amb){const ps0=TA.concat(TB);if(SV.omk>0&&ps0.some(p=>p.m
         if(nameIt(q,p)&&watch){g.mask.delete(p.c.name);E().log(`真名看破——${esc(p.c.cls)}のサーヴァントの正体は${esc(p.c.name)}！`,'sp');E().say(m,'看破');E().draw()}})};
     const g={f:ps.map(p=>M.get(p)),over:false,cur:null,sim:!watch,surv:true,first,final:alive().length<=2,noEsc:full(),maxRd:sk?5:0, /* 聖杯が満ちた後は退けない（令呪の撤退も） */mask,onNP,opt:{...E().OPT},done:(k,rd)=>{const al0=new Map(ps.map(p=>[p,p.ally]));
       ps.forEach(p=>{const m=M.get(p);p.cs=m.cs;p.hp=Math.min(mx(p),Math.max(0,m.hp));p.mp=Math.max(0,m.mp);p.gl=m.gl;
-        if(p.hp<=0||m.lost||(k!=null&&!g.retreat&&m.team!==k)){if(canFlee1(p,m,g))flee1(p,ps.filter(q=>M.get(q).team!==m.team));else{p.alive=false;servantDown(p)}}});
+        if(p.hp<=0||m.lost&&!(g.final&&k===m.team)||(k!=null&&!g.retreat&&m.team!==k)){ /* 最後の決戦を自滅の宝具で制したら、1対1と同じく勝ち（2026-12-08） */if(canFlee1(p,m,g))flee1(p,ps.filter(q=>M.get(q).team!==m.team));else{p.alive=false;servantDown(p)}}});
       /* 援護に出たマスターは身をさらす：相手が生き残っていれば25%で流れ弾（体力−1） */
       for(const [S,O] of [[TA,TB],[TB,TA]])for(const p of S){const m=M.get(p),f=O.filter(q=>q.alive);if(!m.mexp||p.stray||!p.alive||!f.length||Math.random()>=.25)continue;masterHit(p,1,`援護に出た${p.me?'あなた':esc(mn(p))}が流れ弾を受けた`,f[0])}
       /* 戦った相手の情報：出会って+15、1ラウンドごとに+5（最大40） */
