@@ -746,7 +746,7 @@ function ymRead(me,isC,P,rows,cols,op,w){const own=isC?rows:cols,oth=isC?cols:ro
   const ev=own.map(x=>oth.reduce((t,y,j)=>t+q[j]*(isC?P[x][y]:-P[y][x]),0)),bi=ev.indexOf(Math.max(...ev)),tv=q.reduce((t,v,j)=>t+Math.abs(v-e[j]),0)/2,c=Math.min(.85,(tot+A.n*.5)/4)*Math.min(1,tv/(window.AI&&AI.ymTv||.15)); // 均衡からのずれ（tv）が小さければ読まない
   return w.map((v,i)=>v*(1-c)+(i===bi?c*w.reduce((a,b)=>a+b,0):0))}
 function ymAI(me,isC,P,rows,cols,op){const own=isC?rows:cols,p=pers(me);if(own.length===1)return own[0];if(me.bias){const b=own.find(k=>me.bias.includes(k));if(b&&Math.random()<.7)return b} // 検証用：山場で癖のある相手（tools/b2.js BIAS）
-  if(p.noGap)return isC?(own.includes('S')?'S':own[0]):(own.includes('B')?'B':own[0]); // ヘラクレスは撃つ・崩すだけ
+  if(p.noGap&&Math.random()<.8)return isC?(own.includes('S')?'S':own[0]):(own.includes('B')?'B':own[0]); // ヘラクレスは撃つ・崩すが8割（2026-12-08 自律作業：毎回同じで読まれていた。残り2割は普通に混ぜる）
   if(lvOf(me)===0)return own[Math.floor(Math.random()*own.length)];
   const[pr,pc]=eqMix(P,rows,cols);let w=(isC?pr:pc).slice();const tl=isC?{S:p.agg,K:(p.caution+p.trick)/2,T:(1-p.caution)/2}:{B:p.agg,M:p.caution,R:p.trick*.5+p.caution*.3};
   w=w.map((v,i)=>v*(.6+.8*(tl[own[i]]||0))+.04);if(isC&&slowed(me,p)&&own.includes('T'))w[own.indexOf('T')]+=.6; // 慢心は溜め続けがち（読まれやすい）
