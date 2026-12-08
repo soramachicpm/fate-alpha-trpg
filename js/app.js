@@ -261,7 +261,7 @@ function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.f
     const sd=side(m)==='top',two=tN(m)>1,off=two?(tIx(m)?7:-7)*(sd?1:-1):0;{const dup=G.f.some(x=>x!==m&&x.c.cls===m.c.cls);k.innerHTML=esc(m.c.cls)+(dup?`<i>${hum(m)?'自':side(m)==='top'?'敵':'味'}</i>`:'')} /* 同じクラスが並ぶ時は印章に小さく自・敵・味（真名は出さない） */const fr=far(m,opp(m));k.style.left=((sd?(fr?86:58):(fr?14:42))+off)+'%';k.style.display=m.hp>0||!party()?'':'none';
     k.classList.toggle('me',hum(m));k.classList.toggle('sm',two);k.classList.toggle('now',G.cur===m);k.classList.toggle('charge',!!m.charge);
     if(m._chv&&!m.charge&&!m._rel){const e=document.createElement('span');e.className='brk';k.appendChild(e);setTimeout(()=>e.remove(),700);snd('break')}if(!m.charge)m._rel=0;m._chv=!!m.charge});
-  const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');d.textContent=`間合い${party()?'（'+dm.c.name.slice(0,6)+'↔'+opp(dm).c.name.slice(0,6)+'）':''}：${dn?'遠い':'近い'}`}const ab=$('#aub'),ow=G.f.find(y=>y.own);if(ab&&ow&&ab.setAttribute){ab.textContent=ow.ai?'自分で操作':'おまかせ';ab.setAttribute('aria-pressed',String(!!ow.ai));ab.title=ow.ai?'今はおまかせ中（山場・令呪・退く時だけ選ぶ）':'CPUに任せ、山場・令呪・退く時だけ選ぶ'}updHud()}
+  const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');const nm=x=>{const n=mask(x.c.name);return n===x.c.name?n.slice(0,6):n.replace('のサーヴァント','')};/* サバイバルの伏せた真名は漏らさない（クラス名だけ） */d.textContent=`間合い${party()?'（'+nm(dm)+'↔'+nm(opp(dm))+'）':''}：${dn?'遠い':'近い'}`}const ab=$('#aub'),ow=G.f.find(y=>y.own);if(ab&&ow&&ab.setAttribute){ab.textContent=ow.ai?'自分で操作':'おまかせ';ab.setAttribute('aria-pressed',String(!!ow.ai));ab.title=ow.ai?'今はおまかせ中（山場・令呪・退く時だけ選ぶ）':'CPUに任せ、山場・令呪・退く時だけ選ぶ'}updHud()}
 function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
   if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(-?\d+)%）$/);if(x){o.pc=Math.min(100,Math.max(0,+x[1]))+'%';o.b=o.b.replace(/（-?\d+%）$/,'')}});
   const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}${o.esc||o.id==='__back'?' data-esc="1"':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
@@ -425,7 +425,8 @@ async function flurry(m,o){const fl=m.c.flurry,r=roll(fl.f);log(`<span class="cm
     if(m.ai)x=L.map(y=>[y,est(m,o,flAct(m,y))]).sort((p,q)=>q[1]-p[1])[0][0];
     else{const id=await ask(`${esc(fl.name)}：${i+1}発目の模倣技を選ぶ（MP0${fl.noSo?'・相殺不可':''}）`,L.map(y=>({id:y.name,b:esc(y.name),s:esc(desc(m,o,y)),k:'atk'})));x=L.find(y=>y.name===id)}
     if(i)log(`— ${i+1}発目 —`,'sys2');await attack(m,o,flAct(m,x),false,true)}}
-async function counterAtk(m,o){const l=m.c.acts.filter(a=>a.kind==='atk'&&cost(m,a)===0&&formula(m,o,a));if(!l.length)return;
+async function counterAtk(m,o){const l=atkList(m,o).filter(a=>cost(m,a)===0); // 通常の攻撃と同じ条件（間合い・攻撃不可・使用条件など）で絞る（2026-12-08 遠い間合いの近接反撃を修正）
+if(!l.length)return;
   const id=m.ai?l.sort((x,y)=>expDmg(m,o,y)-expDmg(m,o,x))[0].name:await ask('カウンター：MPを使わない技を選ぶ',l.map(a=>({id:a.name,b:esc(a.name),s:esc(desc(m,o,a)),k:'atk'})));
   await attack(m,o,m.c.acts.find(a=>a.name===id),true)}
 function aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps,yomi){if(yomi)return aiDefY(o,m,blockE,noSo,exp,a,par,alOk,nps);const ar=arm(o,a),hit=v=>Math.max(0,exp-v),L={};
