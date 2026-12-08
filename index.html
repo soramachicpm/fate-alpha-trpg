@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{t
 .banner small{display:block;font:400 13px "Zen Kaku Gothic New",sans-serif;color:var(--bone)}
 @keyframes ban{0%{opacity:0;transform:scaleX(.3)}15%{opacity:1;transform:scaleX(1)}80%{opacity:1}100%{opacity:0}}
 .logbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
-.log.brief .full,.log .short{display:none}.log.brief .short{display:inline}.log.brief .dice{display:none}
+.log.brief .full,.log .short{display:none}.log.brief .short{display:inline}.log.brief .dice,.log.brief .det{display:none}
 .map{width:100%;height:auto;display:block;background:#0e1a1d;border:1px solid var(--line);border-radius:12px}
 .map line{stroke:#2c4549;stroke-width:2}
 .map circle{fill:#122024;stroke:var(--teal);stroke-width:2}.map .k-manor circle{stroke:var(--gold)}.map .k-church circle{stroke:var(--bone);fill:#262626}.map .k-city circle{stroke:#6b7d7a}
@@ -120,6 +120,11 @@ body.battle #board>.arena{flex:0 0 auto}
 body.logx .logbar{position:fixed;left:8px;right:8px;top:46px;z-index:41;margin:0;padding:6px 10px;background:#0b1315;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
 body.logx .log{position:fixed;left:8px;right:8px;top:90px;bottom:8px;z-index:40;height:auto!important;margin:0;border-radius:0 0 10px 10px;font-size:14px;box-shadow:0 10px 40px #000c}
 @media(min-width:1000px){body.logx .logbar,body.logx .log{left:max(8px,calc(50% - 480px));right:max(8px,calc(50% - 480px))}}
+.tok i{position:absolute;right:-7px;bottom:-7px;font:700 11px/1 sans-serif;font-style:normal;padding:2px 3px;border-radius:6px;background:#0b0d14;border:1px solid var(--gold2,#8a6a1c);color:var(--bone,#eee)}
+.ymt{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:12px;text-align:center}.ymt th,.ymt td{border:1px solid #3a3226;padding:3px 2px}.ymt th{color:var(--dim);font-weight:600}.ymt td.w{color:#7fd8cf;font-weight:700}.ymt td.l{color:#ff7d8f;font-weight:700}
+/* 技カードは2行。説明はスマホでは「技の説明を表示」で開く（提案書3） */
+.dscb{min-height:30px!important;padding:3px 10px!important;font-size:12px;margin:0 0 6px;width:auto}
+@media(max-width:999px){body:not(.dscon) #ctl .dsc{display:none}}@media(min-width:1000px){.dscb{display:none}}
 body.battle .logbar{flex:0 0 auto;margin-top:6px}body.battle .logbar .btn{min-height:30px;padding:3px 10px;font-size:12px}
 body.battle .log{flex:1 1 auto;height:auto;min-height:72px;margin-top:4px}
 body.battle #ctl{flex:0 0 auto;position:relative;z-index:5;margin:6px calc(-1*max(3vw,10px)) 0;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:#0b1315;border-top:1px solid var(--line);max-height:48vh;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
@@ -290,7 +295,7 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 .gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
 #hud button[data-guide]{width:36px;padding:0;font-weight:700}
 </style>
-<link rel="stylesheet" href="css/theme.css?v=81">
+<link rel="stylesheet" href="css/theme.css?v=82">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -298,14 +303,14 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/theme.js?v=81"></script>
-<script src="js/crest.js?v=1"></script>
-<script src="js/sfx.js?v=81"></script>
-<script src="js/fx.js?v=81"></script>
-<script src="js/palette.js?v=81"></script>
-<script src="js/ai.js?v=81"></script>
-<script src="js/guide.js?v=81"></script>
-<script src="js/app.js?v=81"></script>
-<script src="js/masters.js?v=81"></script>
-<script src="js/survival.js?v=81"></script>
+<script src="js/theme.js?v=82"></script>
+<script src="js/crest.js?v=82"></script>
+<script src="js/sfx.js?v=82"></script>
+<script src="js/fx.js?v=82"></script>
+<script src="js/palette.js?v=82"></script>
+<script src="js/ai.js?v=82"></script>
+<script src="js/guide.js?v=82"></script>
+<script src="js/app.js?v=82"></script>
+<script src="js/masters.js?v=82"></script>
+<script src="js/survival.js?v=82"></script>
 </body></html>
