@@ -68,7 +68,7 @@ function parseLines(t){const L=[];for(const raw of String(t).split(/\r?\n/)){con
     const cond=(x[2]||'').split(/[、,]/).map(v=>v.trim()).filter(Boolean).map(v=>{const q=v.match(/^(相手クラス|相手|技|味方)\s*=\s*(.+)$/);return q?{k:q[1],v:q[2].split('|').map(w=>w.trim())}:{k:v}});
     L.push({sc:x[1].trim(),cond,text:x[3].trim()})}return L}
 function condOK(m,c,ctx){const o=ctx.o||opp(m),has1=(V,n)=>!!n&&V.some(v=>n.includes(v));
-  switch(c.k){case'相手':return party()?foes(m).some(f=>has1(c.v,f.c.name)):!!o&&has1(c.v,o.c.name);case'相手クラス':return !!o&&c.v.includes(o.c.cls);case'技':return !!ctx.a&&has1(c.v,ctx.a.base||ctx.a.name);
+  switch(c.k){case'相手':return party()?foes(m).some(f=>has1(c.v,f.c.name)):!!o&&has1(c.v,o.c.name);case'相手クラス':return !!o&&c.v.includes(o.c.cls);case'技':return !!ctx.a&&has1(c.v,ctx.a.name||ctx.a.base); // name はカッコ内の読み（ロー・アイアス）も含む
     case'味方':return mates(m).some(f=>has1(c.v,f.c.name));case'決戦':return !!G.final;case'サバイバル':return !!G.surv;case'本気':return !!m.serious;case'慢心':return !m.serious;case'共闘':return party();case'1対1':return !party();default:return false}}
 function say(m,sc,ctx={}){if(!G||G.sim||!m||!m.c.lines)return;const C=m.c.lines.filter(l=>l.sc===sc&&l.cond.every(c=>condOK(m,c,ctx)));if(!C.length)return;
   const top=Math.max(...C.map(l=>l.cond.length)),B=C.filter(l=>l.cond.length===top);let P=SAYP[sc]!=null?SAYP[sc]:.3;if(top)P=Math.min(1,P*2.5);
@@ -227,7 +227,7 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   if(m.charge)T.push(chip('溜',m.charge.a.base||m.charge.a.name,'',`溜め中：次の自分のターンに解放（命中+10）。行動不能か最大HP25%以上の被弾で崩れる`,1));if(m.serious)T.push(chip('真','本気','','本気モード'));if(m.cs)T.push(chip('令','令呪',m.cs,`令呪 残り${m.cs}画：1ターン1回・手番を使わない`,1));if(m.csNP)T.push(chip('令','宝具即時解放','','次の宝具は溜め不要・必中',1));
   if(m.hb>0)T.push(chip('封','HP回復封印',m.hb,'HPを回復できない',1));if(m.stun)T.push(chip('縛','行動不能',m.stun,'次のターンは行動できない',1));if(m.aim)T.push(chip('狙','狙い済み','','次の攻撃に「威力2倍」か「必中」を付ける'));
   if(m.burn)T.push(chip('焼','術式使用不可',m.burn,'脳の焼尽：術式・領域・遮断が使えない',1));if(m.pen)T.push(chip('呪','判定−'+m.pen,'','すべての判定にマイナス',1));if(m.half||m.halfNext)T.push(chip('半','MP半減','','このターン（次ターン）の消費MPが半分',1));if(m.fat)T.push(chip('疲','回避疲労 −'+m.fat,'','回避に成功するたびに次の回避が下がる',1));
-  return`<div class="card${G.cur===m?' turn':''}" id="cd-${G.f.indexOf(m)}"><div class="row"><span class="sig">${esc(m.c.cls)}</span><div style="flex:1"><div class="num">${m.ai?'AI':'あなた'} ・ SP${m.c.sp} ・ 装甲${arm(m)} ・ 回避${evaR(m,o)} ・ 相殺${soR(m,o)}</div><h3>${esc(m.c.name)}</h3></div></div>
+  return`<div class="card${G.cur===m?' turn':''}" id="cd-${G.f.indexOf(m)}"><div class="row"><span class="sig">${esc(m.c.cls)}</span><div style="flex:1"><div class="num">${m.ai?'AI':'あなた'} ・ SP${m.c.sp} ・ 装甲${arm(m)} ・ 回避${Math.max(0,evaR(m,o))} ・ 相殺${Math.max(0,soR(m,o))}</div><h3>${esc(m.c.name)}</h3></div></div>
   <div class="hm"><div><div class="num">HP ${m.hp}/${m.max}</div>${bar(m.hp,m.max,'hp',m._gh)}</div><div><div class="num">MP ${m.mp}/${m.c.mp}</div>${bar(m.mp,m.c.mp,'mp')}</div></div>
   ${m.shield>0?`<div class="num">シールド ${m.shield}</div>${bar(m.shield,100,'sh')}`:''}<div>${ch}${T.join('')}</div></div>`}
 const boardHTML=()=>`<div class="arena" id="arena"><div class="slot" id="s-top"></div><div class="field" id="field"><div class="track"></div><div class="dlab" id="dlab"></div>
@@ -251,7 +251,7 @@ function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.f
     if(m._chv&&!m.charge&&!m._rel){const e=document.createElement('span');e.className='brk';k.appendChild(e);setTimeout(()=>e.remove(),700);snd('break')}if(!m.charge)m._rel=0;m._chv=!!m.charge});
   const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');d.textContent=`間合い${party()?'（'+dm.c.name.slice(0,6)+'↔'+opp(dm).c.name.slice(0,6)+'）':''}：${dn?'遠い':'近い'}`}updHud()}
 function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
-  if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(\d+)%）$/);if(x){o.pc=x[1]+'%';o.b=o.b.replace(/（\d+%）$/,'')}});
+  if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(-?\d+)%）$/);if(x){o.pc=Math.max(0,+x[1])+'%';o.b=o.b.replace(/（-?\d+%）$/,'')}});
   const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
   const TO=['攻撃','バフ','回復・他'],tabs=[...new Set(opts.filter(o=>o.tab).map(o=>o.tab))].sort((x,y)=>TO.indexOf(x)-TO.indexOf(y)),ix=opts.map((o,i)=>[o,i]);
   const render=()=>{let h=`<h3>${title}</h3>${cfg.coach&&window.Guide?Guide.coach(cfg.coach):''}${cfg.head||''}`;
@@ -664,7 +664,7 @@ const why=(m,o,a)=>{if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠�
   if(a.kind==='ally')return'味方がいない・使えない状態';if(!needOK(m,a))return'使用条件を満たしていない';if(a.kind==='atk'&&!formula(m,o,a))return a.fx.copy?'コピーできる剣技がまだない':'この状態では使えない';return'今は使えない'};
 const tabOf=a=>a.kind==='atk'?'攻撃':a.kind==='buff'?'バフ':'回復・他';
 async function playerTurn(m,o){OPT.tab='攻撃';while(!G.over){o=opp(m);const ops=m.c.acts.filter(a=>a.kind!=='soCounter'&&(a.kind!=='ally'||party())).map(a=>{const np=isNP(a),dis=!can(m,o,a);
-    const s=dis?`<span class="why">${esc(why(m,o,a))}</span>`:`${a.kind==='atk'&&!chant(m,a)?`<span class="ev">期待${Math.round(est(m,o,a,shotsOf(m,o,a)))}</span> ・ `:''}${famB(o,m,a)?`<span class="why">見切られつつある（相手の守り+${famB(o,m,a)}）</span> ・ `:''}${a.kind==='atk'?hitR(m,o,a):rate(m,a.rate)}% ・ MP${cost(m,a)} ・ ${esc(desc(m,o,a))}${np&&!ready(m,a)?' ・ このターンは溜めるだけ（次のターンに解放、命中+10）':''}${chant(m,a)?' ・ このターンは詠唱だけ（攻撃の代わり。次のターンに発動）':''}`;
+    const s=dis?`<span class="why">${esc(why(m,o,a))}</span>`:`${a.kind==='atk'&&!chant(m,a)?`<span class="ev">期待${Math.round(est(m,o,a,shotsOf(m,o,a)))}</span> ・ `:''}${famB(o,m,a)?`<span class="why">見切られつつある（相手の守り+${famB(o,m,a)}）</span> ・ `:''}${Math.max(0,a.kind==='atk'?hitR(m,o,a):rate(m,a.rate))}% ・ MP${cost(m,a)} ・ ${esc(desc(m,o,a))}${np&&!ready(m,a)?' ・ このターンは溜めるだけ（次のターンに解放、命中+10）':''}${chant(m,a)?' ・ このターンは詠唱だけ（攻撃の代わり。次のターンに発動）':''}`;
     return{id:a.name,k:a.kind,tab:tabOf(a),dis,b:`${a.kind==='ally'?'［味方へ］':a.kind==='heal'?'［回復］':a.kind==='aim'?'［集中］':np?(ready(m,a)?'［解放］':'［溜め］'):''}${chant(m,a)?'［詠唱］':''}${esc(a.name)}`,s}});
   if(m.c.flurry)ops.push({id:'__fl',k:'atk',tab:'攻撃',dis:!flOK(m,o),b:esc(m.c.flurry.name),s:esc(`領域中のみ・模倣技を${m.c.flurry.f}回、MP0${m.c.flurry.noSo?'・相殺不可':''}で連続発動`)});
   if(!m.moved&&!has(o,'bind'))ops.push({id:'__mv',b:far(m,o)?'間合いを詰める':'間合いを離す',s:`${mvRate(m,o)}% ・ 手番は使わない`});
