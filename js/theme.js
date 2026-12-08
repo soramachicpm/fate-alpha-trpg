@@ -1,7 +1,7 @@
 /* 見た目（ゲームらしさ）：魔術陣の背景・クラスの色・火の粉。ロジックには触れない */
 (()=>{
  /* クラスの色（印章の縁・光）。無い字は骨白 */
- const CC={剣:'#6ea4ec',弓:'#ec6a5c',槍:'#4cc8ae',騎:'#eba552',術:'#ad84f0',殺:'#a2b0b6',狂:'#e03a58',裁:'#ecc86c',復:'#c25ad6',盾:'#d0d8e0'};
+ const CC={剣:'#6ea4ec',弓:'#ec6a5c',槍:'#4cc8ae',騎:'#eba552',術:'#ad84f0',殺:'#a2b0b6',狂:'#e03a58',裁:'#ecc86c',復:'#c25ad6',盾:'#d0d8e0',代:'#b48c6a'};
  /* 七芒星の魔術陣（7騎＝7つの頂点）。背景とタイトルで使う */
  const mc=(col='#e0c070')=>{const c=100,P=(r,i,n)=>{const t=-Math.PI/2+i*2*Math.PI/n;return[(c+r*Math.cos(t)).toFixed(2),(c+r*Math.sin(t)).toFixed(2)]};
   const star=[...Array(7)].map((_,i)=>P(78,i*3%7,7).join(',')).join(' ');
