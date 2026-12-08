@@ -7,6 +7,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - 非公式・非営利のファンゲーム。キャラの絵（既存キャラのイラストや似せた絵）は描かない。クラスの漢字印章で表す
 - 作者はスマホ（claude.aiアプリ）とWindows PC（GitHub Desktop）を使う。返答は日本語、短く
 - push したら毎回 Claude が main への PR を作る（作者の依頼 2026-12）。マージは作者
+- **PRを作るたびに `js/patch.js` の `PATCH` の先頭へ1件足す**（ゲーム内の更新履歴。作者の依頼 2026-12-08）。`id`＝PRの番号（作る前に次の番号を確かめる）、`d`＝日付、`t`＝見出し、`n`＝プレイヤー向けの短い箇条（内部の名前・数値の細部は書かない）。文書・ツールだけのPRは足さない。並行PRで衝突したら両方の項目を残して番号順に並べる
 - 公開先：GitHub Pages（main / root）→ https://soramachicpm.github.io/fate-alpha-trpg/
 
 ## ファイル構成
@@ -16,6 +17,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `js/crest.js` キャラごとのオリジナル紋章（2026-12-08 作者「それぞれのキャラのオリジナル紋章」）。`CREST[名前]` に色と図案のSVG。印章（`.sig`・帯の `.tok`）の横の名前が一致した時だけ紋章に替え、クラスの字は右下の小札に残す。伏せた真名は一致しないので漏れない。一覧は `crests.html`。原作の絵・ロゴは写さない
 - `js/fx.js` 技ごとの演出（`FXV.np`＝宝具・大技、`FXV.atk`＝通常の攻撃、`FXV.buff`）。技名の正規表現→演出の表（`NP`・`ATK`・`BUFF`）。部品は glow/ring/beam/slash/proj/bolt/text/circ（色付きの魔術陣）など。CSSとSVGの図形だけでキャラの絵は描かない
 - `js/sfx.js` 効果音（Web Audioで合成）
+- `js/patch.js` 更新履歴（タイトルの「更新履歴」。`PATCH` の配列、読んだ版は localStorage `seihai-patch`、未読は NEW バッジ）
 - `js/guide.js` 遊び方ガイド（`Guide.open()`、11ページ）と初回ヒント（`ask(…,{coach:'turn'})` で1回だけ出る。localStorage `seihai-guide`）
 - `js/palette.js` ココフォリアのチャットパレット → キャラデータ（`Palette.parse`）
 - `js/app.js` 戦闘ルール・ターン進行・汎用AI・設定画面・パレット追加画面
