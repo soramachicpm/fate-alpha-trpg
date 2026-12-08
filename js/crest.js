@@ -57,7 +57,10 @@
   '佐々木小次郎':{a:'#141a2a',b:'#9fb4d8',c:'#f0e6c8',w:'月を背に斜めに走る長い刀と、三つの太刀筋（同時に走る三つの斬撃）',
    m:S('M64 20 A20 20 0 1 0 80 44 A16 16 0 1 1 64 20Z','#f0e6c8')+
     S('M20 84 L80 18','','#9fb4d8',3.2)+S('M20 84 L27 77','','#6a5030',5)+S('M25 74 L32 81','','#c8a040',2.4)+
-    [0,1,2].map(i=>S(`M${22+i*8} ${40+i*10} Q${50+i*4} ${30+i*14} ${70+i*3} ${56+i*9}`,'','#f0e6c8'+(i===1?'':'aa'),1.8)).join('')}
+    [0,1,2].map(i=>S(`M${22+i*8} ${40+i*10} Q${50+i*4} ${30+i*14} ${70+i*3} ${56+i*9}`,'','#f0e6c8'+(i===1?'':'aa'),1.8)).join('')},
+  '言峰綺礼':{a:'#140d0a',b:'#b48c6a',c:'#ece4d4',w:'祈りの珠の環と、扇に構えた三本の細身の投擲剣（黒鍵を操る代行者）',
+   m:C(50,50,33,0,'#b48c6a99',2.2,' stroke-dasharray="1 5"')+[-24,0,24].map(r=>`<g transform="rotate(${r} 50 82)">${S('M50 14 L52.4 20 L52 66 L48 66 L47.6 20Z','#ece4d4','#8c7a64',1)}${S('M41 66h18v3.6H41z','#b48c6a')}${S('M48.4 69.6h3.2v11h-3.2z','#5a4636')}</g>`).join('')+
+    S('M50 84v10 M45 88h10','','#b48c6a',2.2)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
