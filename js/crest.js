@@ -60,7 +60,10 @@
     [0,1,2].map(i=>S(`M${22+i*8} ${40+i*10} Q${50+i*4} ${30+i*14} ${70+i*3} ${56+i*9}`,'','#f0e6c8'+(i===1?'':'aa'),1.8)).join('')},
   '言峰綺礼':{a:'#140d0a',b:'#b48c6a',c:'#ece4d4',w:'祈りの珠の環と、扇に構えた三本の細身の投擲剣（黒鍵を操る代行者）',
    m:C(50,50,33,0,'#b48c6a99',2.2,' stroke-dasharray="1 5"')+[-24,0,24].map(r=>`<g transform="rotate(${r} 50 82)">${S('M50 14 L52.4 20 L52 66 L48 66 L47.6 20Z','#ece4d4','#8c7a64',1)}${S('M41 66h18v3.6H41z','#b48c6a')}${S('M48.4 69.6h3.2v11h-3.2z','#5a4636')}</g>`).join('')+
-    S('M50 84v10 M45 88h10','','#b48c6a',2.2)}
+    S('M50 84v10 M45 88h10','','#b48c6a',2.2)},
+  'ディルムッド':{a:'#0e2418',b:'#ff3a5a',c:'#ffd23a',w:'交差する紅と黄の二本の槍と、その間に咲く一輪の薔薇（二槍の騎士）',
+   m:[[-35,'#ff3a5a'],[35,'#ffd23a']].map(([r,col])=>`<g transform="rotate(${r} 50 50)">${S('M49 20h2v66h-2z','#c8b890')}${S('M50 8 L55 22 L50 19 L45 22Z',col,col,1)}</g>`).join('')+
+    rot(5,()=>S('M50 50 Q44 38 50 32 Q56 38 50 50Z','#c8304a','#ff8098',1))+C(50,50,5,'#ffd23a','#fff2c0',1.2)+S('M30 78 Q50 70 70 78','','#4a8a5a',2.4)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');

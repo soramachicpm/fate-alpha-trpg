@@ -249,6 +249,16 @@ function kBaptism(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circl
   an(X,[{opacity:0,transform:'scale(.4) translateY(-40px)'},{opacity:1,transform:'scale(1) translateY(0)',offset:.35},{opacity:1,offset:.75},{opacity:0,transform:'scale(1.6)'}],1800,200);
   parts(c,B,26,{col:KRW,inward:1,r:170,dur:900,dl:200});later(1100,()=>{glow(c,B,KRW,260,700);ring(c,B,KRW,300,700,0,4);c.flash();c.hit(c.o);c.snd('np')});
   text(c,'洗礼詠唱',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#fbf6ec',glow:KRC});return done(2200)}
+/* ディルムッド：紅（魔を断つ）と黄（癒えない傷）の二本の槍 */
+const DMR='#ff3a5a',DMY='#ffd23a';
+function dmTwin(c,n=2){for(let i=0;i<n;i++){const col=i%2?DMY:DMR,o={x:c.B.x+RND(-26,26),y:c.B.y+RND(-12,12)};proj(c,toward(c,.6),o,SPEAR(col,'#3a1408'),{w:84,h:10,dur:130,dl:i*110});later(i*110+120,()=>{c.hit(c.o);c.snd('slash')})}return done(n*110+180)}
+function dmRose(c,col,nm,brk){const A=c.A,B=c.B;glow(c,A,col,90,400);proj(c,toward(c,.4),B,SPEAR(col,'#3a1408'),{w:120,h:14,dur:240,dl:260});later(240,()=>c.snd('slash'));
+  later(500,()=>{c.hit(c.o);c.flash()});ring(c,B,col,brk?150:110,520,500,3);if(brk)for(let i=0;i<10;i++)beamDeg(c,B,i*36,RND(30,70),col,520);else glow(c,B,col,120,900,500);
+  text(c,nm,{y:.12,size:Math.min(24,c.W/13),dur:1200,dl:100,col:'#fff',glow:col});return done(1000)}
+function dmBoth(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#3a1a08aa,#000b 80%)',1800,0,.8);circ(c,A,120,DMR,900);circ(c,A,90,DMY,900,120);
+  [DMR,DMY].forEach((col,i)=>proj(c,behind(c,(i?1:-1)*50,20),B,SPEAR(col,'#3a1408'),{w:130,h:16,dur:380,dl:500+i*120,arc:i?-.4:.4}));
+  later(1000,()=>{for(let i=0;i<12;i++)beamDeg(c,B,i*30,RND(50,100),i%2?DMY:DMR,0);c.hit(c.o);c.flash()});ring(c,B,DMY,180,700,1000,3);
+  text(c,'双槍・紅黄の薔薇',{y:.1,size:Math.min(24,c.W/13),dur:1600,dl:150,col:'#fff2d0',glow:DMR});return done(1700)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -257,10 +267,10 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
- [/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
+ [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
  [/王の財宝.*原典/,c=>babylon(c,6,0,'#ff8060')],[/王の財宝/,c=>babylon(c,7)],[/ヴィマーナ光弾/,vimanaShot],
  [/蒼/,ao],[/赫/,aka],[/体術|領域展延打撃/,c=>kokusen(c)],[/解・散/,sanCut],[/解/,c=>kai(c)],[/捌/,hachi],[/呪力放射/,cursedBeam],[/踏み込み/,c=>(beam(c,c.A,c.B,{w:8,col:'#a0b8ff',dur:240}),G.slash(c,'#c0d0ff'))],
  [/斧剣/,axe],[/巨人の咆哮/,roar],[/掴み投げ/,grab],
