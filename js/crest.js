@@ -53,7 +53,7 @@
  const nameOf=e=>{
   if(e.dataset.n)return e.dataset.n;
   if(e.classList.contains('tok')){const i=+(e.id||'').slice(3);const g=window.Engine&&Engine.getG&&Engine.getG();const m=g&&g.f&&g.f[i];if(!m)return'';if(g.mask&&g.mask.has&&g.mask.has(m.c.name))return'';return m.c.name}
-  const L=[];let s=e.nextSibling;for(let n=0;s&&n<3;n++,s=s.nextSibling){if(s.nodeType===3)L.push(s.nodeValue.trim());else if(s.nodeType===1){if(/^(B|H3)$/.test(s.tagName))L.push(s.textContent.trim());const h=s.querySelector&&s.querySelector('h3,b');if(h)L.push(h.textContent.trim())}}
+  const L=[];let s=e.nextSibling;for(let n=0;s&&n<3;n++,s=s.nextSibling){if(s.nodeType===3)L.push(s.nodeValue.trim());else if(s.nodeType===1){if(/^(B|H3)$/.test(s.tagName)||s.classList.contains('kp'))L.push(s.textContent.trim());const h=s.querySelector&&s.querySelector('h3,b');if(h)L.push(h.textContent.trim())}}
   const p=e.parentElement;if(p&&p.title)L.push(p.title.trim());return L.find(t=>CREST[t])||''};
  let q=0;const paint=()=>{q=0;for(const e of document.querySelectorAll('.sig,.tok')){const k=nameOf(e);
   if(k&&CREST[k]){if(e.dataset.crest!==k){e.dataset.crest=k;e.classList.add('ccr');e.style.setProperty('--crest',uri(k));const t=e.firstChild&&e.firstChild.nodeType===3?e.firstChild.nodeValue:e.textContent;e.dataset.k=t.trim().slice(0,1);if(!e.title&&!e.classList.contains('tok'))e.setAttribute('aria-label',t.trim()+'・'+k)}}
