@@ -244,7 +244,7 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
- [/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/^魔弾$/,c=>aoShots(c,1)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
 const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
  [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
