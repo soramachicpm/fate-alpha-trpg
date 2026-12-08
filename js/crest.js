@@ -75,7 +75,11 @@
   '両儀式':{a:'#0a0c18',b:'#5aa0ff',c:'#dfe8ff',w:'見開いた蒼い眼と、それを断つ一本の死の線、散る椿の花弁',
    m:S('M14 50 Q50 20 86 50 Q50 80 14 50Z','#121a30','#5aa0ff',2.4)+C(50,50,13,'#1c3a80','#9fc4ff',2)+C(50,50,5,'#dfe8ff')+
     S('M20 84 L82 16','','#dfe8ff',2.2)+S('M24 80 L78 20','','#5aa0ff99',1)+
-    [[22,26],[78,78],[30,86]].map(([x,y],i)=>S(`M${x} ${y} q4 -6 8 0 q-4 6 -8 0Z`,'#d04060','#ff9ab0',.8)).join('')}
+    [[22,26],[78,78],[30,86]].map(([x,y],i)=>S(`M${x} ${y} q4 -6 8 0 q-4 6 -8 0Z`,'#d04060','#ff9ab0',.8)).join('')},
+  '伏黒恵':{a:'#07080e',b:'#5a6cff',c:'#d8dcf0',w:'足元の影だまりから立ち上がる狼の影と、それを囲む十の点（影から式神を呼ぶ術師）',
+   m:S('M18 72 Q50 62 82 72 Q50 84 18 72Z','#141830','#5a6cff',1.6)+rot(10,i=>C(50,16,i%5?2:3,i%5?'#5a6cff':'#d8dcf0'))+
+    S('M36 70 L38 44 L32 30 L42 38 L50 34 L58 38 L68 30 L62 44 L64 70 Q50 60 36 70Z','#1c2040','#d8dcf0',1.6)+
+    S('M43 47 L47 49 M57 47 L53 49','','#8fa0ff',2.2)+S('M46 58 L50 62 L54 58','','#d8dcf0',1.4)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');

@@ -298,6 +298,24 @@ function skLine(c,w=4){const B=c.B;const e=E(c,`<svg viewBox="0 0 200 200" width
 function skPoint(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#0a1838cc,#000e 80%)',2000,0,.9);eyeAt(c,behind(c,0,20),SKB,90,900);
   later(700,()=>{ring(c,B,'#dfe8ff',40,500,0,2);ring(c,B,SKB,160,700,120,3)});later(1150,()=>{skLine(c,6);c.flash()});
   text(c,'直死',{y:.12,size:Math.min(30,c.W/10),dur:1700,dl:250,col:'#e6eeff',glow:SKB});return done(1900)}
+/* 伏黒恵：足元の影だまりから式神が飛び出す（式神の姿は描かず、影と色で表す） */
+const MGB='#5a6cff',MGS='#0a0c1a';
+function pool(c,p,w=120,dur=700,dl=0){const e=E(c,'',{left:(p.x-w/2)+'px',top:(p.y-w*.14)+'px',width:w+'px',height:(w*.28)+'px',borderRadius:'50%',background:`radial-gradient(ellipse,${MGS} 40%,${MGB}55 70%,transparent 75%)`,boxShadow:`0 0 14px ${MGB}88`});an(e,[{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)',offset:.3},{opacity:1,offset:.75},{opacity:0}],dur,dl);return e}
+function mgDog(c){const p=behind(c,0,-10);pool(c,p,110,600);proj(c,p,c.B,COMET('#c8ccff'),{w:70,h:18,dur:200,dl:120});proj(c,p,c.B,COMET('#20243a'),{w:70,h:18,dur:200,dl:200});later(300,()=>{slash(c,c.B,{col:'#e0e4ff',a:-30,w:4,len:90,dur:200});slash(c,c.B,{col:'#e0e4ff',a:30,w:4,len:90,dl:60,dur:200});c.hit(c.o);c.snd('slash')});return done(560)}
+function mgNue(c){const p=behind(c,0,60);pool(c,behind(c,0,-10),100,500);glow(c,p,'#ffe680',60,500);bolt(c,p,c.B,'#ffe680',250,360,3,30);bolt(c,p,c.B,'#fff6c0',330,300,2,40);later(300,()=>{c.hit(c.o);c.flash()});return done(700)}
+function mgSnake(c){const B=c.B;pool(c,{x:B.x,y:B.y+30},150,1000);for(let i=0;i<3;i++)ring(c,B,i%2?'#8a90c0':MGB,90+i*30,700,150+i*90,4);later(300,()=>{c.hit(c.o);c.snd('break')});return done(800)}
+function mgElephant(c){const A=c.A,B=c.B;pool(c,behind(c,0,-10),160,1100);circ(c,A,110,'#6ab0ff',800);beam(c,A,B,{w:70,col:'#5aa0ff',over:40,dl:350,dur:600,bg:'linear-gradient(180deg,#2a60c0,#a0d8ff 45%,#fff 50%,#a0d8ff 55%,#2a60c0)'});later(450,()=>{c.hit(c.o);c.flash();c.snd('break')});parts(c,B,30,{col:'#a0d8ff',r:180,dl:450,dur:900});return done(1100)}
+function mgRabbit(c){const A=c.A;pool(c,A,140,900);parts(c,A,28,{col:'#e8eaff',r:160,dur:900,jit:300});return done(0)}
+function mgDomain(c){c.snd('np');tint(c,`radial-gradient(circle at 50% 70%,#141a40,${MGS} 60%,#000 90%)`,2600,0,.95);
+  for(let i=0;i<14;i++){const x=RND(.04,.96)*c.W,y=RND(.55,.95)*c.H;pool(c,{x,y},RND(80,180),2200,200+i*70)}
+  for(let i=0;i<10;i++)ring(c,{x:c.W/2,y:c.H*.75},i%2?'#2a3060':MGB,Math.max(c.W,c.H)*(.3+i*.08),2000,i*120,2);
+  text(c,'嵌合暗翳庭',{y:.12,dur:2300,dl:300,col:'#e8ecff',glow:MGB});return done(2600)}
+function mgGeneral(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#1a1a2a,#000 75%)',3000,0,.97);
+  sub(c,'布瑠部由良由良',{y:.2,dur:1200,dl:0});
+  const wh=E(c,`<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="30" fill="none" stroke="#e8e0c0" stroke-width="4"/>${[...Array(8)].map((_,i)=>`<g transform="rotate(${i*45} 50 50)"><path d="M50 20V6" stroke="#e8e0c0" stroke-width="5"/><circle cx="50" cy="5" r="3" fill="#e8e0c0"/></g>`).join('')}<circle cx="50" cy="50" r="6" fill="#e8e0c0"/></svg>`,{...at({x:c.W/2,y:c.H*.32},150,150),filter:'drop-shadow(0 0 12px #fff8d0)'});
+  an(wh,[{opacity:0,transform:'scale(.4) rotate(0)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.4},{opacity:1,transform:'scale(1) rotate(90deg)',offset:.8},{opacity:0,transform:'scale(1.3) rotate(135deg)'}],2600,600);
+  pool(c,A,220,2800,200);later(1200,()=>c.snd('np'));slash(c,B,{col:'#fff8e0',a:-50,w:10,len:Math.min(320,c.W*.8),dl:1700,dur:360});slash(c,B,{col:'#fff8e0',a:20,w:8,len:Math.min(280,c.W*.7),dl:1850,dur:360});
+  later(1750,()=>{c.flash();c.hit(c.o)});text(c,'八握剣異戒神将魔虚羅',{y:.62,size:Math.min(24,c.W/13),dur:1800,dl:900,col:'#fff8e0',glow:'#a08040'});return done(3000)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -306,7 +324,7 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint],[/嵌合暗翳庭/,mgDomain],[/魔虚羅/,mgGeneral]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
@@ -319,7 +337,7 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
- [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/魔弾の連射/,c=>aoShots(c,3)],[/玉犬/,mgDog],[/鵺/,mgNue],[/大蛇/,mgSnake],[/満象/,mgElephant],[/影からの奇襲/,c=>(pool(c,c.B,120,600),G.strike(c,MGB))],[/呪具/,c=>G.slash(c,'#c8ccff')],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/流水の太刀/,c=>kjFlow(c,2)],[/虚の構え/,c=>kjFlow(c,1)],[/物干し竿/,c=>G.slash(c,KJB)],
  [/鉄甲作用/,c=>kKeys(c,1,1)],[/^黒鍵$/,c=>kKeys(c,3)],[/黒鍵の投擲/,c=>kKeys(c,1)],[/猛虎硬爬山/,c=>kFist(c,1)],[/^八極拳$/,c=>kFist(c)],[/震脚/,c=>(ring(c,c.A,KRC,140,400,0,3),kFist(c))],
  [/ダーク投擲/,c=>hsDarks(c,3)],[/影からの投擲/,c=>hsDarks(c,1)],[/背後からの一刺し|^短刀$/,c=>G.slash(c,HSB)],
@@ -327,7 +345,7 @@ const ATK=[
  [/線をなぞる|術の線を断つ/,c=>skLine(c)],[/踏み込みの一閃/,c=>G.slash(c,'#dfe8ff')],[/^ナイフ$/,c=>G.slash(c,'#cfd8ee')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
 const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
- [/直死の魔眼/,c=>eyeGlint(c,SKB)],[/魔眼/,mystic],[/神威の車輪|ゴルディアス/,c=>(ikBolts(c,c.A,4),ring(c,c.A,IKG,180,600,0,3),done(0))],[/気配遮断/,hsShade],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
+ [/直死の魔眼/,c=>eyeGlint(c,SKB)],[/魔眼/,mystic],[/神威の車輪|ゴルディアス/,c=>(ikBolts(c,c.A,4),ring(c,c.A,IKG,180,600,0,3),done(0))],[/気配遮断/,hsShade],[/脱兎/,mgRabbit],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
  np:a=>find(NP,a),
