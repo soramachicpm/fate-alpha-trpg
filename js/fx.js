@@ -223,10 +223,18 @@ function aoMagic(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle
   for(let i=0;i<3;i++)ring(c,A,i%2?'#bfe4ff':AOB,120+i*60,1200,i*150,3);circ(c,A,150,AOB,1300,100);parts(c,A,24,{col:'#bfe4ff',inward:1,r:170,dur:800});
   later(1000,()=>c.snd('np'));beam(c,A,B,{w:Math.min(110,c.W*.26),col:AOB,over:c.H,dl:1000,dur:1000,bg:'linear-gradient(180deg,'+AOB+',#9fd0ff 35%,#fff 50%,#9fd0ff 65%,'+AOB+')'});
   later(1150,()=>{c.flash();c.hit(c.o)});text(c,'第五魔法「青」',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#e6f2ff',glow:AOB});return done(2300)}
+/* アルトリア・オルタ：黒い魔力と赤い筋。光を呑む黒の極光（エクスカリバー・モルガン） */
+const AAB='#c0182e',AAK='#1a0610';
+function aaMorgan(c){const A=c.A,B=c.B;tint(c,'radial-gradient(circle,#2a0010cc,#000e 80%)',2300,0,.9);parts(c,A,40,{col:'#ff4060',inward:1,r:Math.min(220,c.W*.5),dur:800,jit:300});circ(c,A,130,AAB,1000);
+  an(E(c,'',{left:(A.x-10)+'px',top:0,width:'20px',height:c.H+'px',background:'linear-gradient(90deg,transparent,#300010,'+AAB+',#300010,transparent)',boxShadow:'0 0 40px 14px #c0182e88'}),[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)',offset:.5},{opacity:0,transform:'scaleX(3)'}],900,200);
+  later(900,()=>c.snd('np'));beam(c,A,B,{w:Math.min(120,c.W*.26),over:c.H,col:AAB,dl:900,dur:1100,bg:'linear-gradient(180deg,'+AAK+','+AAB+' 30%,#120008 50%,'+AAB+' 70%,'+AAK+')'});beam(c,A,B,{w:18,over:c.H,col:'#ff6070',dl:950,dur:900});
+  later(1050,()=>{c.flash();c.hit(c.o)});parts(c,B,30,{col:'#ff4060',r:180,dl:1050,dur:900});text(c,'約束された勝利の剣',{y:.1,size:Math.min(24,c.W/13),dur:1800,dl:200,col:'#ffd0d8',glow:AAB});return done(2100)}
+function aaCharge(c){glow(c,c.A,AAB,100,400);proj(c,c.A,c.B,ORB(AAB),{w:46,h:46,dur:260});later(260,()=>{slash(c,c.B,{col:AAB,a:-30,w:8});slash(c,c.B,{col:'#9aa0b0',a:30,w:5,dl:80});c.hit(c.o);c.snd('slash');c.flash()});ring(c,c.B,AAB,140,420,260,3);return done(720)}
+function aaWave(c){proj(c,c.A,c.B,ORB(AAB),{w:60,h:14,dur:280});later(280,()=>{slash(c,c.B,{col:AAB,a:-10,w:6});c.hit(c.o)});return done(500)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
- [/約束された勝利の剣/,excalibur],[/刺し穿つ死棘の槍/,gaeBolgHeart],[/突き穿つ死翔の槍/,gaeBolgFly],
+ [/エクスカリバー・モルガン/,aaMorgan],[/約束された勝利の剣/,excalibur],[/刺し穿つ死棘の槍/,gaeBolgHeart],[/突き穿つ死翔の槍/,gaeBolgFly],
  [/天地乖離す開闢の星/,enuma],[/大宝具射出|神話級宝具一斉掃射/,c=>babylon(c,6,1)],[/最大展開/,c=>babylon(c,16)],[/ヴィマーナ\)?$|天翔る王の御座/,vimana],[/天の鎖/,heavenChain],[/王の矜持/,kingPride],
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
@@ -244,9 +252,9 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
- [/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
-const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
+const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
  [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
