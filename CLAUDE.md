@@ -29,6 +29,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `chars/*.txt` 同梱キャラのパレット。追加したら `chars/index.json` にファイル名を足す
 - `tools/sim.js` Nodeでヘッドレスに AI同士を大量対戦させる検証スクリプト
 - `tools/league.js` 全キャラ総当たりの総合勝率（ボスは別表示）
+- `tools/pleague.js` 総当たりをCPUの数だけ並列に（25体・1組100戦で約3分。先手後手を入れ替え）。`MATCHUP=1` で `js/matchup.js` も書き出す
 - `tools/scan.js` 組み合わせごとの様子見率・長期戦を数える（睨み合いのバグ探し）
 - `tools/one.js` 1キャラ対全員の勝率を定石あり/なしで比べる（`SELF=0`・`OPP=0`・`PBK=倍率`）
 - `tools/pair.js` 2キャラの対戦を定石の一部を外して比べる（`DROP='キャラ:番号'`）
@@ -334,6 +335,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 node tools/sim.js            # 同梱の先頭2キャラで HP×2（標準）/ HP×1 / HP×3 / HP×2+疲労 を各1000戦
 node tools/sim.js 0 1 2000   # キャラ番号と試合数を指定
 node tools/league.js 150 2   # 全キャラ総当たりの総合勝率（1組150戦、HP×2。新の戦闘、NB=0 で従来）
+node tools/pleague.js 100    # 同じ総当たりを並列で（25体なら league.js より数倍速い。MATCHUP=1 で相性表も作り直す）
 node tools/scan.js 20        # 睨み合い・様子見の多い組、長期戦の組を探す（平均様子見率は約12%）
 node tools/scan.js 150 party # 2対2をランダムな組で（様子見率は約5%、40R以上はほぼヘラクレスの蘇生）
 ```
