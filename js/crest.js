@@ -45,7 +45,11 @@
     S('M70 46 L76 52 L60 76 L56 72Z','#e8d0f0')+[0,1,2,3].map(i=>C(80-i*2,40-i*7,2.4,0,'#e8d0f0',1.4)).join('')},
   'アーラシュ':{a:'#0e1e34',b:'#ff9a3c',c:'#ffe6a0',w:'山並みを越えて天へ放つ一本の矢と星（大地を割る一射）',
    m:S('M12 80 L32 56 L42 66 L56 46 L88 80Z','#24344c','#4a6080',1.4)+S('M50 86V30','','#ff9a3c',3.4)+S('M50 22 L57 36 L50 32 L43 36Z','#ff9a3c')+S('M44 84 L50 78 L56 84 M44 78 L50 72 L56 78','','#ffe6a0',2)+
-    S('M50 4 L52.5 11.5 L60 14 L52.5 16.5 L50 24 L47.5 16.5 L40 14 L47.5 11.5Z','#ffe6a0')}
+    S('M50 4 L52.5 11.5 L60 14 L52.5 16.5 L50 24 L47.5 16.5 L40 14 L47.5 11.5Z','#ffe6a0')},
+  '蒼崎青子':{a:'#06122e',b:'#3a8cff',c:'#bfe4ff',w:'時を刻む青い環と、そこから放たれる三つの魔弾（青の魔法使い）',
+   m:C(50,50,30,0,'#3a8cff',4)+rot(12,i=>S(i%3?'M49 22h2v5h-2z':'M48 20h4v8h-4z','#bfe4ff'))+
+    S('M50 50 L50 30','','#bfe4ff',3)+S('M50 50 L64 58','','#bfe4ff',3)+C(50,50,4,'#3a8cff','#bfe4ff',1.5)+
+    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
