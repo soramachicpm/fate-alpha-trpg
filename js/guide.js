@@ -111,7 +111,7 @@ if(document.addEventListener){
     const x=t.closest('[data-gx]');if(x){const k=x.dataset.gx;if(k==='close')close();else{pg=Math.max(0,Math.min(PAGES.length-1,pg+(k==='next'?1:-1)));render()}return}
     if(t.id==='guide')close()});
   document.addEventListener('keydown',e=>{const o=document.getElementById('guide');if(!o||!o.classList.contains('on'))return;
-    if(e.key==='Escape')close();else if(e.key==='ArrowRight'&&pg<PAGES.length-1){pg++;render()}else if(e.key==='ArrowLeft'&&pg>0){pg--;render()}});
+    if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='ArrowRight'&&pg<PAGES.length-1){pg++;render()}else if(e.key==='ArrowLeft'&&pg>0){pg--;render()}});
 }
 window.Guide={open,close,coach,reset:()=>save({}),PAGES,COACH};
 }
