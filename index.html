@@ -115,7 +115,8 @@ body.battle .wrap{height:100vh;height:100dvh;box-sizing:border-box;display:flex;
 body.battle #board{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
 body.battle #board>.arena{flex:0 0 auto}
 /* ログを広げる（全画面） */
-.lgb{display:flex;gap:6px}
+.lgb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){body.battle .logbar .num{display:none}body.battle .logbar{justify-content:flex-end}body.battle .logbar .btn{padding:3px 8px}}
 body.logx .logbar{position:fixed;left:8px;right:8px;top:46px;z-index:41;margin:0;padding:6px 10px;background:#0b1315;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
 body.logx .log{position:fixed;left:8px;right:8px;top:90px;bottom:8px;z-index:40;height:auto!important;margin:0;border-radius:0 0 10px 10px;font-size:14px;box-shadow:0 10px 40px #000c}
 @media(min-width:1000px){body.logx .logbar,body.logx .log{left:max(8px,calc(50% - 480px));right:max(8px,calc(50% - 480px))}}
@@ -220,7 +221,7 @@ body.sv .map{max-height:min(56vh,620px)}
  body.sv:not(.battle) #board{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
  body.sv:not(.battle) #ctl{flex:0 0 auto;margin:6px calc(-1*max(3vw,10px)) 0;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:#0b1315;border-top:1px solid var(--line);max-height:46vh;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain}
  body.sv:not(.battle) #ctl>h3{font-size:15px}
-body.sv:not(.battle) .news .nws{max-height:100px;overflow-y:auto;overscroll-behavior:contain}body.sv:not(.battle) .news .nws.all{max-height:none}/* 報せが多い日も地図が見えるように */}
+body.sv:not(.battle) .news .nws{max-height:100px;overflow-y:auto;overscroll-behavior:contain}body.sv:not(.battle) .news .nwt{max-height:120px;overflow-y:auto;overscroll-behavior:contain}body.sv:not(.battle) .news .nws.all{max-height:none}/* 報せが多い日も地図が見えるように */}
 @media(min-width:1000px){body.sv:not(.battle) .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,36%);column-gap:20px;align-items:start}
  body.sv:not(.battle) #ctl{position:sticky;top:56px;max-height:calc(100vh - 72px);overflow-y:auto;margin-top:0;padding-right:4px}
  body.sv:not(.battle) #ctl .btns.cards{grid-template-columns:1fr 1fr}}
@@ -235,6 +236,8 @@ details.pnl>summary::after{content:"▾";margin-left:auto;color:var(--dim);trans
 .news .nw{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #b8ab90}.news .nw:last-child{border-bottom:0}
 .news .nw i{flex:0 0 auto;font:800 13px/22px "Shippori Mincho B1",serif;font-style:normal;width:22px;height:22px;text-align:center;border-radius:50%;background:#5a5040;color:#ddd2ba}
 .news .nw.rd i{background:#8a1a28}.news .nw.tl i{background:#1f5a54}.news .nw.gd i{background:#8a6a1c}.news .nw.me span{font-weight:700}
+.news .nwt .nw{border:0;padding:2px 0 4px}.news .nwt .nw span{font-size:16px;line-height:1.65}/* 今日の1件 */
+.news .nwm{margin-top:4px;border-top:1px dashed #b8ab90}.news .nwm>summary{cursor:pointer;font-size:13px;color:#5a5040;padding:6px 0 2px;list-style:none}.news .nwm>summary::before{content:"▸ "}.news .nwm[open]>summary::before{content:"▾ "}.news .nwm .nw span{font-size:13px}
 .pnl.lg{margin:0 0 8px}.pnl.lg>summary{font-size:12px}
 .pnl.ros{margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pnl.ros[open]>summary{margin-bottom:6px}
 .rsl{display:flex;gap:4px}.rs{position:relative;display:inline-block}.rs .sig{width:30px;height:30px;font-size:14px}.rs.out{opacity:.35}.rs.me .sig{border-color:var(--ink);box-shadow:0 0 0 2px #fff4}.rs.al .sig{border-color:var(--gold)}
@@ -287,7 +290,7 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 .gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
 #hud button[data-guide]{width:36px;padding:0;font-weight:700}
 </style>
-<link rel="stylesheet" href="css/theme.css?v=76">
+<link rel="stylesheet" href="css/theme.css?v=81">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -295,13 +298,13 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/theme.js?v=76"></script>
-<script src="js/sfx.js?v=76"></script>
-<script src="js/fx.js?v=76"></script>
-<script src="js/palette.js?v=76"></script>
-<script src="js/ai.js?v=76"></script>
-<script src="js/guide.js?v=76"></script>
-<script src="js/app.js?v=76"></script>
-<script src="js/masters.js?v=76"></script>
-<script src="js/survival.js?v=76"></script>
+<script src="js/theme.js?v=81"></script>
+<script src="js/sfx.js?v=81"></script>
+<script src="js/fx.js?v=81"></script>
+<script src="js/palette.js?v=81"></script>
+<script src="js/ai.js?v=81"></script>
+<script src="js/guide.js?v=81"></script>
+<script src="js/app.js?v=81"></script>
+<script src="js/masters.js?v=81"></script>
+<script src="js/survival.js?v=81"></script>
 </body></html>
