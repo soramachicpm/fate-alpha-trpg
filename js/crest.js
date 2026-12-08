@@ -71,7 +71,11 @@
   'イスカンダル':{a:'#2a0a10',b:'#c8303c',c:'#ffd27a',w:'雷をまとう戦車の車輪と、その上に戴く王冠（征服王の進軍）',
    m:C(50,58,24,0,'#ffd27a',4)+C(50,58,5,'#ffd27a')+rot(8,()=>S('M50 58 L50 36','','#ffd27a',2.2)).replace(/50 50/g,'50 58')+
     S('M34 26 L38 14 L44 22 L50 10 L56 22 L62 14 L66 26Z','#ffd27a','#2a0a10',1.2)+
-    S('M18 40 L26 50 L21 52 L30 66','','#8fd0ff',2.6)+S('M82 40 L74 50 L79 52 L70 66','','#8fd0ff',2.6)}
+    S('M18 40 L26 50 L21 52 L30 66','','#8fd0ff',2.6)+S('M82 40 L74 50 L79 52 L70 66','','#8fd0ff',2.6)},
+  '両儀式':{a:'#0a0c18',b:'#5aa0ff',c:'#dfe8ff',w:'見開いた蒼い眼と、それを断つ一本の死の線、散る椿の花弁',
+   m:S('M14 50 Q50 20 86 50 Q50 80 14 50Z','#121a30','#5aa0ff',2.4)+C(50,50,13,'#1c3a80','#9fc4ff',2)+C(50,50,5,'#dfe8ff')+
+    S('M20 84 L82 16','','#dfe8ff',2.2)+S('M24 80 L78 20','','#5aa0ff99',1)+
+    [[22,26],[78,78],[30,86]].map(([x,y],i)=>S(`M${x} ${y} q4 -6 8 0 q-4 6 -8 0Z`,'#d04060','#ff9ab0',.8)).join('')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
