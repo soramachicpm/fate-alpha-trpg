@@ -259,6 +259,18 @@ function dmBoth(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,
   [DMR,DMY].forEach((col,i)=>proj(c,behind(c,(i?1:-1)*50,20),B,SPEAR(col,'#3a1408'),{w:130,h:16,dur:380,dl:500+i*120,arc:i?-.4:.4}));
   later(1000,()=>{for(let i=0;i<12;i++)beamDeg(c,B,i*30,RND(50,100),i%2?DMY:DMR,0);c.hit(c.o);c.flash()});ring(c,B,DMY,180,700,1000,3);
   text(c,'双槍・紅黄の薔薇',{y:.1,size:Math.min(24,c.W/13),dur:1600,dl:150,col:'#fff2d0',glow:DMR});return done(1700)}
+/* 呪腕のハサン：黒い短刀（ダーク）と、影から伸びる呪いの腕が心臓を掴む（妄想心音） */
+const HSB='#b0203c';
+const DRK=()=>SW('#1a1a22','#3a2030','#601830');
+function hsDarks(c,n=3){for(let i=0;i<n;i++){const p=behind(c,(i-(n-1)/2)*40,18);proj(c,p,{x:c.B.x+RND(-18,18),y:c.B.y+RND(-10,10)},DRK(),{w:46,h:10,dur:200,dl:i*70})}later(200,()=>{c.hit(c.o);c.snd('slash')});return done(300+n*70)}
+function hsShade(c){an(E(c,'',{...at(c.A,120,120),borderRadius:'50%',background:'radial-gradient(circle,#000c,#0000 70%)'}),[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.3)',offset:.5},{opacity:0,transform:'scale(1.6)'}],700);return done(0)}
+function zabaniya(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#2a0010cc,#000e 80%)',2200,0,.9);
+  parts(c,A,20,{col:'#600018',inward:1,r:150,dur:700});glow(c,A,'#400010',120,800);
+  beam(c,A,B,{w:22,col:'#14080c',over:0,dl:600,dur:700,bg:'linear-gradient(180deg,#000,#3a0818 40%,#601830 50%,#3a0818 60%,#000)'});
+  const h=E(c,`<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 84 L18 50 A16 16 0 0 1 50 26 A16 16 0 0 1 82 50Z" fill="${HSB}" stroke="#ff8090" stroke-width="3"/></svg>`,at(B,70,70));
+  an(h,[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1.1)',offset:.35},{opacity:1,transform:'scale(1)',offset:.6},{opacity:0,transform:'scale(.2)'}],1300,600);
+  later(1350,()=>{c.flash();c.hit(c.o);c.snd('break')});ring(c,B,HSB,140,500,1350,4);
+  text(c,'妄想心音',{y:.1,size:Math.min(26,c.W/12),dur:1800,dl:200,col:'#ffe0e6',glow:HSB});return done(2100)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -267,7 +279,7 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
@@ -283,9 +295,10 @@ const ATK=[
  [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/流水の太刀/,c=>kjFlow(c,2)],[/虚の構え/,c=>kjFlow(c,1)],[/物干し竿/,c=>G.slash(c,KJB)],
  [/鉄甲作用/,c=>kKeys(c,1,1)],[/^黒鍵$/,c=>kKeys(c,3)],[/黒鍵の投擲/,c=>kKeys(c,1)],[/猛虎硬爬山/,c=>kFist(c,1)],[/^八極拳$/,c=>kFist(c)],[/震脚/,c=>(ring(c,c.A,KRC,140,400,0,3),kFist(c))],
+ [/ダーク投擲/,c=>hsDarks(c,3)],[/影からの投擲/,c=>hsDarks(c,1)],[/背後からの一刺し|^短刀$/,c=>G.slash(c,HSB)],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
 const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
- [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
+ [/魔眼/,mystic],[/気配遮断/,hsShade],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
  np:a=>find(NP,a),

@@ -63,7 +63,11 @@
     S('M50 84v10 M45 88h10','','#b48c6a',2.2)},
   'ディルムッド':{a:'#0e2418',b:'#ff3a5a',c:'#ffd23a',w:'交差する紅と黄の二本の槍と、その間に咲く一輪の薔薇（二槍の騎士）',
    m:[[-35,'#ff3a5a'],[35,'#ffd23a']].map(([r,col])=>`<g transform="rotate(${r} 50 50)">${S('M49 20h2v66h-2z','#c8b890')}${S('M50 8 L55 22 L50 19 L45 22Z',col,col,1)}</g>`).join('')+
-    rot(5,()=>S('M50 50 Q44 38 50 32 Q56 38 50 50Z','#c8304a','#ff8098',1))+C(50,50,5,'#ffd23a','#fff2c0',1.2)+S('M30 78 Q50 70 70 78','','#4a8a5a',2.4)}
+    rot(5,()=>S('M50 50 Q44 38 50 32 Q56 38 50 50Z','#c8304a','#ff8098',1))+C(50,50,5,'#ffd23a','#fff2c0',1.2)+S('M30 78 Q50 70 70 78','','#4a8a5a',2.4)},
+  '呪腕のハサン':{a:'#120810',b:'#b0203c',c:'#d8ccb8',w:'影から伸びる細く長い腕が掴もうとする心臓と、三本の黒い短刀（呪いの腕の暗殺者）',
+   m:S('M50 66 L34 50 A9 9 0 0 1 50 38 A9 9 0 0 1 66 50Z','#b0203c','#ff8090',1.6)+
+    S('M14 88 C24 76 26 70 30 62 C33 56 36 54 40 54','','#8a7480',6)+S('M40 54 l4 -6 M40 54 l6 -2 M40 54 l5 2','','#8a7480',2.6)+
+    [-40,0,40].map(r=>`<g transform="rotate(${r} 50 50)">`+S('M50 6 L53 18 L50 26 L47 18Z','#d8ccb8')+S('M46 26h8','','#b0203c',2)+'</g>').join('')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
