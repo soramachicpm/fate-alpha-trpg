@@ -234,7 +234,12 @@ const boardHTML=()=>`<div class="arena" id="arena"><div class="slot" id="s-top">
   <div class="dice" id="dice"><div class="t"><span id="dn">判定</span><b id="dr"></b></div><div class="g"><div class="z" id="dz" style="width:0"></div><div class="z s" id="ds" style="width:0"></div><div class="f"></div><div class="n" id="dneedle" style="left:0"></div></div></div></div>
   <div class="slot" id="s-bot"></div><div id="fxl" aria-hidden="true"></div></div><div class="logbar"><span class="num">戦闘ログ</span><span class="lgb"><button class="btn small" id="lgx" aria-expanded="false">ログを広げる</button><button class="btn small" id="lgt">${OPT.full?'簡易表示':'ダイスの詳細も表示'}</button></span></div><div class="log${OPT.full?'':' brief'}" id="log" aria-live="polite"></div>`;
 const logX=on=>{if(!document.body)return;document.body.classList.toggle('logx',!!on);const b=$('#lgx');if(b){b.textContent=on?'閉じる':'ログを広げる';b.setAttribute('aria-expanded',on?'true':'false')}const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
-if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('logx'))logX(0)})}
+/* Esc：前の画面に戻る（作者の依頼 2026-12-08）。開いている物を先に閉じる（ガイド＞ログの全画面＞説明の吹き出し）。
+   戻り先は今の画面の data-esc のボタン（準備→タイトル、追加・サバイバルの準備→戻る、令呪・昼の行動の「やめる」、決着→キャラ選択）。戦闘中は無し（戦いを捨てない）。文字の入力中は効かない */
+if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;
+  if(document.body.classList.contains('logx')){logX(0);return}const tip=$('#tip');if(tip&&tip.classList.contains('on')){tip.classList.remove('on');return}
+  const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)){a.blur();return}
+  const b=document.querySelector('#ctl [data-esc]:not([disabled])');if(b){e.preventDefault();b.click()}})}
 if(document.addEventListener)document.addEventListener('click',e=>{if(e.target.closest('#lgx')){logX(!document.body.classList.contains('logx'));return}if(e.target.closest('#lgt')){OPT.full=!OPT.full;$('#log').classList.toggle('brief',!OPT.full);$('#lgt').textContent=OPT.full?'簡易表示':'ダイスの詳細も表示'}
   if(e.target.closest('#snd')){SFX.on=!SFX.on;updHud();snd('click')}
   const tp=e.target.closest('[data-tip]'),tip=$('#tip');if(tp&&tip){tip.textContent=tp.dataset.tip;tip.classList.add('on');clearTimeout(tip._t);tip._t=setTimeout(()=>tip.classList.remove('on'),3500)}});
@@ -252,7 +257,7 @@ function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.f
   const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');d.textContent=`間合い${party()?'（'+dm.c.name.slice(0,6)+'↔'+opp(dm).c.name.slice(0,6)+'）':''}：${dn?'遠い':'近い'}`}updHud()}
 function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
   if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(-?\d+)%）$/);if(x){o.pc=Math.max(0,+x[1])+'%';o.b=o.b.replace(/（-?\d+%）$/,'')}});
-  const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
+  const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}${o.esc||o.id==='__back'?' data-esc="1"':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
   const TO=['攻撃','バフ','回復・他'],tabs=[...new Set(opts.filter(o=>o.tab).map(o=>o.tab))].sort((x,y)=>TO.indexOf(x)-TO.indexOf(y)),ix=opts.map((o,i)=>[o,i]);
   const render=()=>{let h=`<h3>${title}</h3>${cfg.coach&&window.Guide?Guide.coach(cfg.coach):''}${cfg.head||''}`;
     if(tabs.length>1){if(!tabs.includes(OPT.tab))OPT.tab=tabs[0];const fx=ix.filter(([o])=>!o.tab);
@@ -677,7 +682,7 @@ async function playerTurn(m,o){OPT.tab='攻撃';while(!G.over){o=opp(m);const op
   if(id==='__esc'){await flee(m);return}
   if(id==='__ms'){await mSup(m,o);if(G.over)return;continue}
   if(id==='__tg'){const F=foes(m);m.tgt=F[(F.indexOf(o)+1)%F.length];draw();continue}
-  if(id==='__cs'){const k=await ask(`令呪（残り${m.cs}画）：何を命じる？`,Object.keys(CS).map(k=>({id:k,b:CS[k].b,s:CS[k].s,dis:!csOK(m,k)})).concat([{id:'x',b:'やめる'}]),{coach:'cs'});if(k!=='x'){snd('sp');await useCS(m,o,k)}if(G.over)return;continue}if(id==='__fl'){await flurry(m,o);return}const a=m.c.acts.find(x=>x.name===id);
+  if(id==='__cs'){const k=await ask(`令呪（残り${m.cs}画）：何を命じる？`,Object.keys(CS).map(k=>({id:k,b:CS[k].b,s:CS[k].s,dis:!csOK(m,k)})).concat([{id:'x',b:'やめる',esc:1}]),{coach:'cs'});if(k!=='x'){snd('sp');await useCS(m,o,k)}if(G.over)return;continue}if(id==='__fl'){await flurry(m,o);return}const a=m.c.acts.find(x=>x.name===id);
   if(chant(m,a)){await doAtk(m,o,a);return}
   if(a.kind==='ally'){await useAlly(m,a);continue}
   if(a.kind==='buff')await buff(m,a);else if(a.kind==='heal'||a.kind==='aim'){await buff(m,a);return}else{await doAtk(m,o,a);return}}}
@@ -820,7 +825,7 @@ async function run(){const g=G;g.dd={};G.f.forEach((x,i)=>{if(x.team==null)x.tea
   G.cur=null;draw();log(draw60?(g.retreat?'撤退により決着つかず':g.maxRd&&!g.over?'小競り合い':g.over?'相打ち':'60ラウンドで決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,'sys');
   const pl=G.f.find(x=>!x.ai);cutIn(draw60?'drw':!pl||wt===pl.team?'win':'lose',draw60?'<small>DRAW</small>決着つかず':!pl?`<small>WINNER</small>${tn(wt)}`:wt===pl.team?'<small>VICTORY</small>勝利':'<small>DEFEAT</small>敗北',3200);snd(!pl||draw60?'page':wt===pl.team?'win':'lose');if(!g.surv&&pl)recBattle(pl.c.name,draw60?'d':wt===pl.team?'w':'l');
   if(g.surv){await ask(draw60?(g.retreat?'撤退':'決着つかず'):`${tn(wt)}の${judge?'判定':''}勝利`,[{id:'n',b:'夜を続ける',k:'main'}],{head:recap()});g.done(wt,g.rd);return}
-  const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る'},{id:'title',b:'タイトルへ'}],{head:recap()});r==='again'?start():r==='menu'?menu():title()}
+  const r=await ask(draw60?'引き分け':`決着：${tn(wt)}の勝利`,[{id:'again',b:'同じ設定でもう一戦',k:'main'},{id:'menu',b:'キャラ選択に戻る',esc:1},{id:'title',b:'タイトルへ'}],{head:recap()});r==='again'?start():r==='menu'?menu():title()}
 function F(c,ai){c={...c,acts:c.acts.slice()};return{c,ai,sum:null,pend:[],prevAtk:null,atkThis:null,lastAct:null,hp:c.hp*OPT.hpMul,max:c.hp*OPT.hpMul,mp:c.mp,shield:c.shield||0,states:Object.fromEntries((c.passives||[]).map(p=>['P:'+p.name,{left:Infinity,fx:p.fx}])),
   cs:OPT.cs?3:0,tmp:{dmg:[]},used:{},bt:{},half:0,halfNext:0,last:null,fat:0,stun:0,stunImm:0,pen:0,aim:0,burn:0,rr:c.reroll?1:0,gl:(c.guts||[]).map(g=>g.max)}}
 const lineup=ai=>{const f=[F(ROSTER[OPT.a],ai||OPT.ctl!=='a'),F(ROSTER[OPT.b],ai||OPT.ctl!=='b')];f[0].team=0;f[1].team=1;
@@ -854,7 +859,7 @@ function detail(i){const r=ROSTER[i];if(!r)return'';const memo=window.AI&&AI.mem
 let PICK='a',SHOW=null;const uiOpen=k=>{try{return !!(JSON.parse(localStorage.getItem('seihai-ui'))||{})[k]}catch(e){return false}};
 function menu(){G=null;setBattle(0);if(document.body)document.body.classList.remove('sv');$('#board').innerHTML='';const c=$('#ctl');const A=ROSTER[OPT.a],B=ROSTER[OPT.b];if(OPT.a2==null)OPT.a2=-1;if(OPT.b2==null)OPT.b2=-1;if(SHOW===null||!ROSTER[SHOW])SHOW=OPT[PICK]>=0?OPT[PICK]:OPT.a;
   const who=k=>k.length>1?'味方・AI':OPT.ctl===k?'あなた':'AI',lab=k=>k.length>1?k[0].toUpperCase()+'の味方':k.toUpperCase(),slot=(k,r)=>`<div class="slotb${PICK===k?' on':''}" data-p="slot:${k}" role="button" tabindex="0" aria-pressed="${PICK===k}"><span class="num">${lab(k)} ・ ${who(k)}</span>${r?`<span class="sig">${esc(r.cls)}</span><br><b>${esc(r.name)}</b>`:'<span class="sig" style="opacity:.35">＋</span><br><b class="num">なし</b>'}</div>`;
-  c.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:22px">対戦の準備</h2><span class="lgb"><button class="btn small" data-guide="1">遊び方</button><button class="btn small" data-p="title">タイトル</button></span></div>
+  c.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:22px">対戦の準備</h2><span class="lgb"><button class="btn small" data-guide="1">遊び方</button><button class="btn small" data-p="title" data-esc="1">タイトル</button></span></div>
   <div class="slots" style="margin-top:12px">${slot('a',A)}<span class="vs">VS</span>${slot('b',B)}${slot('a2',ROSTER[OPT.a2])}<span class="num" style="text-align:center">味方</span>${slot('b2',ROSTER[OPT.b2])}</div>
   <p class="num" style="margin:8px 0 0">${lab(PICK)}の枠を選び中：下の印章をタップ${PICK.length>1?'（味方は任意。2対1・2対2になる）':''}</p>
   <div class="pickgrid">${PICK.length>1?`<button class="pk${OPT[PICK]<0?' a':''}" data-p="pick:-1"><span class="sig" style="opacity:.35">－</span>なし</button>`:''}${ROSTER.map((r,i)=>`<button class="pk${i===OPT.a||i===OPT.a2?' a':''}${i===OPT.b||i===OPT.b2?' b':''}" data-p="pick:${i}" aria-pressed="${OPT[PICK]===i}" aria-label="${esc(r.name)}${i===OPT.a?'（A）':i===OPT.b?'（B）':i===OPT.a2?'（Aの味方）':i===OPT.b2?'（Bの味方）':''}"><span class="sig">${esc(r.cls)}</span>${esc(r.name)}${r.boss?'<small>ボス</small>':r.custom?'<small>追加</small>':''}</button>`).join('')}</div>
@@ -888,7 +893,7 @@ function report(ch){const warn=[];if(!ch.hp)warn.push('ステータス行（HP:�
 function editor(src){G=null;setBattle(0);$('#board').innerHTML='';const c=$('#ctl');let parsed=null;const cu=loadCustom();
   c.innerHTML=`<h3>パレットからキャラを追加</h3><p class="lead">先頭に「名前:〇〇 クラス:〇 HP:〇〇 MP:〇〇 装甲:〇 SP:〇〇 回避:〇〇」の1行を入れて、ココフォリアのパレットをそのまま貼り付けます。</p>
   <textarea id="pt" rows="14" spellcheck="false">${esc(src||TEMPLATE)}</textarea>
-  <div class="btns" style="margin-top:10px"><button class="btn main" data-e="parse">読み込む</button><button class="btn" data-e="save" id="sv" disabled><b>保存して登録</b><small>このブラウザに保存</small></button><button class="btn" data-e="back"><b>戻る</b></button></div><div id="rep"></div>`;
+  <div class="btns" style="margin-top:10px"><button class="btn main" data-e="parse">読み込む</button><button class="btn" data-e="save" id="sv" disabled><b>保存して登録</b><small>このブラウザに保存</small></button><button class="btn" data-e="back" data-esc="1"><b>戻る</b></button></div><div id="rep"></div>`;
   const doParse=()=>{parsed=Palette.parse($('#pt').value);$('#rep').innerHTML=report(parsed)+(cu[parsed.name]?`<div class="btns" style="margin-top:8px"><button class="btn" data-e="del"><b>追加した「${esc(parsed.name)}」を削除</b></button></div>`:'');$('#sv').disabled=false};
   if(src)doParse();
   c.onclick=e=>{const t=e.target.closest('[data-e]');if(!t||t.disabled)return;const p=t.dataset.e;

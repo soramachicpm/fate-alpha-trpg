@@ -81,7 +81,7 @@ async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).fi
   <label>原作のマスター</label><div class="btns tri">${[['some','おまかせ','その英霊が出たら半々で'],['all','いつも','その英霊には必ず'],['off','出さない','全員を生成']].map(([k,b,t])=>`<button class="btn pick${CNM()===k?' on':''}" data-cn="${k}"><b>${b}</b><small>${t}</small></button>`).join('')}</div>
   <p class="num" style="margin:2px 0 8px">遠坂凛・衛宮士郎などが、原作の英霊と組んで現れる（あなたがなることも）</p>
   <label for="svme">召喚するサーヴァント（同じクラスは1騎まで。7騎目はイレギュラー）</label><select id="svme"><option value="-1">ランダム</option>${L.map(([r,i])=>`<option value="${i}">${esc(r.cls)}：${esc(r.name)}</option>`).join('')}</select>
-  <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back"><b>戻る</b></button></div>`;
+  <div class="btns" style="margin-top:14px"><button class="btn main" data-s="go">召喚する</button><button class="btn" data-s="back" data-esc="1"><b>戻る</b></button></div>`;
   c.onclick=e=>{const cb=e.target.closest('[data-cn]');if(cb){try{localStorage.setItem('seihai-canon',cb.dataset.cn)}catch(x){}c.querySelectorAll('[data-cn]').forEach(x=>x.classList.toggle('on',x===cb));return}const mb=e.target.closest('[data-map]');if(mb){MAP=MAPS.find(m=>m.file===mb.dataset.map);c.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('on',x===mb));return}
     const t=e.target.closest('[data-s]');if(!t)return;c.onclick=null;if(t.dataset.s==='back')return E().title();
     const v=+$('#svme').value;start({me:v<0?L[Math.floor(Math.random()*L.length)][1]:v})}}
@@ -383,7 +383,7 @@ function end(){const al=alive();if(al.length===2&&al[0].ally===al[1]){al[0].ally
   E().recSurv(!!(w&&w.me),w&&w.me?1:SV.rank||0);
   if(w){const g=document.createElement('div');g.className='grail';g.setAttribute('role','dialog');g.innerHTML=`<div class="cup"></div><h2>聖杯顕現</h2><p>${w.me?`${esc(SV.me.name)}と${esc(w.c.name)}が、最後の1組として聖杯を手にした`:`聖杯は${esc(w.c.name)}${w.stray?'':'のマスター'}の手に渡った`}</p><p class="num">${SV.day}日目 ・ タップで閉じる</p>`;g.onclick=()=>g.remove();document.body.appendChild(g);E().snd(w.me?'win':'lose')}
   (async()=>{if(w&&w.me){const k=await ask(`満ちた聖杯が目の前にある。何を願う？`,Object.entries(WISH).map(([k,v])=>({id:k,b:v[0],s:v[1]})));document.querySelectorAll('.grail').forEach(g=>g.remove());SV.news.push(WISH[k][2].replace('{s}',esc(w.c.name)).replace('{m}',esc(SV.me.name)));board()}
-  ask(w&&w.me?`聖杯を手にした——${esc(SV.me.name)}と${esc(w.c.name)}の勝利`:w&&w.stray?`最後に残ったのは主なきサーヴァント、${esc(w.c.name)}だった`:`聖杯を手にしたのは${w?esc(w.c.name)+'のマスター':'誰もいない'}`,[{id:'again',b:'もう一度召喚する',k:'main'},{id:'menu',b:'タイトルへ'}]).then(r=>{document.querySelectorAll('.grail').forEach(g=>g.remove());r==='again'?setup():E().title()})})();return true}
+  ask(w&&w.me?`聖杯を手にした——${esc(SV.me.name)}と${esc(w.c.name)}の勝利`:w&&w.stray?`最後に残ったのは主なきサーヴァント、${esc(w.c.name)}だった`:`聖杯を手にしたのは${w?esc(w.c.name)+'のマスター':'誰もいない'}`,[{id:'again',b:'もう一度召喚する',k:'main'},{id:'menu',b:'タイトルへ',esc:1}]).then(r=>{document.querySelectorAll('.grail').forEach(g=>g.remove());r==='again'?setup():E().title()})})();return true}
 const WISH={flesh:['サーヴァントの受肉','英霊を現世に留める','聖杯の光が{s}を包み、英霊は確かな肉体を得た。{m}と{s}の新しい日々が始まる'],
   own:['自分の願いを叶える','万能の願望機に、マスター自身の願いを託す','{m}の願いは聖杯に聞き届けられた。その代償を知る者は、まだいない'],
   break:['聖杯を破壊する','この戦いを二度と繰り返させない','{s}の一撃が聖杯を砕いた。街を覆っていた魔力の霧が晴れ、聖杯戦争は終わりを告げた']};
