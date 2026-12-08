@@ -3,14 +3,14 @@ window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
 const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',domGuard:()=>'領域の必中を防ぐ',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
   evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定+${v}`,hitUp:v=>`命中+${v}`,
-  oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',noSo:()=>'相殺不可',
+  oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',copyW:()=>'武器（剣・飛び道具）を奪う',noSo:()=>'相殺不可',
   ignArmor:()=>'装甲無視',halfArmor:()=>'装甲半減',ignShield:()=>'シールド無視',halfSo:()=>'相殺値半減',execute:v=>`残りHP${v}以下で即死`,
   armorUp:v=>`装甲+${v}`,soUp:v=>`相殺値+${v}`,cut:v=>`被ダメージ×${v}`,vuln:v=>`相手の被ダメージ×${v}`,selfNoEva:()=>'自分は回避不可',cutNP:v=>`宝具は×${v}`,nbOnly:()=>'新しい戦闘だけ',heavy:()=>'重い',fast:()=>'速い',brk:()=>'崩し',quick:()=>'溜め不要',noAtk:()=>'その間は攻撃できない',form:()=>'本気モードへ移行',meleeImm:()=>'近接攻撃を自動回避',healBlock:v=>`相手のHP回復を${v}T封印`,permBind:v=>`${v.join('・')}は脱出不可で永続`,halfShield:()=>'シールド半減',vsUp:v=>`格上には判定-${v}`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
   ally:()=>'味方用（1対1では使えない）',cover:()=>'味方のダメージを肩代わり',allyArmor:v=>`味方の装甲+${v}`,hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
-const NOOP=/^(通常攻撃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
+const NOOP=/^(通常攻撃|宝具|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];let sm;
   if((sm=note.match(/([^\s:\/\[]+)\[HP\s*(\d+)\s*\/\s*MP\s*(\d+)\]\s*顕現/))){f.summon={name:sm[1],hp:+sm[2],mp:+sm[3]};note=note.replace(sm[0],'')}
@@ -43,7 +43,7 @@ function fx(note){
     t(/命中\s*\+\s*(\d+)/,m=>f.hitUp=+m[1]);
     t(/回避.{0,3}相殺(?:判定)?\s*-\s*(\d+)/,m=>f.oppDef=+m[1])||t(/回避[^+\-]{0,14}-\s*(\d+)/,m=>f.oppEva=+m[1])||t(/相殺[^+\-]{0,14}-\s*(\d+)/,m=>f.oppSo=+m[1]);
     t(/(?:耐久|シールド)\s*(\d+)/,m=>f.shield=+m[1]);
-    t(/コピー/,()=>f.copy=1);
+    t(/コピー/,()=>f.copy=1);t(/武器を?(?:奪|拾|掴)/,()=>{f.copy=1;f.copyW=1}); // ナイト・オブ・オーナー：剣だけでなく飛び道具も
     t(/相殺不可|相殺を?[^\/]{0,12}?(?:無視|一切)/,()=>f.noSo=1);
     t(/装甲[^\/]*?(?:無視|一切)/,()=>f.ignArmor=1)||t(/装甲値?\s*半減/,()=>f.halfArmor=1);
     t(/シールド[^\/]*?(?:無視|一切|無効)/,()=>f.ignShield=1);

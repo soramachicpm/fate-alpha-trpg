@@ -51,6 +51,12 @@ function honkai(p,q){if(rel(p,q)>-.5&&!(mOf(p)&&q.m&&relM(p.m,q.m)<=-.5))return;
 /* 宿敵の名乗り：相手を知ったマスターが、どうしても相容れない相手を宿敵と定める（1日2件まで） */
 function rivals(){let n=0;for(const p of shuffle(alive().filter(x=>mOf(x))))for(const q of alive().filter(x=>x!==p&&mOf(x))){if(n>=2)return;const k=p.m.uid+'>'+q.m.uid;
     if(SV.riv[k]||!knows(p,q)||rel(p,q)>-.5)continue;SV.riv[k]=1;if(!seen(p,q))continue;n++;SV.news.push(`宿敵：${esc(spk(p))}「${say(p,'宿敵',q).replace(/^「|」$/g,'')}」`)}}
+/* 英霊どうしの原作の因縁（2026-12-08、Claude案）：英霊が相手の真名を知ると、一度だけ因縁の報せが出て、マスター同士の関係が少し険しくなる（宿敵になりやすい）。
+   報せは、あなたが両方の真名を知っている時だけ（正体を漏らさない）。[英霊, 相手の英霊, 台詞, 関係の変化] */
+const SRT=[['スカサハ','クー・フーリン','セタンタ……お前もこの戦いに呼ばれたか。ならば、師として最後まで見届けよう',-.3],
+ ['クー・フーリン','スカサハ','師匠まで来てやがるとはな。……上等だ、今度こそ超えてやる',-.3]];
+function servTies(){if(!SV.st)SV.st={};for(const[a,b,t,d]of SRT){const p=alive().find(x=>x.c.name===a),q=alive().find(x=>x.c.name===b);if(!p||!q)continue;const k=a+'>'+b;
+  if(SV.st[k]||!knowsName(p,q))continue;SV.st[k]=1;grudge(p,q,d);if(SV.auto||(p.me||p.tn)&&(q.me||q.tn))SV.news.push(`因縁：${esc(nm(p))}「${esc(t)}」`)}}
 const isRiv=(p,q)=>mOf(p)&&mOf(q)&&rel(p,q)<=-.5;
 const canBase=(p,n)=>n.for.length&&(n.for.includes('*')||n.for.includes(p.pos))&&(n.kind!=='manor'||p.home===n.id)&&!alive().some(q=>q!==p&&q.base===n.id);
 function recover(p,h,m){p.hp=Math.min(mx(p),p.hp+Math.round(mx(p)*h));p.mp=Math.min(p.c.mp,p.mp+Math.round(p.c.mp*m))}
@@ -101,7 +107,8 @@ async function start(o){await loadMaps();if(window.Masters)await Masters.load();
   /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1
      原作のマスター：その英霊が召喚されたら、設定の確率（おまかせ50%・いつも・出さない）で決まった人物が現れる。枠が空いていなければ普通に生成 */
   const cp={some:.5,all:1,off:0}[o.canon||CNM()]??.5,pool=SEATS.slice(),seats=new Array(sv.length),want=new Array(sv.length);
-  if(window.Masters&&Masters.canonFor)shuffle(sv.map((i,k)=>k)).forEach(k=>{const c=shuffle(Masters.canonFor(R[sv[k]].name).slice())[0];if(!c||Math.random()>=cp)return;const st=(Masters.P().aff.find(a=>a.name===c.aff)||{}).seat,j=pool.indexOf(st);if(j<0)return;pool.splice(j,1);seats[k]=st;want[k]=c});
+  const svN=new Set(sv.map(i=>R[i].name)); /* 英霊として出ている人物（言峰綺礼など）は原作のマスターとして重ねて出さない */
+  if(window.Masters&&Masters.canonFor)shuffle(sv.map((i,k)=>k)).forEach(k=>{const c=shuffle(Masters.canonFor(R[sv[k]].name).slice())[0];if(!c||svN.has(c.name)||Math.random()>=cp)return;const st=(Masters.P().aff.find(a=>a.name===c.aff)||{}).seat,j=pool.indexOf(st);if(j<0)return;pool.splice(j,1);seats[k]=st;want[k]=c});
   shuffle(pool);for(let k=0;k<sv.length;k++)if(!seats[k])seats[k]=pool.shift();
   const used=new Set(),ms=seats.map((st,k)=>window.Masters?(want[k]?Masters.canon(want[k],used):Masters.gen(st,used)):null);
   const homes={};Object.entries(MAP.homes).forEach(([k,v])=>homes[k]=shuffle(v.slice()));
@@ -127,9 +134,9 @@ const grail=()=>SV.ps.filter(p=>!p.alive).length,finalNode=()=>node(MAP.final)||
 const UIK='seihai-ui',ui=()=>{try{return JSON.parse(localStorage.getItem(UIK))||{}}catch(e){return{}}};
 if(document.addEventListener)document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.ui)return;const o=ui();o[d.dataset.ui]=d.open;try{localStorage.setItem(UIK,JSON.stringify(o))}catch(x){}},true);
 /* 朝の報せ：種類ごとにアイコンを付け、あなたに関わる報せを目立たせる */
-const NK=[[/^(宿敵|復讐|本懐|最期)：/,'因','rd'],[/^主従：|命令を拒|令呪で.*(従わせ|縛り直)/,'従','gd'],[/^(出会い|噂)：/,'会','tl'],[/^(失踪事件|昏睡事件)：|人々を攫った/,'件','rd'],[/密書|偵察|使い魔/,'偵','tl'],[/討伐令|監督役|警告/,'監','gd'],[/暗殺|傷を負|命を落|命を/,'暗','rd'],[/同盟|証文/,'盟','gd'],[/はぐれ|再契約|保護/,'契','tl'],[/夜|戦い|撃破|脱落|聖杯|退い|撤退/,'戦','rd']];
+const NK=[[/^(宿敵|復讐|本懐|最期|因縁)：/,'因','rd'],[/^主従：|命令を拒|令呪で.*(従わせ|縛り直)/,'従','gd'],[/^(出会い|噂)：/,'会','tl'],[/^(失踪事件|昏睡事件)：|人々を攫った/,'件','rd'],[/密書|偵察|使い魔/,'偵','tl'],[/討伐令|監督役|警告/,'監','gd'],[/暗殺|傷を負|命を落|命を/,'暗','rd'],[/同盟|証文/,'盟','gd'],[/はぐれ|再契約|保護/,'契','tl'],[/夜|戦い|撃破|脱落|聖杯|退い|撤退/,'戦','rd']];
 /* 報せは「今日の1件」を大きく、残りは折りたたむ（2026-12-08 作者承認の提案4）。あなたに関わる・物語が動く報せほど上に */
-const NPR=n=>(/あなた/.test(n)?10:0)+(/^敗走：/.test(n)?15:0)-(/^(あなたは休息|工房を強化|拠点を「|3日間)/.test(n)?9:0)+(/討伐令|決戦/.test(n)?6:0)+(/^(宿敵|復讐|本懐|最期)：/.test(n)?5:0)+(/脱落|勝利|相打ち/.test(n)?4:0)+(/同盟|裏切|奇襲/.test(n)?3:0)+(/真名|密書/.test(n)?2:0)-(/^噂：|警告|起きなかった|おまかせ/.test(n)?3:0);
+const NPR=n=>(/あなた/.test(n)?10:0)+(/^敗走：/.test(n)?15:0)-(/^(あなたは休息|工房を強化|拠点を「|3日間)/.test(n)?9:0)+(/討伐令|決戦/.test(n)?6:0)+(/^(宿敵|復讐|本懐|最期|因縁)：/.test(n)?5:0)+(/脱落|勝利|相打ち/.test(n)?4:0)+(/同盟|裏切|奇襲/.test(n)?3:0)+(/真名|密書/.test(n)?2:0)-(/^噂：|警告|起きなかった|おまかせ/.test(n)?3:0);
 const nwP=n=>{const k=NK.find(([r])=>r.test(n))||[0,'報',''];return`<p class="nw ${k[2]}${/あなた/.test(n)?' me':''}"><i>${k[1]}</i><span>${n}</span></p>`};
 const newsHTML=()=>{const L=SV.news.map((n,i)=>[n,i]).sort((a,b)=>NPR(b[0])-NPR(a[0])||a[1]-b[1]).map(([n])=>n),top=L[0],rest=L.slice(1);
   return`<details class="news pnl" data-ui="news" ${ui().news===false?'':'open'}><summary><h3>${SV.ph==='day'?'今日の出来事':'朝の報せ'}<small>${SV.day}日目 ・ ${SV.news.length}件</small></h3></summary>${SV.over?`<div class="nws all">${L.map(nwP).join('')}</div>`:`<div class="nwt">${nwP(top)}</div>${rest.length?`<details class="nwm" data-ui="nwm" ${ui().nwm?'open':''}><summary>ほかの報せ ${rest.length}件</summary><div class="nws">${rest.map(nwP).join('')}</div></details>`:''}`}</details>`};
@@ -289,7 +296,7 @@ const EVK={eat:['魂食い','街の人々から魔力を吸う：MP全回復・H
 const evilKind=p=>{const c=MB(p,'cruel');return c>=.75&&p.hp<mx(p)*.6?'bar':c>=.6&&p.ws<3?'kid':'eat'};
 async function day(){SV.ph='am';if(end())return;const al=alive();
   al.filter(p=>!p.stray).forEach(p=>recover(p,.1,.1+node(p.base).ley*.1));
-  await strays();if(end())return;mutiny();if(end())return;share();overseer();await diplomacy();rivals();cpuMeet();SV.mt=[];
+  await strays();if(end())return;mutiny();if(end())return;share();overseer();await diplomacy();rivals();servTies();cpuMeet();SV.mt=[];
   al.filter(p=>p.alive&&LET(p)&&!p.stray).forEach(p=>{const u=shuffle(alive().filter(q=>q!==p&&!(knows(p,q)&&knowsName(p,q))))[0];if(u){learn(p,u);if(p.me){const g=gainMe(u,50);SV.news.push(`監督役からの密書：${esc(sn(u))}の拠点は「${esc(node(u.base).name)}」${g}`)}else gain(p,u,50)}}); /* 密書は拠点＋情報値50 */
   const me=meP();
   if(SV.omk>0){SV.omk--;const why=!me?'':me.hp<mx(me)*.5?'HPが半分を切った':me.mhp<=1?'マスターの体力が残り1':SV.bounty===me.id?'あなたに討伐令が出た':alive().length<=2?'残り2騎になった':'';
