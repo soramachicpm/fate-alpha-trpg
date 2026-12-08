@@ -49,7 +49,11 @@
   '蒼崎青子':{a:'#06122e',b:'#3a8cff',c:'#bfe4ff',w:'時を刻む青い環と、そこから放たれる三つの魔弾（青の魔法使い）',
    m:C(50,50,30,0,'#3a8cff',4)+rot(12,i=>S(i%3?'M49 22h2v5h-2z':'M48 20h4v8h-4z','#bfe4ff'))+
     S('M50 50 L50 30','','#bfe4ff',3)+S('M50 50 L64 58','','#bfe4ff',3)+C(50,50,4,'#3a8cff','#bfe4ff',1.5)+
-    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')}
+    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')},
+  '伏黒恵':{a:'#07080e',b:'#5a6cff',c:'#d8dcf0',w:'足元の影だまりから立ち上がる狼の影と、それを囲む十の点（影から式神を呼ぶ術師）',
+   m:S('M18 72 Q50 62 82 72 Q50 84 18 72Z','#141830','#5a6cff',1.6)+rot(10,i=>C(50,16,i%5?2:3,i%5?'#5a6cff':'#d8dcf0'))+
+    S('M36 70 L38 44 L32 30 L42 38 L50 34 L58 38 L68 30 L62 44 L64 70 Q50 60 36 70Z','#1c2040','#d8dcf0',1.6)+
+    S('M43 47 L47 49 M57 47 L53 49','','#8fa0ff',2.2)+S('M46 58 L50 62 L54 58','','#d8dcf0',1.4)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
