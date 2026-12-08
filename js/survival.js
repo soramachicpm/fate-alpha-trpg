@@ -406,9 +406,9 @@ async function night(){const al=alive(),me=meP();let mine=me&&me.base;const fin=
   const gn=grail();if(gn>(SV.gn||0)){SV.news.push(`聖杯に英霊の魂が注がれた（${gn}/${SV.ps.length-1}）`);SV.gn=gn}
   SV.day++;if(SV.day>40){SV.over=true;return}return day()}
 
-/* 撃破すると霊基が強くなる（2026-12-08 提案6）。あなたは3つから1つ選び、CPUは同じ表から無作為に。サバイバルだけ（総合勝率には関係しない） */
-const UPS=[{id:'hp',b:'霊基の強化',s:'最大HP+15%（その分HPも回復）'},{id:'hit',b:'武の冴え',s:'命中+5'},{id:'eva',b:'見切りの冴え',s:'回避+5'},{id:'arm',b:'霊核の守り',s:'装甲+2'},{id:'cs',b:'魔力の結晶',s:'令呪+1画（3画まで）',ok:p=>p.cs<3&&!p.stray}];
-function upApply(p,id){const u=p.up||(p.up={});u.n=(u.n||0)+1;if(id==='hp'){const a=mx(p);p.hpB=(p.hpB||0)+.15;p.hp=Math.min(mx(p),p.hp+mx(p)-a)}else if(id==='hit')u.hit=(u.hit||0)+5;else if(id==='eva')u.eva=(u.eva||0)+5;else if(id==='arm')u.arm=(u.arm||0)+2;else if(id==='cs')p.cs++;
+/* 撃破すると霊基が強くなる（2026-12-08 提案6。値は提案書17でそろえた：どれも1対1の勝率+5〜7%。命中+5は効き目がなかったのでダメージ+4に）。あなたは3つから1つ選び、CPUは同じ表から無作為に。サバイバルだけ（総合勝率には関係しない） */
+const UPS=[{id:'hp',b:'霊基の強化',s:'最大HP+15%（その分HPも回復）'},{id:'dmg',b:'武の冴え',s:'ダメージ+4'},{id:'eva',b:'見切りの冴え',s:'回避+8'},{id:'arm',b:'霊核の守り',s:'装甲+3'},{id:'cs',b:'魔力の結晶',s:'令呪+1画（3画まで）',ok:p=>p.cs<3&&!p.stray}];
+function upApply(p,id){const u=p.up||(p.up={});u.n=(u.n||0)+1;if(id==='hp'){const a=mx(p);p.hpB=(p.hpB||0)+.15;p.hp=Math.min(mx(p),p.hp+mx(p)-a)}else if(id==='dmg')u.dmg=(u.dmg||0)+4;else if(id==='eva')u.eva=(u.eva||0)+8;else if(id==='arm')u.arm=(u.arm||0)+3;else if(id==='cs')p.cs++;
   const x=UPS.find(v=>v.id===id);if(p.me&&!SV.auto)SV.news.push(`霊基強化：${esc(p.c.name)}は「${x.b}」を得た（${x.s}）`)}
 function grow(p){if(!p.alive)return;if(p.me&&!SV.auto){SV.upq=(SV.upq||0)+1;return}const L=UPS.filter(u=>!u.ok||u.ok(p));upApply(p,L[Math.floor(Math.random()*L.length)].id)}
 /* 一度だけの敗走（2026-12-08 作者「負けても一度だけ退けるように。代わりにデメリットを」→「代償を重くして」）：あなたの組が負けた時、1回の聖杯戦争で1回だけ脱落せずに逃げ延びる。
@@ -419,7 +419,7 @@ function flee1(p,O){SV.esc1=1;p.hpB=(p.hpB||0)-FLC;p.hp=Math.max(1,Math.round(mx
   const t=`敗走：${esc(p.c.name)}は霊核を砕かれる寸前で戦場を離れた（一度きり）。代償に${cs?`令呪1画が消え（残り${p.cs}画）、`:''}あなたも身を挺して庇い体力−1（残り${p.mhp}）。霊基は傷つき（最大HP−${FLC*100}%）、魔力は尽き、相手に真名を知られた`;SV.news.push(t);SV.fl=t}
 /* 戦闘：エンジンの1対1。拠点の主には工房の守り（装甲+2/Lv、キャスターは+4/Lv） */
 function fighter(p,n,watch){const m=E().F(p.c,!p.me||AU()||SVA()==='auto'||!watch);m.own=p.me&&!AU()&&watch?1:0;m.cs=p.cs;m.max=mx(p);m.hp=p.hp;
-  if(p.up&&(p.up.hit||p.up.eva||p.up.arm))m.states['P:霊基強化']={left:Infinity,fx:{hitUp:p.up.hit||0,evaUp:p.up.eva||0,armorUp:p.up.arm||0}};m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
+  if(p.up&&(p.up.hit||p.up.dmg||p.up.eva||p.up.arm))m.states['P:霊基強化']={left:Infinity,fx:{hitUp:p.up.hit||0,dmgPlus:p.up.dmg||0,evaUp:p.up.eva||0,armorUp:p.up.arm||0}};m.mp=Math.min(p.mp,p.c.mp);if(p.gl)m.gl=p.gl.slice();
   if(p.m&&!p.stray)m.msup={name:p.m.magic.name,k:p.m.magic.sup||'励',who:p.me?'あなた':p.m.name,p:1-.5*MB(p,'caution')}; // 戦場のマスター：1戦1回の援護
   if(p.base===n.id&&p.ws>0)m.states['P:工房（防衛）']={left:Infinity,fx:{armorUp:p.ws*(p.c.cls==='術'?4:2)}};return m}
 /* 小競り合い（1〜2日目・5ラウンド）：初めてなら「自分で戦う」を勧める（戦いの練習になる）。選んだら localStorage seihai-skf に覚える */
