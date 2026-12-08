@@ -223,6 +223,14 @@ function aoMagic(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle
   for(let i=0;i<3;i++)ring(c,A,i%2?'#bfe4ff':AOB,120+i*60,1200,i*150,3);circ(c,A,150,AOB,1300,100);parts(c,A,24,{col:'#bfe4ff',inward:1,r:170,dur:800});
   later(1000,()=>c.snd('np'));beam(c,A,B,{w:Math.min(110,c.W*.26),col:AOB,over:c.H,dl:1000,dur:1000,bg:'linear-gradient(180deg,'+AOB+',#9fd0ff 35%,#fff 50%,#9fd0ff 65%,'+AOB+')'});
   later(1150,()=>{c.flash();c.hit(c.o)});text(c,'第五魔法「青」',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#e6f2ff',glow:AOB});return done(2300)}
+/* ランスロット：掴んだ物を黒く染めて武器にする・湖の光の剣 */
+const LKB='#c02030',LKL='#6a8cff';
+function owner(c){ring(c,c.A,LKB,150,500,0,4,1);parts(c,c.A,14,{col:'#401020',inward:1,r:110,dur:420});proj(c,behind(c,0,30),c.B,SW('#1a0a14','#401020',LKB),{w:90,h:18,dur:280,dl:300});glow(c,c.B,LKB,80,300,580);later(580,()=>{c.hit(c.o);c.snd('slash')});return done(800)}
+function gunBurst(c){for(let i=0;i<4;i++)proj(c,c.A,{x:c.B.x+RND(-26,26),y:c.B.y+RND(-14,14)},ORB('#ff6040'),{w:10,h:10,dur:160,dl:i*70});later(160,()=>c.hit(c.o));boomS(c,c.B,LKB,160+3*70);return done(500)}
+function arondight(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#0a0a24cc,#000d 80%)',2200,0,.88);parts(c,A,30,{col:'#20102a',r:160,dur:900});
+  later(300,()=>c.snd('break'));glow(c,A,LKL,150,900,350);for(let i=0;i<3;i++)ring(c,A,i%2?'#bcd0ff':LKL,110+i*50,900,400+i*120,3);
+  for(let i=0;i<5;i++)slash(c,{x:B.x+RND(-30,30),y:B.y+RND(-20,20)},{col:i%2?'#dfe8ff':LKL,a:RND(-70,70),len:Math.min(220,c.W*.5),w:6,dl:1100+i*90});
+  later(1150,()=>{c.flash();c.hit(c.o)});text(c,'無毀なる湖光',{y:.12,size:Math.min(28,c.W/11),dur:1800,dl:300,col:'#eef2ff',glow:LKL});return done(2200)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
@@ -231,7 +239,7 @@ const NP=[
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/アロンダイト|無毀なる湖光/,arondight]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
@@ -244,7 +252,7 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
- [/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/ナイト・オブ・オーナー|徒手にて死せず/,owner],[/奪った銃/,gunBurst],[/掴んだ鉄柱/,c=>G.strike(c,'#8a8fa0')],[/黒い甲冑の突進/,c=>G.strike(c,LKB)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
 const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
  [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];

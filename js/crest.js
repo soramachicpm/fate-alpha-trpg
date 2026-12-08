@@ -49,7 +49,11 @@
   '蒼崎青子':{a:'#06122e',b:'#3a8cff',c:'#bfe4ff',w:'時を刻む青い環と、そこから放たれる三つの魔弾（青の魔法使い）',
    m:C(50,50,30,0,'#3a8cff',4)+rot(12,i=>S(i%3?'M49 22h2v5h-2z':'M48 20h4v8h-4z','#bfe4ff'))+
     S('M50 50 L50 30','','#bfe4ff',3)+S('M50 50 L64 58','','#bfe4ff',3)+C(50,50,4,'#3a8cff','#bfe4ff',1.5)+
-    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')}
+    [[78,24],[84,44],[72,12]].map(([x,y],i)=>C(x,y,4-i*.8,'#3a8cff','#bfe4ff',1.2)+S(`M${x-4} ${y+4} L${x-14} ${y+14}`,'','#3a8cff88',2)).join('')},
+  'ランスロット':{a:'#0a0a14',b:'#6a8cff',c:'#c02030',w:'湖面から立ち上がる黒い剣と、それを包む黒い霧の環（狂える湖の騎士）',
+   m:C(50,48,34,0,'#c0203088',3,' stroke-dasharray="5 6"')+S('M50 10 L55 20 L55 58 L45 58 L45 20Z','#1a1a28','#6a8cff',1.8)+S('M50 16V54','','#6a8cff88',1.2)+
+    S('M35 58h30v5H35z','#2a2a3a','#6a8cff',1)+S('M39 59.6h7v1.8h-7z M54 59.6h7v1.8h-7z','#c02030')+S('M47 63h6v11h-6z','#3a1a22')+
+    S('M16 78 Q24 72 32 78 T48 78 T64 78 T80 78 T88 76','','#6a8cff',2.6)+S('M22 86 Q30 81 38 86 T54 86 T70 86 T80 85','','#6a8cff66',2)}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
