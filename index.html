@@ -292,10 +292,13 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 .gbox h3{font-size:19px;margin:6px 0}.gbody{font-size:14.5px;line-height:1.65}.gbody ul{padding-left:1.2em;margin:6px 0}.gbody li{margin:3px 0}.gbody p{margin:6px 0}
 .gbody table{width:100%;border-collapse:collapse;font-size:13.5px}.gbody th{white-space:nowrap;text-align:left;color:var(--gold);padding:4px 8px 4px 0;vertical-align:top}.gbody td{padding:4px 0}.gbody tr+tr{border-top:1px solid var(--line)}
 .gbody .gt{table-layout:fixed}.gbody .gt th,.gbody .gt td{padding:4px 3px;font-size:12.5px;text-align:center;white-space:normal}.gbody .gt tbody th{text-align:left}
+#patch{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:center;justify-content:center;padding:12px}#patch.on{display:flex}
+.plist section{padding:8px 0}.plist section+section{border-top:1px solid var(--line)}.plist .ptop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.plist .ptop .num{margin-left:auto;font-size:12px}.plist ul{margin:4px 0 0}.plist section.on b{color:var(--gold)}
+.pnew{display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;background:#c62f45;color:#fff;font-size:11px;font-weight:700;line-height:17px;vertical-align:middle;letter-spacing:.03em}
 .gnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.gnav .btn{flex:1;text-align:center}
 #hud button[data-guide]{width:36px;padding:0;font-weight:700}
 </style>
-<link rel="stylesheet" href="css/theme.css?v=82">
+<link rel="stylesheet" href="css/theme.css?v=83">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -303,14 +306,15 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="ctl"><p class="lead">キャラを読み込み中…</p></div>
 </main>
 <div id="hud"></div><div id="tip" role="status"></div>
-<script src="js/theme.js?v=82"></script>
-<script src="js/crest.js?v=82"></script>
-<script src="js/sfx.js?v=82"></script>
-<script src="js/fx.js?v=82"></script>
-<script src="js/palette.js?v=82"></script>
-<script src="js/ai.js?v=82"></script>
-<script src="js/guide.js?v=82"></script>
-<script src="js/app.js?v=82"></script>
-<script src="js/masters.js?v=82"></script>
-<script src="js/survival.js?v=82"></script>
+<script src="js/theme.js?v=83"></script>
+<script src="js/crest.js?v=83"></script>
+<script src="js/sfx.js?v=83"></script>
+<script src="js/fx.js?v=83"></script>
+<script src="js/palette.js?v=83"></script>
+<script src="js/ai.js?v=83"></script>
+<script src="js/guide.js?v=83"></script>
+<script src="js/patch.js?v=83"></script>
+<script src="js/app.js?v=83"></script>
+<script src="js/masters.js?v=83"></script>
+<script src="js/survival.js?v=83"></script>
 </body></html>
