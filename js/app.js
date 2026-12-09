@@ -767,8 +767,32 @@ function ymAI(me,isC,P,rows,cols,op){const own=isC?rows:cols,p=pers(me);if(own.l
   if(lvOf(me)===0)return own[Math.floor(Math.random()*own.length)];
   const[pr,pc]=eqMix(P,rows,cols);let w=(isC?pr:pc).slice();const tl=isC?{S:p.agg,K:(p.caution+p.trick)/2,T:(1-p.caution)/2}:{B:p.agg,M:p.caution,R:p.trick*.5+p.caution*.3};
   w=w.map((v,i)=>v*(.6+.8*(tl[own[i]]||0))+.04);if(isC&&slowed(me,p)&&own.includes('T'))w[own.indexOf('T')]+=.6; // 慢心は溜め続けがち（読まれやすい）
+  w=ymTend(me,isC,own,op,w); // 山場の癖（状況×性格。AI.ymSit・AI.ymTr）
   if(lvOf(me)>=2)w=ymRead(me,isC,P,rows,cols,op,w); // 心眼：相手の山場の癖を読む
   const t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<own.length;i++){r-=w[i];if(r<=0)return own[i]}return own[own.length-1]}
+/* 山場の癖（2026-12-09 作者「状況×キャラの性格で山場の選択を変える。明言しない裏設定」）。データは js/ai.js の AI.ymSit（共通の状況）・AI.ymTr（キャラ固有）
+   選択肢の気質 YDIM。前の山場の結果（_ymL）・HP（_ymHp）・蘇生の残り（_ymGl）を覚えておき、状況に使う。表の混ぜ方に最大 AI.ymK まで混ぜる */
+const YDIM={S:'攻',B:'攻',F:'攻',X:'攻',M:'守',G:'守',R:'引',H:'引',K:'構',W:'構',T:'欲',P:''};
+const YHN={攻:'は前のめりになっている',守:'は身構えている',引:'は退き際を探っている',構:'は何かを待っている',欲:'は余裕を見せている'};
+const glN=x=>(x.gl||[]).reduce((t,n)=>t+(n>0?n:0),0);
+function ymCtx(me,op,isC,own){const sk=(x,n)=>Object.keys(x.states).some(k=>k.includes(n)&&x.states[k].left>0),nb=x=>Object.keys(x.states).filter(k=>!k.startsWith('P:')&&x.states[k].left>0).length+(x.shield>0?1:0),L=me._ymL,g=glN(me);
+  return{hp:me.hp/me.max,ohp:op.hp/op.max,mp:me.c.mp?me.mp/me.c.mp:0,rd:G.rd,near:!far(me,op),st:n=>sk(me,n),ost:n=>sk(op,n),oname:op.c.name,ocls:op.c.cls,
+    role:isC?(own.indexOf('S')>=0||own.indexOf('K')>=0||own.indexOf('T')>=0?'C':'F'):(own.indexOf('B')>=0||own.indexOf('M')>=0||own.indexOf('R')>=0?'D':'X'),
+    serious:!!me.serious,gl:g,rev:me._ymGl!=null&&g<me._ymGl,lost:!!(L&&L.r<0),won:!!(L&&L.r>0),hit:me._ymHp!=null?Math.max(0,(me._ymHp-me.hp)/me.max):0,
+    oNP:!!op.charge||op.c.acts.some(a=>a.kind==='atk'&&isNP(a)&&can(op,me,a)),big:op.max>=me.max*1.3,small:op.max<=me.max*.75,oBuff:nb(op),myBuff:nb(me),gap:(me.gap||0)>0,stk:me.stk||0,charge:!!op.charge}}
+function ymTend(me,isC,own,op,w){if(!window.AI||!AI.ymSit||lvOf(me)===0)return w;const p=pers(me),c=ymCtx(me,op,isC,own),S={};let why='';
+  const add=d=>{for(const k in d)S[k]=(S[k]||0)+(+d[k]||0)};
+  for(const x of AI.ymSit){let v=0;try{v=+x.if(c)}catch(e){v=0}if(v>0){const d=x.d(p);for(const k in d)S[k]=(S[k]||0)+d[k]*v}}
+  if(c.lost&&me._ymL.d)S[me._ymL.d]=(S[me._ymL.d]||0)+p.agg*1.0-p.trick*1.0-p.caution*.5; // 読み負けの後：意地で同じ手／姑息・慎重なら逆張り
+  if(c.won&&me._ymL.d)S[me._ymL.d]=(S[me._ymL.d]||0)+.6*(1-p.caution); // 読み勝ちの後：調子に乗って同じ手
+  for(const x of (AI.ymTr&&AI.ymTr[me.c.name])||[]){let ok=false;try{ok=!!x.if(c)}catch(e){ok=false}if(ok){add(x.d);if(!why)why=x.why||''}}
+  me._ymHp=me.hp;me._ymGl=c.gl;
+  const sc=own.map(x=>S[YDIM[x]]||0),mx=Math.max(...sc);if(mx<=.2)return w;
+  const t=sc.map(v=>Math.max(.05,1+v)),tt=t.reduce((a,b)=>a+b,0),ww=w.reduce((a,b)=>a+b,0)||1,k=Math.min(AI.ymK||.6,.25*mx);
+  const r=w.map((v,i)=>(1-k)*v/ww+k*t[i]/tt);
+  const bi=sc.indexOf(mx),dm=YDIM[own[bi]];if(!G.sim&&dm&&r[bi]>=.5&&hum(op)&&Math.random()<.6)log(`〔気配〕${esc(me.c.name)}${YHN[dm]}`,'sys2'); // 明言しない匂わせ（6割）
+  me._ymWhy=why;return r}
+function ymLast(x,c,w){x._ymL={d:YDIM[c]||'',r:w===x?1:w?-1:0}}
 const ymHint=h=>{if(!h)return'相手の山場の癖はまだ読めない';const k=Object.keys(h).sort((x,y)=>h[y]-h[x])[0];return h[k]>=1.5?`相手は山場で「${YM[k]}」が多い`:'相手の山場の癖はまだ読めない'};
 const YM1=()=>!(window.AI&&AI.ym1===false); // 山場Aは溜め1回につき1回（false で以前の「3回目は撃つだけ」）
 async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const rows=m.charge.n>=3?['S']:['S','K','T'];
@@ -781,7 +805,7 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
   const w=cc+dc==='SM'&&!gM?null:YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）。守りが続いて上乗せ0なら読み勝ちなし
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${dc==='M'&&gM<40?`（守りの上乗せ+${gM}）`:''}——${cc+dc==='SM'&&!gM?'守りを続けすぎて読まれた':YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
   if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
-  o.ymSkip=dc==='B'?1:0;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
+  ymLast(m,cc,w);ymLast(o,dc,w);o.ymSkip=dc==='B'?1:0;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
   const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await hb(o,pers(o).ymB,()=>attack(o,m,q,false,true))};
   const away=async()=>{if(!far(o,m)&&!has(m,'bind')){o.moved=0;await move(o,m)}};
   G.ym=1;try{
@@ -814,7 +838,7 @@ async function yamaB(m,o){o.ybRd=G.rd;const rows=['F','P','W'],cols=['G','H'];if
   const w=YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}——${YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
   if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}
-  o.ymSkip=1; // 追われる側の選択は次の手番の代わり
+  ymLast(m,cc,w);ymLast(o,dc,w);o.ymSkip=1; // 追われる側の選択は次の手番の代わり
   if(cc==='F')m._pw2=1.3;if(cc==='W'&&dc!=='X')m.noAtkT=1;
   if(dc==='G')o._guard=30;
   else if(dc==='X'&&cc==='W'){log(`${esc(m.c.name)}は捨て身を見切った——${esc(o.c.name)}の一撃は空を切る`,'ok');pop(m,'見切り','ok');o._guard=-20} // 見る×捨て身：空振り、そのあと普段どおり攻める
