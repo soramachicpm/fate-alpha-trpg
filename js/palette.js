@@ -10,7 +10,7 @@ const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
   npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,regenP:v=>`受けたダメージの${Math.round(v*10)}割を即回復`,unburn:()=>'術式の焼き切れを即回復',domRisk:()=>'2回目は30%で領域展開を失う',mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
   ally:()=>'味方用（1対1では使えない）',cover:()=>'味方のダメージを肩代わり',allyArmor:v=>`味方の装甲+${v}`,hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
-const NOOP=/^(通常攻撃|宝具|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
+const NOOP=/^(通常攻撃|宝具|毎ターン回復|黒閃|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
   const f={},un=[];let sm;
   if((sm=note.match(/([^\s:\/\[]+)\[HP\s*(\d+)\s*\/\s*MP\s*(\d+)\]\s*顕現/))){f.summon={name:sm[1],hp:+sm[2],mp:+sm[3]};note=note.replace(sm[0],'')}
