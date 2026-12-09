@@ -9,7 +9,7 @@ if(process.argv[2]==='--shard'){
  global.fetch=async p=>{const f=path.join(root,p);return{json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
  for(const f of ['js/palette.js','js/ai.js','js/app.js'])eval(fs.readFileSync(path.join(root,f),'utf8'));
  const [S,K,N]=[+process.argv[3],+process.argv[4],+process.argv[5]];
- setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:2});if(process.env.CS==="1")T.OPT.cs=true; // CS=1 で令呪あり（サバイバルに近い）const ix=R.map((r,i)=>i).filter(i=>!R[i].boss);const out=[];let c=0;
+ setTimeout(async()=>{const T=window.__test,R=T.ROSTER();Object.assign(T.OPT,{hpMul:2});if(process.env.CS==="1")T.OPT.cs=true;/* CS=1 で令呪あり（サバイバルに近い） */const ix=R.map((r,i)=>i).filter(i=>!R[i].boss);const out=[];let c=0;
   for(const a of ix)for(const b of ix){if(b<=a)continue;if((c++)%K!==S)continue;const w=[0,0];let rd=0,long=0;
    for(let i=0;i<N;i++)await new Promise(res=>{const s=i%2;const f=[T.F(R[a],true),T.F(R[b],true)];T.setG({f:s?f.slice().reverse():f,over:false,sim:true,opt:{...T.OPT},done:(k,r)=>{rd+=r||0;if(r>=40)long++;if(k!==null)w[s?1-k:k]++;res()}});T.run()});
    out.push({a:R[a].name,b:R[b].name,w0:w[0],w1:w[1],n:N,rd:rd/N,long})}
