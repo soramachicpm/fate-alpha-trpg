@@ -223,18 +223,127 @@ function aoMagic(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle
   for(let i=0;i<3;i++)ring(c,A,i%2?'#bfe4ff':AOB,120+i*60,1200,i*150,3);circ(c,A,150,AOB,1300,100);parts(c,A,24,{col:'#bfe4ff',inward:1,r:170,dur:800});
   later(1000,()=>c.snd('np'));beam(c,A,B,{w:Math.min(110,c.W*.26),col:AOB,over:c.H,dl:1000,dur:1000,bg:'linear-gradient(180deg,'+AOB+',#9fd0ff 35%,#fff 50%,#9fd0ff 65%,'+AOB+')'});
   later(1150,()=>{c.flash();c.hit(c.o)});text(c,'第五魔法「青」',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#e6f2ff',glow:AOB});return done(2300)}
+/* アルトリア・オルタ：黒い魔力と赤い筋。光を呑む黒の極光（エクスカリバー・モルガン） */
+const AAB='#c0182e',AAK='#1a0610';
+function aaMorgan(c){const A=c.A,B=c.B;tint(c,'radial-gradient(circle,#2a0010cc,#000e 80%)',2300,0,.9);parts(c,A,40,{col:'#ff4060',inward:1,r:Math.min(220,c.W*.5),dur:800,jit:300});circ(c,A,130,AAB,1000);
+  an(E(c,'',{left:(A.x-10)+'px',top:0,width:'20px',height:c.H+'px',background:'linear-gradient(90deg,transparent,#300010,'+AAB+',#300010,transparent)',boxShadow:'0 0 40px 14px #c0182e88'}),[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)',offset:.5},{opacity:0,transform:'scaleX(3)'}],900,200);
+  later(900,()=>c.snd('np'));beam(c,A,B,{w:Math.min(120,c.W*.26),over:c.H,col:AAB,dl:900,dur:1100,bg:'linear-gradient(180deg,'+AAK+','+AAB+' 30%,#120008 50%,'+AAB+' 70%,'+AAK+')'});beam(c,A,B,{w:18,over:c.H,col:'#ff6070',dl:950,dur:900});
+  later(1050,()=>{c.flash();c.hit(c.o)});parts(c,B,30,{col:'#ff4060',r:180,dl:1050,dur:900});text(c,'約束された勝利の剣',{y:.1,size:Math.min(24,c.W/13),dur:1800,dl:200,col:'#ffd0d8',glow:AAB});return done(2100)}
+function aaCharge(c){glow(c,c.A,AAB,100,400);proj(c,c.A,c.B,ORB(AAB),{w:46,h:46,dur:260});later(260,()=>{slash(c,c.B,{col:AAB,a:-30,w:8});slash(c,c.B,{col:'#9aa0b0',a:30,w:5,dl:80});c.hit(c.o);c.snd('slash');c.flash()});ring(c,c.B,AAB,140,420,260,3);return done(720)}
+function aaWave(c){proj(c,c.A,c.B,ORB(AAB),{w:60,h:14,dur:280});later(280,()=>{slash(c,c.B,{col:AAB,a:-10,w:6});c.hit(c.o)});return done(500)}
+/* 佐々木小次郎：長い刀の一閃と、同時に走る三つの太刀筋（燕返し） */
+const KJB='#cfe0ff';
+function kjFlow(c,n=2){for(let i=0;i<n;i++)slash(c,c.B,{col:KJB,a:i?30:-30,w:5,dl:i*120});later(130,()=>{c.hit(c.o);c.snd('slash')});return done(300+n*120)}
+function tsubame(c){const B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#10183acc,#000d 80%)',1900,0,.8);
+  text(c,'秘剣・燕返し',{y:.1,size:Math.min(26,c.W/12),dur:1700,dl:100,col:'#f0e6c8',glow:'#6a88c8'});
+  later(700,()=>{[-40,0,40].forEach(a=>slash(c,B,{col:a?KJB:'#ffffff',a,w:8}));c.snd('slash')});
+  later(760,()=>{c.flash();c.hit(c.o)});return done(1800)}
+/* 言峰綺礼：指の間に挟んだ細身の投擲剣（黒鍵）と、踏み込む拳。奥の手は光の十字が浮かぶ洗礼の詠唱 */
+const KRC='#b48c6a',KRW='#ece4d4';
+function kKeys(c,n=3,big){for(let i=0;i<n;i++){const p=behind(c,(i-(n-1)/2)*36,16);proj(c,p,{x:c.B.x+RND(-18,18),y:c.B.y+RND(-10,10)},SW(KRW,'#3a2a20','#8c7a64'),{w:big?110:64,h:big?16:9,dur:big?200:240,dl:i*70})}
+  const t=(big?200:240)+(n-1)*70;if(big){ring(c,c.B,KRC,150,420,t,5);later(t,()=>{c.hit(c.o);c.snd('break');c.flash()})}else{glow(c,c.B,KRW,60,260,t);later(t,()=>{c.hit(c.o);c.snd('slash')})}return done(t+260)}
+function kFist(c,heavy){const p=c.B;proj(c,toward(c,.5),p,ORB(KRC),{w:heavy?40:26,h:heavy?40:26,dur:heavy?140:160});ring(c,p,KRC,heavy?190:120,heavy?520:380,140,heavy?6:4);glow(c,p,'#fff',heavy?100:60,280,140);
+  if(heavy){ring(c,p,KRW,260,600,220,2);parts(c,p,14,{col:KRC,r:120,dl:150,dur:600});later(150,()=>{c.hit(c.o);c.snd('break');c.flash()})}else later(160,()=>c.hit(c.o));return done(heavy?620:400)}
+function kBaptism(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#2a1e14cc,#000d 80%)',2300,0,.85);circ(c,B,170,KRW,1500,0);
+  const X=E(c,`<svg viewBox="0 0 60 90" width="100%" height="100%"><path d="M26 0h8v26h26v8H34v56h-8V34H0v-8h26z" fill="${KRW}"/></svg>`,{...at(B,90,135),filter:`drop-shadow(0 0 16px ${KRW}) drop-shadow(0 0 30px ${KRC})`});
+  an(X,[{opacity:0,transform:'scale(.4) translateY(-40px)'},{opacity:1,transform:'scale(1) translateY(0)',offset:.35},{opacity:1,offset:.75},{opacity:0,transform:'scale(1.6)'}],1800,200);
+  parts(c,B,26,{col:KRW,inward:1,r:170,dur:900,dl:200});later(1100,()=>{glow(c,B,KRW,260,700);ring(c,B,KRW,300,700,0,4);c.flash();c.hit(c.o);c.snd('np')});
+  text(c,'洗礼詠唱',{y:.1,size:Math.min(26,c.W/12),dur:1900,dl:200,col:'#fbf6ec',glow:KRC});return done(2200)}
+/* ディルムッド：紅（魔を断つ）と黄（癒えない傷）の二本の槍 */
+const DMR='#ff3a5a',DMY='#ffd23a';
+function dmTwin(c,n=2){for(let i=0;i<n;i++){const col=i%2?DMY:DMR,o={x:c.B.x+RND(-26,26),y:c.B.y+RND(-12,12)};proj(c,toward(c,.6),o,SPEAR(col,'#3a1408'),{w:84,h:10,dur:130,dl:i*110});later(i*110+120,()=>{c.hit(c.o);c.snd('slash')})}return done(n*110+180)}
+function dmRose(c,col,nm,brk){const A=c.A,B=c.B;glow(c,A,col,90,400);proj(c,toward(c,.4),B,SPEAR(col,'#3a1408'),{w:120,h:14,dur:240,dl:260});later(240,()=>c.snd('slash'));
+  later(500,()=>{c.hit(c.o);c.flash()});ring(c,B,col,brk?150:110,520,500,3);if(brk)for(let i=0;i<10;i++)beamDeg(c,B,i*36,RND(30,70),col,520);else glow(c,B,col,120,900,500);
+  text(c,nm,{y:.12,size:Math.min(24,c.W/13),dur:1200,dl:100,col:'#fff',glow:col});return done(1000)}
+function dmBoth(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#3a1a08aa,#000b 80%)',1800,0,.8);circ(c,A,120,DMR,900);circ(c,A,90,DMY,900,120);
+  [DMR,DMY].forEach((col,i)=>proj(c,behind(c,(i?1:-1)*50,20),B,SPEAR(col,'#3a1408'),{w:130,h:16,dur:380,dl:500+i*120,arc:i?-.4:.4}));
+  later(1000,()=>{for(let i=0;i<12;i++)beamDeg(c,B,i*30,RND(50,100),i%2?DMY:DMR,0);c.hit(c.o);c.flash()});ring(c,B,DMY,180,700,1000,3);
+  text(c,'双槍・紅黄の薔薇',{y:.1,size:Math.min(24,c.W/13),dur:1600,dl:150,col:'#fff2d0',glow:DMR});return done(1700)}
+/* 呪腕のハサン：黒い短刀（ダーク）と、影から伸びる呪いの腕が心臓を掴む（妄想心音） */
+const HSB='#b0203c';
+const DRK=()=>SW('#1a1a22','#3a2030','#601830');
+function hsDarks(c,n=3){for(let i=0;i<n;i++){const p=behind(c,(i-(n-1)/2)*40,18);proj(c,p,{x:c.B.x+RND(-18,18),y:c.B.y+RND(-10,10)},DRK(),{w:46,h:10,dur:200,dl:i*70})}later(200,()=>{c.hit(c.o);c.snd('slash')});return done(300+n*70)}
+function hsShade(c){an(E(c,'',{...at(c.A,120,120),borderRadius:'50%',background:'radial-gradient(circle,#000c,#0000 70%)'}),[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.3)',offset:.5},{opacity:0,transform:'scale(1.6)'}],700);return done(0)}
+function zabaniya(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#2a0010cc,#000e 80%)',2200,0,.9);
+  parts(c,A,20,{col:'#600018',inward:1,r:150,dur:700});glow(c,A,'#400010',120,800);
+  beam(c,A,B,{w:22,col:'#14080c',over:0,dl:600,dur:700,bg:'linear-gradient(180deg,#000,#3a0818 40%,#601830 50%,#3a0818 60%,#000)'});
+  const h=E(c,`<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 84 L18 50 A16 16 0 0 1 50 26 A16 16 0 0 1 82 50Z" fill="${HSB}" stroke="#ff8090" stroke-width="3"/></svg>`,at(B,70,70));
+  an(h,[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1.1)',offset:.35},{opacity:1,transform:'scale(1)',offset:.6},{opacity:0,transform:'scale(.2)'}],1300,600);
+  later(1350,()=>{c.flash();c.hit(c.o);c.snd('break')});ring(c,B,HSB,140,500,1350,4);
+  text(c,'妄想心音',{y:.1,size:Math.min(26,c.W/12),dur:1800,dl:200,col:'#ffe0e6',glow:HSB});return done(2100)}
+/* イスカンダル：雷をまとう戦車の突進と、砂塵の地平に並ぶ軍勢（固有結界） */
+const IKG='#ffd27a',IKB='#8fd0ff';
+function ikBolts(c,p,n=4,dl=0){for(let i=0;i<n;i++)bolt(c,{x:p.x+RND(-60,60),y:p.y-RND(60,120)},{x:p.x+RND(-20,20),y:p.y+RND(-10,10)},IKB,dl+i*70,320,2.5,22)}
+function ikCharge(c,big){const A=c.A,B=c.B,s=big?70:46;glow(c,A,IKG,big?130:90,500);ikBolts(c,A,big?5:3);
+  proj(c,A,B,COMET(IKG),{w:s*2.4,h:s,dur:big?520:380,dl:big?250:120,ease:'cubic-bezier(.6,0,.9,.6)'});
+  for(let i=0;i<(big?6:3);i++)bolt(c,toward(c,.2+i*.12),toward(c,.32+i*.12),IKB,(big?250:120)+i*60,260,2,18);
+  const t=(big?770:500);later(t,()=>{c.hit(c.o);c.snd('break')});glow(c,B,IKG,big?200:110,500,t);ikBolts(c,B,big?6:3,t);if(big){ring(c,B,IKB,240,600,t,4);parts(c,B,22,{col:IKG,r:150,dl:t,dur:700});later(t,()=>c.flash())}
+  return done(t+(big?500:260))}
+function ikVia(c){c.snd('np');tint(c,'radial-gradient(ellipse at 50% 30%,#2a3a6acc,#05060ae6 80%)',2300,0,.9);circ(c,behind(c,0,30),150,IKG,1200);
+  for(let i=0;i<8;i++)bolt(c,{x:RND(0,c.W),y:0},{x:c.A.x+RND(-40,40),y:c.A.y},IKB,i*90,360,3,40);
+  text(c,'遥かなる蹂躙制覇',{y:.12,size:Math.min(28,c.W/11),dur:2000,dl:150,col:'#fff4d6',glow:IKG});sub(c,'VIA EXPUGNATIO',{y:.12+Math.min(28,c.W/11)/c.H+.04,dur:2000,dl:300});
+  later(800,()=>ikCharge(c,1));return done(2300)}
+function ikArmy(c){const W=c.W,H=c.H;c.snd('np');
+  tint(c,'linear-gradient(180deg,#5a8ad0 0%,#a8c8e8 40%,#f0d8a0 58%,#c89a58 60%,#8a6030 100%)',3000,0,.95);
+  an(E(c,'',{left:0,right:0,top:(H*.6-2)+'px',height:'3px',background:'linear-gradient(90deg,transparent,#fff4c0,transparent)',boxShadow:'0 0 18px 4px #ffd27a'}),[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)',offset:.2},{opacity:1,offset:.85},{opacity:0}],3000);
+  for(let r=0;r<3;r++)for(let i=0;i<18;i++){const x=(i+.5)/18*W+RND(-6,6),y=H*(.6+r*.06),h=18+r*8,e=E(c,`<svg viewBox="0 0 10 40" width="100%" height="100%"><line x1="5" y1="0" x2="5" y2="40" stroke="#3a2a18" stroke-width="1.4"/><path d="M5 0 L7.5 6 L2.5 6Z" fill="#e8e0c8"/><rect x="1" y="22" width="8" height="18" rx="2" fill="#2a1e12"/></svg>`,{left:(x-h/8)+'px',top:(y-h)+'px',width:(h/4)+'px',height:h+'px'});
+   an(e,[{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)',offset:.25},{opacity:1,offset:.85},{opacity:0}],2800,200+r*250+i*20)}
+  parts(c,{x:W/2,y:H*.62},26,{col:'#f0d8a0',up:1,r:H*.5,dur:2000,jit:1200,size:3});
+  text(c,'王の軍勢',{y:.16,dur:2600,dl:500,col:'#fff6dc',glow:IKG});sub(c,'IONIOI HETAIROI',{y:.16+Math.min(40,W/9)/H+.04,dur:2600,dl:650});
+  later(400,()=>c.snd('slash'));return done(3000)}
+/* 両儀式：蒼い眼の光と、死の線をなぞる一閃 */
+const SKB='#5aa0ff';
+function skLine(c,w=4){const B=c.B;const e=E(c,`<svg viewBox="0 0 200 200" width="100%" height="100%"><path d="M20 170 L180 30" stroke="#dfe8ff" stroke-width="${w}" stroke-linecap="round"/><path d="M20 170 L180 30" stroke="${SKB}" stroke-width="${w*3}" stroke-opacity=".35" stroke-linecap="round"/></svg>`,at(B,180,180));
+  an(e,[{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)',offset:.35},{opacity:1,offset:.7},{opacity:0}],520);later(180,()=>c.hit(c.o));return done(560)}
+function skPoint(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#0a1838cc,#000e 80%)',2000,0,.9);eyeAt(c,behind(c,0,20),SKB,90,900);
+  later(700,()=>{ring(c,B,'#dfe8ff',40,500,0,2);ring(c,B,SKB,160,700,120,3)});later(1150,()=>{skLine(c,6);c.flash()});
+  text(c,'直死',{y:.12,size:Math.min(30,c.W/10),dur:1700,dl:250,col:'#e6eeff',glow:SKB});return done(1900)}
+/* 伏黒恵：足元の影だまりから式神が飛び出す（式神の姿は描かず、影と色で表す） */
+const MGB='#5a6cff',MGS='#0a0c1a';
+function pool(c,p,w=120,dur=700,dl=0){const e=E(c,'',{left:(p.x-w/2)+'px',top:(p.y-w*.14)+'px',width:w+'px',height:(w*.28)+'px',borderRadius:'50%',background:`radial-gradient(ellipse,${MGS} 40%,${MGB}55 70%,transparent 75%)`,boxShadow:`0 0 14px ${MGB}88`});an(e,[{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)',offset:.3},{opacity:1,offset:.75},{opacity:0}],dur,dl);return e}
+function mgDog(c){const p=behind(c,0,-10);pool(c,p,110,600);proj(c,p,c.B,COMET('#c8ccff'),{w:70,h:18,dur:200,dl:120});proj(c,p,c.B,COMET('#20243a'),{w:70,h:18,dur:200,dl:200});later(300,()=>{slash(c,c.B,{col:'#e0e4ff',a:-30,w:4,len:90,dur:200});slash(c,c.B,{col:'#e0e4ff',a:30,w:4,len:90,dl:60,dur:200});c.hit(c.o);c.snd('slash')});return done(560)}
+function mgNue(c){const p=behind(c,0,60);pool(c,behind(c,0,-10),100,500);glow(c,p,'#ffe680',60,500);bolt(c,p,c.B,'#ffe680',250,360,3,30);bolt(c,p,c.B,'#fff6c0',330,300,2,40);later(300,()=>{c.hit(c.o);c.flash()});return done(700)}
+function mgSnake(c){const B=c.B;pool(c,{x:B.x,y:B.y+30},150,1000);for(let i=0;i<3;i++)ring(c,B,i%2?'#8a90c0':MGB,90+i*30,700,150+i*90,4);later(300,()=>{c.hit(c.o);c.snd('break')});return done(800)}
+function mgElephant(c){const A=c.A,B=c.B;pool(c,behind(c,0,-10),160,1100);circ(c,A,110,'#6ab0ff',800);beam(c,A,B,{w:70,col:'#5aa0ff',over:40,dl:350,dur:600,bg:'linear-gradient(180deg,#2a60c0,#a0d8ff 45%,#fff 50%,#a0d8ff 55%,#2a60c0)'});later(450,()=>{c.hit(c.o);c.flash();c.snd('break')});parts(c,B,30,{col:'#a0d8ff',r:180,dl:450,dur:900});return done(1100)}
+function mgRabbit(c){const A=c.A;pool(c,A,140,900);parts(c,A,28,{col:'#e8eaff',r:160,dur:900,jit:300});return done(0)}
+function mgDomain(c){c.snd('np');tint(c,`radial-gradient(circle at 50% 70%,#141a40,${MGS} 60%,#000 90%)`,2600,0,.95);
+  for(let i=0;i<14;i++){const x=RND(.04,.96)*c.W,y=RND(.55,.95)*c.H;pool(c,{x,y},RND(80,180),2200,200+i*70)}
+  for(let i=0;i<10;i++)ring(c,{x:c.W/2,y:c.H*.75},i%2?'#2a3060':MGB,Math.max(c.W,c.H)*(.3+i*.08),2000,i*120,2);
+  text(c,'嵌合暗翳庭',{y:.12,dur:2300,dl:300,col:'#e8ecff',glow:MGB});return done(2600)}
+function mgGeneral(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#1a1a2a,#000 75%)',3000,0,.97);
+  sub(c,'布瑠部由良由良',{y:.2,dur:1200,dl:0});
+  const wh=E(c,`<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="30" fill="none" stroke="#e8e0c0" stroke-width="4"/>${[...Array(8)].map((_,i)=>`<g transform="rotate(${i*45} 50 50)"><path d="M50 20V6" stroke="#e8e0c0" stroke-width="5"/><circle cx="50" cy="5" r="3" fill="#e8e0c0"/></g>`).join('')}<circle cx="50" cy="50" r="6" fill="#e8e0c0"/></svg>`,{...at({x:c.W/2,y:c.H*.32},150,150),filter:'drop-shadow(0 0 12px #fff8d0)'});
+  an(wh,[{opacity:0,transform:'scale(.4) rotate(0)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.4},{opacity:1,transform:'scale(1) rotate(90deg)',offset:.8},{opacity:0,transform:'scale(1.3) rotate(135deg)'}],2600,600);
+  pool(c,A,220,2800,200);later(1200,()=>c.snd('np'));slash(c,B,{col:'#fff8e0',a:-50,w:10,len:Math.min(320,c.W*.8),dl:1700,dur:360});slash(c,B,{col:'#fff8e0',a:20,w:8,len:Math.min(280,c.W*.7),dl:1850,dur:360});
+  later(1750,()=>{c.flash();c.hit(c.o)});text(c,'八握剣異戒神将魔虚羅',{y:.62,size:Math.min(24,c.W/13),dur:1800,dl:900,col:'#fff8e0',glow:'#a08040'});return done(3000)}
+/* ランスロット：掴んだ物を黒く染めて武器にする・湖の光の剣 */
+const LKB='#c02030',LKL='#6a8cff';
+function owner(c){ring(c,c.A,LKB,150,500,0,4,1);parts(c,c.A,14,{col:'#401020',inward:1,r:110,dur:420});proj(c,behind(c,0,30),c.B,SW('#1a0a14','#401020',LKB),{w:90,h:18,dur:280,dl:300});glow(c,c.B,LKB,80,300,580);later(580,()=>{c.hit(c.o);c.snd('slash')});return done(800)}
+function gunBurst(c){for(let i=0;i<4;i++)proj(c,c.A,{x:c.B.x+RND(-26,26),y:c.B.y+RND(-14,14)},ORB('#ff6040'),{w:10,h:10,dur:160,dl:i*70});later(160,()=>c.hit(c.o));boomS(c,c.B,LKB,160+3*70);return done(500)}
+function arondight(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle,#0a0a24cc,#000d 80%)',2200,0,.88);parts(c,A,30,{col:'#20102a',r:160,dur:900});
+  later(300,()=>c.snd('break'));glow(c,A,LKL,150,900,350);for(let i=0;i<3;i++)ring(c,A,i%2?'#bcd0ff':LKL,110+i*50,900,400+i*120,3);
+  for(let i=0;i<5;i++)slash(c,{x:B.x+RND(-30,30),y:B.y+RND(-20,20)},{col:i%2?'#dfe8ff':LKL,a:RND(-70,70),len:Math.min(220,c.W*.5),w:6,dl:1100+i*90});
+  later(1150,()=>{c.flash();c.hit(c.o)});text(c,'無毀なる湖光',{y:.12,size:Math.min(28,c.W/11),dur:1800,dl:300,col:'#eef2ff',glow:LKL});return done(2200)}
+/* スカサハ：紫のルーンと二本の紅い槍（死翔の槍は二本が空から交差して落ちる） */
+const SCB='#c02848',SCR='#c8a8f0';
+function scDual(c){for(let i=0;i<2;i++){const o={x:c.B.x+RND(-26,26),y:c.B.y+RND(-12,12)};proj(c,toward(c,.6),o,SPEAR(SCB),{w:80,h:10,dur:130,dl:i*110});later(i*110+120,()=>{c.hit(c.o);c.snd('slash')})}return done(2*110+200)}
+function scSpear(c){const A=c.A,B=c.B,up=c.top?c.H+60:-60;circ(c,A,120,SCR,900);tint(c,'radial-gradient(circle,#2a0a3acc,#000c 80%)',2000,0,.85);
+  for(let i=0;i<2;i++)proj(c,A,{x:A.x+(i?50:-50),y:up},SPEAR(SCB),{w:110,h:14,dur:420,dl:i*120,r:c.top?90:-90});later(150,()=>c.snd('slash'));
+  for(let i=0;i<2;i++){const s={x:B.x+(i?-c.W*.3:c.W*.3),y:c.top?c.H+20:-20};proj(c,s,B,SPEAR(SCB),{w:140,h:16,dur:420,dl:800+i*90})}
+  later(1300,()=>{for(let i=0;i<12;i++)beamDeg(c,B,i*30,RND(50,100),SCB,0);c.hit(c.o);c.flash()});ring(c,B,SCR,200,700,1300,3);
+  text(c,'死翔の槍',{y:.1,size:Math.min(24,c.W/12),dur:1700,dl:200,col:'#f0e0ff',glow:SCB});return done(2000)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
  [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
- [/約束された勝利の剣/,excalibur],[/刺し穿つ死棘の槍/,gaeBolgHeart],[/突き穿つ死翔の槍/,gaeBolgFly],
+ [/エクスカリバー・モルガン/,aaMorgan],[/約束された勝利の剣/,excalibur],[/刺し穿つ死棘の槍/,gaeBolgHeart],[/突き穿つ死翔の槍/,gaeBolgFly],
  [/天地乖離す開闢の星/,enuma],[/大宝具射出|神話級宝具一斉掃射/,c=>babylon(c,6,1)],[/最大展開/,c=>babylon(c,16)],[/ヴィマーナ\)?$|天翔る王の御座/,vimana],[/天の鎖/,heavenChain],[/王の矜持/,kingPride],
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
  [/射殺す百頭|ナインライブズ/,nineLives],[/リュミノジテ|我が神はここにありて/,luminosite],[/紅蓮の聖女|ラ・ピュセル/,pucelle],[/神明裁決/,judgement],
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
- [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic]];
+ [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint],[/嵌合暗翳庭/,mgDomain],[/魔虚羅/,mgGeneral],[/アロンダイト|無毀なる湖光/,arondight],[/貫き穿つ死翔の槍/,scSpear]];
 const ATK=[
  [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
- [/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
+ [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/二槍の連撃/,scDual],[/原初のルーン/,c=>rune(c,SCR)],[/影の国の踏み込み/,c=>G.strike(c,SCB)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
  [/王の財宝.*原典/,c=>babylon(c,6,0,'#ff8060')],[/王の財宝/,c=>babylon(c,7)],[/ヴィマーナ光弾/,vimanaShot],
  [/蒼/,ao],[/赫/,aka],[/体術|領域展延打撃/,c=>kokusen(c)],[/解・散/,sanCut],[/解/,c=>kai(c)],[/捌/,hachi],[/呪力放射/,cursedBeam],[/踏み込み/,c=>(beam(c,c.A,c.B,{w:8,col:'#a0b8ff',dur:240}),G.slash(c,'#c0d0ff'))],
  [/斧剣/,axe],[/巨人の咆哮/,roar],[/掴み投げ/,grab],
@@ -245,9 +354,15 @@ const ATK=[
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
  [/^魔弾$/,c=>aoShots(c,1)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/ナイト・オブ・オーナー|徒手にて死せず/,owner],[/奪った銃/,gunBurst],[/掴んだ鉄柱/,c=>G.strike(c,'#8a8fa0')],[/黒い甲冑の突進/,c=>G.strike(c,LKB)],[/魔弾の連射/,c=>aoShots(c,3)],[/玉犬/,mgDog],[/鵺/,mgNue],[/大蛇/,mgSnake],[/満象/,mgElephant],[/影からの奇襲/,c=>(pool(c,c.B,120,600),G.strike(c,MGB))],[/呪具/,c=>G.slash(c,'#c8ccff')],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
+ [/流水の太刀/,c=>kjFlow(c,2)],[/虚の構え/,c=>kjFlow(c,1)],[/物干し竿/,c=>G.slash(c,KJB)],
+ [/鉄甲作用/,c=>kKeys(c,1,1)],[/^黒鍵$/,c=>kKeys(c,3)],[/黒鍵の投擲/,c=>kKeys(c,1)],[/猛虎硬爬山/,c=>kFist(c,1)],[/^八極拳$/,c=>kFist(c)],[/震脚/,c=>(ring(c,c.A,KRC,140,400,0,3),kFist(c))],
+ [/ダーク投擲/,c=>hsDarks(c,3)],[/影からの投擲/,c=>hsDarks(c,1)],[/背後からの一刺し|^短刀$/,c=>G.slash(c,HSB)],
+ [/戦車の蹂躙/,c=>ikCharge(c,0)],[/神牛の雷撃/,c=>(bolt(c,c.A,c.B,IKB,0,380,3,30),boomS(c,c.B,IKB,200),done(480))],[/キュプリオトの剣|覇王の剣閃/,c=>G.slash(c,IKG)],[/王の踏み込み/,c=>G.strike(c,IKG)],
+ [/線をなぞる|術の線を断つ/,c=>skLine(c)],[/踏み込みの一閃/,c=>G.slash(c,'#dfe8ff')],[/^ナイフ$/,c=>G.slash(c,'#cfd8ee')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
-const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
- [/魔眼/,mystic],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
+const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
+ [/直死の魔眼/,c=>eyeGlint(c,SKB)],[/魔眼/,mystic],[/神威の車輪|ゴルディアス/,c=>(ikBolts(c,c.A,4),ring(c,c.A,IKG,180,600,0,3),done(0))],[/気配遮断/,hsShade],[/脱兎/,mgRabbit],[/原初のルーン/,c=>(ring(c,c.A,SCR,170,600,0,3),done(0))],[/魔境の智慧/,c=>eyeGlint(c,SCR)],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
  np:a=>find(NP,a),
