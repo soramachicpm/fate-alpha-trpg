@@ -188,7 +188,7 @@ const plusF=m=>[...(m.tmp.dmg||[]),...act(m).filter(s=>s.fx.dmgPlus).map(s=>s.fx
 const expDmg=(m,o,a)=>{const f=formula(m,o,a);return f?(avg(f)+dieN(f)*dieUp(m)+(a.addArmor?arm(m):0))*mult(m,a)+avg(plusF(m)):0};
 /* 術式の焼き切れ（脳の焼尽）：領域が切れた後、生得術式の技が使えない。反転術式・簡易領域・領域展延は術式ではないので使える（2026-12-09 作者「呪術師は全員」） */
 const JT=/術式|無下限|虚式|領域|^解|捌|竈|斬撃|式神|蝦蟇|魔虚羅/,burnt=(m,a)=>m.burn>0&&JT.test(a.name)&&!/反転術式|簡易領域|展延/.test(a.name);
-const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&!(a.fx.unburn&&!(m.burn>0))&&!(m.noDom&&DOM(a))&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&boundBy(m))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
+const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*hpThr(m,a)/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&!(a.fx.unburn&&!(m.burn>0))&&!(m.noDom&&DOM(a))&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&boundBy(m))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
 function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy){const w=a.fx.copyW?'武器（剣・飛び道具）':'剣・剣技';p.push(cpOK(o,a)?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は${w}ではないのでコピーできない`:`相手が${w}で攻撃するとコピーできる`)}else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${+x.toFixed(2)}`)}
   if(a.heal)p.push(`${a.heal.res==='mp'?'MP':'HP'}回復 ${a.heal.f}`);
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
@@ -222,6 +222,15 @@ function applyFx(m,a,o){const f=a.fx;if(f.next&&a.kind!=='atk'){m.pend.push({n:a
   if(f.aim)m.aim=1;
   if(a.heal&&a.kind!=='atk')heal(m,a.heal)}
 
+/* 王の眼（2026-12-09 作者「相手の格・強さを判断して本気に」）：注記「相手を認め」の技（fx.mitome＝ギルガメッシュの王の矜持）を持つキャラは、
+   相手の格（KAKU・ボス）＋戦いで見せた強さ（最大HPの15%以上の一撃＋1・30%以上＋2、自分に向けた宝具＋1）を数え、MTH 点で相手を認める＝HPに関わらず本気へ移れる。
+   認めていない相手にはHP20%以下（パレット）。7点・20%は総当たりで総合が変わらない値（48.5→48.8%、Claude案） */
+const KAKU={'セイバー':2,'イスカンダル':2,'ヘラクレス':1,'カルナ':1,'スカサハ':1,'アルトリア・オルタ':1},MTH=7;
+const mtHas=m=>!m.serious&&m.c.acts.some(a=>a.fx.mitome);
+function mtAdd(m,o,n,why){if(!m||!o||!mtHas(m)||m.mitome)return;if(m.mtP==null)mtInit(m);m.mtP+=n;if(m.mtP>=MTH){m.mitome=1;log(`〔認める〕${esc(m.c.name)}は${esc(o.c.name)}を${why}——王の矜持を解ける`,'sp');pop(m,'認める','sp')}}
+function mtInit(m){m.mtP=0;const F=foes(m);let b=null,v=0;for(const f of F){const k=KAKU[f.c.name]||(f.c.boss?2:0);if(k>v){v=k;b=f}}if(b){m.mtP=v;if(v>=MTH){m.mitome=1;log(`〔認める〕${esc(m.c.name)}は${esc(b.c.name)}を一目で認めた——王の矜持を解ける`,'sp')}}}
+const mtOK=m=>{if(!mtHas(m))return false;if(m.mtP==null)mtInit(m);return !!m.mitome};
+const hpThr=(m,a)=>a.fx.mitome&&mtOK(m)?100:a.fx.hpBelow; // 認めた相手にはHPに関わらず
 /* 本気モード：別パレット（ステータス行の 本気:ファイル名）に切り替える。HP・MPは引き継ぐ。切り替えたターンはそこで終わる */
 function transform(m){const n=m.c.formCh;m.c={...n,acts:n.acts.slice()};{const g=G;if(!g.sim)setTimeout(()=>{if(G===g)say(m,'本気')},0)} /* 心眼の試し打ち（sim）の中で本気になってもセリフは出さない（以前は1戦に数十回出ていた） */m.max=n.hp*G.opt.hpMul;m.mp=Math.min(n.mp,m.mp);m.serious=1;m.formEnd=1;
   for(const k of Object.keys(m.states))if(k.startsWith('P:'))delete m.states[k];(n.passives||[]).forEach(p=>m.states['P:'+p.name]={left:Infinity,fx:p.fx});
@@ -238,7 +247,7 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   if(sumOn(m))T.push(chip('従',m.sum.name,'',`${m.sum.name}：HP${m.sum.hp}・MP${m.sum.mp}。ダメージを先に受け、MPを先に払う`));if(m.pend.length)T.push(chip('予','次ターン：'+m.pend.map(x=>x.n).join('・'),'','次の自分のターンだけ効く'));
   if(NB()&&m.gap>0)T.push(chip('隙','隙','',`隙：次の自分の手番まで回避・相殺・パリィ −${m.gap}。速い技で×1.3`,1));
   if(NB()&&m.fam&&OPT.full){const p=G.f.filter(x=>x.team!==m.team).map(x=>[x,fkP(x)]);for(const k in m.fam){const e=m.fam[k];const fo=p.find(([x,q])=>k.startsWith(q));if(fo&&e.n>0)T.push(chip('見',k.slice(fo[1].length),e.n,`見切り：${fo[0].c.name}の「${k.slice(fo[1].length)}」に慣れた（この技への守り+${Math.min(FAM().max,FAM().p*e.n)}）。別の技を使われると薄れる`))}}
-  if(m.charge)T.push(chip('溜',m.charge.a.base||m.charge.a.name,'',`溜め中：次の自分のターンに解放（命中+10）。行動不能か最大HP25%以上の被弾で崩れる`,1));if(m.serious)T.push(chip('真','本気','','本気モード'));if(m.cs)T.push(chip('令','令呪',m.cs,`令呪 残り${m.cs}画：1ターン1回・手番を使わない`,1));if(m.csNP)T.push(chip('令','宝具即時解放','','次の宝具は溜め不要',1));
+  if(m.charge)T.push(chip('溜',m.charge.a.base||m.charge.a.name,'',`溜め中：次の自分のターンに解放（命中+10）。行動不能か最大HP25%以上の被弾で崩れる`,1));if(m.serious)T.push(chip('真','本気','','本気モード'));else if(m.mitome)T.push(chip('認','相手を認めた','','相手を認めた：HPに関わらず本気モードへ移れる'));if(m.cs)T.push(chip('令','令呪',m.cs,`令呪 残り${m.cs}画：1ターン1回・手番を使わない`,1));if(m.csNP)T.push(chip('令','宝具即時解放','','次の宝具は溜め不要',1));
   if(m.hb>0)T.push(chip('封','HP回復封印',m.hb,'HPを回復できない',1));if(m.stun)T.push(chip('縛','行動不能',m.stun,'次のターンは行動できない',1));if(m.aim)T.push(chip('狙','狙い済み','','次の攻撃に「威力2倍」か「必中」を付ける'));
   if(stkMax(m))T.push(chip('弾','魔弾',(m.stk||0)+'/'+stkMax(m),`魔弾のストック：魔弾を1発撃つたびに1つ貯まり、${stkMax(m)}つ貯まった次の1発は威力${STKX}倍・装甲無視・相殺値半減`,0));
   if(m.burn)T.push(chip('焼','術式使用不可',m.burn,'術式の焼き切れ：術式・領域が使えない（反転術式・簡易領域は使える）',1));if(m.pen)T.push(chip('呪','判定−'+m.pen,'','すべての判定にマイナス',1));if(m.half||m.halfNext)T.push(chip('半','MP半減','','このターン（次ターン）の消費MPが半分',1));if(m.fat)T.push(chip('疲','回避疲労 −'+m.fat,'','回避に成功するたびに次の回避が下がる',1));
@@ -297,7 +306,7 @@ function guts(o,over){for(const [i,g] of o.c.guts.entries()){const left=o.gl[i];
 function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shield>0);if(cv&&!(k&&k.fx&&k.fx.ignShield)){const s=Math.min(cv.shield,v);cv.shield-=s;v-=s;log(`${esc(cv.c.name)}の盾が${esc(o.c.name)}への${s}を肩代わりした（残り${cv.shield}）`,'ok')}}
   if(v>0&&sumOn(o)&&o.sum.guard){const t=Math.min(o.sum.hp,v);o.sum.hp-=t;v-=t;log(`${esc(o.sum.name)}が身代わりに${t}を受けた（残りHP${o.sum.hp}）`,'ok');if(o.sum.hp<=0){log(`${esc(o.sum.name)}が倒れた`,'ng');delete o.states[o.sum.state]}}
   if(o.shield>0&&v>0){if(k&&k.fx.ignShield)log('シールドを無視','sp');else{if(k&&k.fx.halfShield){o.shield=Math.floor(o.shield/2);log('シールド半減','sp')}const s=Math.min(o.shield,v);o.shield-=s;v-=s;log(`シールドが${s}を受け止めた（残り${o.shield}）`,'ok')}}
-  let dealt=0;if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);dealt=b-o.hp;o.fat=0;if(dealt){ST(o).taken+=dealt;const src=G.cur&&G.cur.team!==o.team?G.cur:opp(o);if(src){ST(src).dmg+=dealt;ST(src).big=Math.max(ST(src).big,dealt)}}log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg');pop(o,'-'+dealt,'dmg');let gt=false;if(o.hp<=0){guts(o,v-b);gt=o.hp>0}
+  let dealt=0;if(v>0){const b=o.hp;o.hp=Math.max(0,o.hp-v);dealt=b-o.hp;o.fat=0;if(dealt){ST(o).taken+=dealt;const src=G.cur&&G.cur.team!==o.team?G.cur:opp(o);if(src){ST(src).dmg+=dealt;ST(src).big=Math.max(ST(src).big,dealt);if(dealt>=o.max*.15&&o.hp>0)mtAdd(o,src,dealt>=o.max*.3?2:1,'手強いと見た')}}log(`${esc(o.c.name)} HP ${b} → ${o.hp}`,'dmg');pop(o,'-'+dealt,'dmg');let gt=false;if(o.hp<=0){guts(o,v-b);gt=o.hp>0}
     if(o.hp>0&&!gt&&!(o.hb>0)){const rg=sum(o,'regenP');if(rg>0){const h=Math.min(o.max-o.hp,Math.floor(dealt*Math.min(1,rg)));if(h>0){o.hp+=h;log(`オートの反転術式：${esc(o.c.name)} HP +${h}（${o.hp}）`,'ok');pop(o,'+'+h,'ok')}}} /* 五条のオート反転術式：受けた分の7割をすぐ治す（倒れた一撃は治せない） */
     if(!gt&&o.hp>0){const M=o.max;if(b>M*.2&&o.hp<=M*.2)say(o,'瀕死');else if(b>M*.5&&o.hp<=M*.5)say(o,'半分');else if(dealt>=M*.25)say(o,'被弾')}}
   if(o.charge&&dealt>=o.max*(NAT(G.cur,k)==='速い'?.15:.25)&&o.hp>0&&!o._nobrk){o.charge=null;o._pw=0;log(`${esc(o.c.name)}の溜めが崩された！`,'sp');pop(o,'溜め崩し','sp')}
@@ -337,7 +346,7 @@ function aiStance(m,o,a,blockE,noSo,canMk){if(blockE)return Math.random()<.85?'p
 const stHint=h=>{const f=freq(h,['e','g','m']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${DTN[k]}が多い`:'相手の癖はまだ読めない'};
 const atHint=h=>{const f=freq(h,['pow','poke','feint']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${STN[k]}が多い`:'相手の攻め方はまだ読めない'};
 async function attack(m,o,a,counter,free,ao){const sub=!!(ao&&ao.i>0);if(a.fx.stock&&!counter&&!sub)m._sk=(m._sk||0)+1;const f=formula(m,o,a),c=counter||free||sub?0:cost(m,a),rg=rng(o,a);
-  if(sub)log(`全体攻撃 → ${esc(o.c.name)}`,'sys2');else if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free){say(m,'攻撃',{a,o});await atkFx(m,a,o)}
+  if(sub)log(`全体攻撃 → ${esc(o.c.name)}`,'sys2');else if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;mtAdd(o,m,1,'宝具を見て認めた');say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free){say(m,'攻撃',{a,o});await atkFx(m,a,o)}
   const r=sub?ao.r:ccb(hitR(m,o,a),a.name,sum(m,'spUp'));if(ao&&!sub)ao.r=r;await wait(m.ai?(sub?150:350):150); /* 全体攻撃（ao）：命中の判定は1回、守り・ダメージは相手ごと */
   if(!good(r)){m._mis=1;log('攻撃は外れた（MPは消費しない）','ng');pop(o,'ミス','ng');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ 外れた`,1);return}
   if(!sub){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses)m.used[a.name]=(m.used[a.name]||0)+1;
@@ -711,7 +720,7 @@ async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(
     if(atk&&can(m,o,atk)){atk=await mcPick(m,o,atk,p);pbLog(m,o,atk);await doAtk(m,o,atk)}}else{m.pass=(m.pass||0)+1;log(has(m,'noAtk')?`${esc(m.c.name)}は守りに徹した（攻撃不可）`:`${esc(m.c.name)}は様子を見た`)}}
 const why=(m,o,a)=>{if(a.kind==='atk'&&m.noAtkT)return'この手番は攻撃できない';if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
   if(a.once&&m.used[a.name]||a.uses&&(m.used[a.name]||0)>=a.uses)return'戦闘中の使用回数を使い切った';if(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)return`回復は戦闘中${HEALMAX}回まで`;if(a.kind==='buff'&&m.bt[a.name])return'このターンはもう使った';
-  if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(a.fx.unburn&&!(m.burn>0))return'術式が焼き切れている時だけ使える';if(m.noDom&&DOM(a))return'脳の反転術式の反動で、この戦いでは領域展開を使えない';if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&boundBy(m))return'捕縛中は宝具を使えない';
+  if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*hpThr(m,a)/100)return`HP${hpThr(m,a)}%以下で使える${a.fx.mitome&&!m.mitome?'（相手を認めればもっと早く）':''}`;if(a.fx.unburn&&!(m.burn>0))return'術式が焼き切れている時だけ使える';if(m.noDom&&DOM(a))return'脳の反転術式の反動で、この戦いでは領域展開を使えない';if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&boundBy(m))return'捕縛中は宝具を使えない';
   if(a.kind==='atk'&&has(m,'noAtk'))return'この状態では攻撃できない';if(a.kind==='aim'&&m.aim)return'すでに狙いを定めている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hb>0)return'HP回復を封じられている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hp>=m.max)return'HPは満タン';
   if(a.kind==='ally')return'味方がいない・使えない状態';if(!needOK(m,a))return'使用条件を満たしていない';if(a.kind==='atk'&&!formula(m,o,a))return a.fx.copy?(a.fx.copyW?'奪える武器がまだない':'コピーできる剣技がまだない'):'この状態では使えない';return'今は使えない'};
 const tabOf=a=>a.kind==='atk'?'攻撃':a.kind==='buff'?'バフ':'回復・他';
