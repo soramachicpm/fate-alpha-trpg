@@ -60,7 +60,7 @@ const isNP=a=>a.kind==='atk'&&(a.mp>=20||/宝具/.test(a.note));
 const pk=(a,b)=>{const i=G.f.indexOf(a),j=G.f.indexOf(b);return i<j?i+'-'+j:j+'-'+i},dGet=(m,o)=>(G.dd&&G.dd[pk(m,o)])||'far',dSet=(m,o,d)=>{(G.dd||(G.dd={}))[pk(m,o)]=d};
 const far=(m,o)=>{if(!G)return false;m=m||G.cur||G.f[0];o=o||opp(m);return dGet(m,o)==='far'},distPen=(m,o,a)=>G&&!far(m,o)&&rng(o,a)==='ranged'?10:0;
 const ready=(m,a)=>!isNP(a)||!!a.fx.quick||!!m.csNP||!!(m.charge&&m.charge.a===a)||(a.fx.sword&&has(m,'free')); // UBW中の剣の投影は溜め不要
-const chant=(m,a)=>a.kind==='buff'&&!!a.fx.free&&!(m.charge&&m.charge.a===a); // 固有結界（攻撃MP0のバフ）は1ターン詠唱してから
+const chant=(m,a)=>false; // 固有結界の詠唱（1ターン溜めてから発動）は 2026-12-09 作者「詠唱要素なしに」で外した。UBWはすぐ張れて、同時展開の張り返しにも使える
 const mvRate=(m,o)=>Math.max(20,Math.min(90,(far(m,o)?60+(mates(m).some(x=>dGet(o,x)==='near')?10:0):50)+(m.c.sp-o.c.sp)*5));/* 味方が引きつけている相手には詰めやすい（提案5） */
 const snd=n=>{if(G&&G.sim)return;if(window.SFX)SFX.play(n)};
 const meF=()=>G&&G.f?(G.f.find(hum)||G.f[0]):null,side=m=>{const me=meF();return me&&m.team===me.team?'bot':'top'};
@@ -305,8 +305,8 @@ async function buff(m,a){if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1}con
   if(good(r)&&(fxKind(a)||(window.FXV&&FXV.np(a))))await npFx(m,a);else if(good(r))buffFx(m,a);
   if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx();if(DOM(a)&&!m._dr)await domResp(m,a)}else log('不発。MPは消費しない','ng');draw()}
 /* 領域の同時展開（2026-12-09 作者「領域展開されたら、相手も領域か結界を持っていれば同時に展開して原作みたいに」）：領域が張られた瞬間、
-   相手は手番を使わずに自分の領域（呪術の領域展開・王の軍勢。詠唱の要る無限の剣製は不可）か簡易領域で迎え撃てる。領域なら押し合い（clash）、簡易領域なら必中を防ぐ。行動不能中・領域中・脳の焼尽中は不可 */
-const domOpts=(o,m)=>o.c.acts.filter(x=>x.kind==='buff'&&(DOM(x)&&!x.fx.free||x.fx.domGuard)&&can(o,m,x));
+   相手は手番を使わずに自分の領域（呪術の領域展開・王の軍勢・無限の剣製）か簡易領域で迎え撃てる。領域なら押し合い（clash）、簡易領域なら必中を防ぐ。行動不能中・領域中・脳の焼尽中は不可 */
+const domOpts=(o,m)=>o.c.acts.filter(x=>x.kind==='buff'&&(DOM(x)||x.fx.domGuard)&&can(o,m,x));
 async function domResp(m,a){const ms=Object.values(m.states).find(s=>s.left>0&&s.dom);if(!ms)return;
   const harm=Object.keys(ms.fx).some(k=>SUREK.has(k)||k==='vuln'||k==='oppEva'||k==='oppSo'||k==='oppDef')||m.c.autos.some(x=>x.state&&m.states[x.state]===ms);
   const rs=[m];for(const o of foes(m)){if(G.over||!domOn(m))break;if(o.hp<=0||o.fled||o.stun>0||domOn(o))continue;const L=domOpts(o,m);if(!L.length)continue;
