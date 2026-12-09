@@ -13,7 +13,7 @@ const POS={
   seido:{name:'聖堂教会',desc:'監督役と通じている。毎朝、正体不明の1組の拠点と真名が分かる。代行者は暗殺に強く、しぶとい',ws:1,mhp:4,asn:25,guard:10,title:'聖堂教会の代行者'},
   ippan:{name:'巻き込まれた一般人',desc:'自宅から始まる。工房はなく（Lv0）体も弱いが、同盟を結びやすい',ws:0,mhp:2,asn:0,guard:0,title:'巻き込まれた学生'}};
 const SEATS=['gosanke','gosanke','gosanke','kyokai','kyokai','seido','ippan'];
-const CLASSES=['剣','弓','槍','騎','術','狂'],reach=()=>alive().length<=3||full()?99:3; // 残り3組以下・聖杯が満ちた後は街のどこへでも出撃できる
+const CLASSES=['剣','弓','槍','騎','術','狂','殺'],IRR=.3,reach=()=>alive().length<=3||full()?99:3; // 残り3組以下・聖杯が満ちた後は街のどこへでも出撃できる
 /* 聖杯の刻限（2026-12-08 提案9）：DL夜目に聖杯が満ちる。その夜から全員の拠点が知れ渡り、CPUは籠らずに打って出る */
 const DL=7,full=()=>SV&&SV.day>=DL;
 const SOLO=3;
@@ -97,11 +97,16 @@ async function setup(){const c=$('#ctl'),R=E().ROSTER(),L=R.map((r,i)=>[r,i]).fi
     const t=e.target.closest('[data-s]');if(!t)return;c.onclick=null;if(t.dataset.s==='back')return E().title();
     const v=+$('#svme').value;start({me:v<0?L[Math.floor(Math.random()*L.length)][1]:v})}}
 
-/* 7騎を選ぶ：剣弓槍騎術狂を1騎ずつ＋イレギュラー1騎（あなたの選んだ騎はその枠に入る） */
+/* 7騎を選ぶ：剣弓槍騎術狂殺を1騎ずつ（原作の7クラス。あなたの選んだ騎はそのクラスの枠に入る）。
+   3割の聖杯戦争ではイレギュラー召喚：7クラスのどれか1つ（あなたのクラス以外）が裁・代など7クラス外の英霊に置き換わる。
+   あなたが7クラス外を選んだら、あなたがイレギュラー（7クラスのどれか1つが欠ける）。2026-12-08 作者「提案書20はB」 */
 function pickServants(me){const R=E().ROSTER(),pool=R.map((r,i)=>i).filter(i=>!R[i].boss),mine=R[me];
-  const out=[me],used=new Set([me]);
-  for(const k of CLASSES.filter(k=>k!==mine.cls)){const c=shuffle(pool.filter(i=>R[i].cls===k&&!used.has(i)))[0];if(c!=null){out.push(c);used.add(c)}}
-  const rest=shuffle(pool.filter(i=>!used.has(i)));while(out.length<7&&rest.length)out.push(rest.shift());return out}
+  const out=[me],used=new Set([me]),pick=f=>{const c=shuffle(pool.filter(i=>!used.has(i)&&f(R[i])))[0];if(c!=null){out.push(c);used.add(c)}return c};
+  let ks=shuffle(CLASSES.filter(k=>k!==mine.cls));
+  if(!CLASSES.includes(mine.cls))ks=ks.slice(0,6);
+  else if(Math.random()<IRR&&pool.some(i=>!CLASSES.includes(R[i].cls)&&!used.has(i))){ks=ks.slice(1);pick(r=>!CLASSES.includes(r.cls))}
+  for(const k of ks)pick(r=>r.cls===k);
+  const rest=shuffle(pool.filter(i=>!used.has(i)));while(out.length<7&&rest.length)out.push(rest.shift());return out.slice(0,7)}
 
 async function start(o){await loadMaps();if(window.Masters)await Masters.load();if(o.map)MAP=MAPS.find(m=>m.file===o.map||m.name===o.map)||MAP;if(!MAP)MAP=MAPS[0];const R=E().ROSTER(),sv=pickServants(o.me);
   /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1
