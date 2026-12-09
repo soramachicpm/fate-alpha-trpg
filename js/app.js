@@ -172,7 +172,10 @@ const isNormal=a=>a.kind==='atk'&&a.mp===0&&!a.fx.copy;
 const cutF=(o,a)=>act(o).reduce((t,s)=>t*(a&&isNP(a)&&s.fx.cutNP?s.fx.cutNP:(s.fx.cut||1)),1); // 特殊装甲：宝具は軽減が弱い
 const HEALMAX=3; // 手番を使う回復は戦闘中3回まで
 const isJutsu=a=>/術式|解|捌|斬撃|竈|蒼|赫|茈/.test(a.name);
-const mult=(m,a)=>(1+(a.fx.selfLost?0:nbA(m,'dx')))*(isNormal(a)?Math.max(1,...act(m).map(s=>s.fx.normalX||1)):1)*(isJutsu(a)?prod(m,'jutsuX'):1);
+/* 魔弾のストック（2026-12-09 作者「魔弾を使うたびにストック、7貯まったら次の魔弾は消費して強力に」）：注記「ストックn」の技を1発撃つたび m.stk+1（当たり外れは問わない。連射は発数ぶん）。
+   n貯まった次の1発は全部使って ダメージ×STKX・装甲無視・相殺値半減（連射は1発だけ）。同じ注記の技でストックを共有 */
+const STKX=3,stkMax=m=>{let n=0;m.c.acts.forEach(x=>{if(x.fx.stock)n=x.fx.stock});return n},stkFull=(m,a)=>!!a.fx.stock&&(m.stk||0)>=a.fx.stock;
+const mult=(m,a)=>(1+(a.fx.selfLost?0:nbA(m,'dx')))*(stkFull(m,a)?STKX:1)*(isNormal(a)?Math.max(1,...act(m).map(s=>s.fx.normalX||1)):1)*(isJutsu(a)?prod(m,'jutsuX'):1);
 const sumOn=m=>!!(m.sum&&m.sum.hp>0&&inState(m,m.sum.state)); // 顕現中の使い魔（リカ）
 const mpAvail=m=>m.mp+(sumOn(m)&&m.sum.mpPay?m.sum.mp:0);
 function pay(m,c){if(c>0&&sumOn(m)&&m.sum.mpPay){const t=Math.min(c,m.sum.mp);m.sum.mp-=t;c-=t;if(t)log(`${esc(m.sum.name)}がMP${t}を肩代わり（残り${m.sum.mp}）`)}m.mp-=c}
@@ -232,6 +235,7 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   if(NB()&&m.fam&&OPT.full){const p=G.f.filter(x=>x.team!==m.team).map(x=>[x,fkP(x)]);for(const k in m.fam){const e=m.fam[k];const fo=p.find(([x,q])=>k.startsWith(q));if(fo&&e.n>0)T.push(chip('見',k.slice(fo[1].length),e.n,`見切り：${fo[0].c.name}の「${k.slice(fo[1].length)}」に慣れた（この技への守り+${Math.min(FAM().max,FAM().p*e.n)}）。別の技を使われると薄れる`))}}
   if(m.charge)T.push(chip('溜',m.charge.a.base||m.charge.a.name,'',`溜め中：次の自分のターンに解放（命中+10）。行動不能か最大HP25%以上の被弾で崩れる`,1));if(m.serious)T.push(chip('真','本気','','本気モード'));if(m.cs)T.push(chip('令','令呪',m.cs,`令呪 残り${m.cs}画：1ターン1回・手番を使わない`,1));if(m.csNP)T.push(chip('令','宝具即時解放','','次の宝具は溜め不要',1));
   if(m.hb>0)T.push(chip('封','HP回復封印',m.hb,'HPを回復できない',1));if(m.stun)T.push(chip('縛','行動不能',m.stun,'次のターンは行動できない',1));if(m.aim)T.push(chip('狙','狙い済み','','次の攻撃に「威力2倍」か「必中」を付ける'));
+  if(stkMax(m))T.push(chip('弾','魔弾',(m.stk||0)+'/'+stkMax(m),`魔弾のストック：魔弾を1発撃つたびに1つ貯まり、${stkMax(m)}つ貯まった次の1発は威力${STKX}倍・装甲無視・相殺値半減`,0));
   if(m.burn)T.push(chip('焼','術式使用不可',m.burn,'脳の焼尽：術式・領域・遮断が使えない',1));if(m.pen)T.push(chip('呪','判定−'+m.pen,'','すべての判定にマイナス',1));if(m.half||m.halfNext)T.push(chip('半','MP半減','','このターン（次ターン）の消費MPが半分',1));if(m.fat)T.push(chip('疲','回避疲労 −'+m.fat,'','回避に成功するたびに次の回避が下がる',1));
   return`<div class="card${G.cur===m?' turn':''}" id="cd-${G.f.indexOf(m)}"><div class="row"><span class="sig">${esc(m.c.cls)}</span><div style="flex:1"><div class="num">${m.own?(m.ai?'おまかせ':'あなた'):m.ai?'AI':'あなた'} ・ SP${m.c.sp} ・ 装甲${arm(m)} ・ 回避${Math.max(0,evaR(m,o))} ・ 相殺${Math.max(0,soR(m,o))}</div><h3>${esc(m.c.name)}</h3></div></div>
   <div class="hm"><div><div class="num">HP ${m.hp}/${m.max}</div>${bar(m.hp,m.max,'hp',m._gh)}</div><div><div class="num">MP ${m.mp}/${m.c.mp}</div>${bar(m.mp,m.c.mp,'mp')}</div></div>
@@ -313,7 +317,7 @@ function aiStance(m,o,a,blockE,noSo,canMk){if(blockE)return Math.random()<.85?'p
   const ks=Object.keys(w),W=ks.map(k=>Math.pow(Math.max(.01,w[k]),2)),T=W.reduce((u,v)=>u+v,0);let r=Math.random()*T;for(let i=0;i<ks.length;i++){r-=W[i];if(r<=0)return ks[i]}return 'pow'}
 const stHint=h=>{const f=freq(h,['e','g','m']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${DTN[k]}が多い`:'相手の癖はまだ読めない'};
 const atHint=h=>{const f=freq(h,['pow','poke','feint']),k=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];return h&&Object.values(h).some(v=>v>.9)?`相手は${STN[k]}が多い`:'相手の攻め方はまだ読めない'};
-async function attack(m,o,a,counter,free){const f=formula(m,o,a),c=counter||free?0:cost(m,a),rg=rng(o,a);
+async function attack(m,o,a,counter,free){if(a.fx.stock&&!counter)m._sk=(m._sk||0)+1;const f=formula(m,o,a),c=counter||free?0:cost(m,a),rg=rng(o,a);
   if(isNP(a)&&!counter&&!free){if(G.onNP)G.onNP(m,a);ST(m).np++;say(m,'宝具',{a,o});await npFx(m,a)}else if(!counter&&!free){say(m,'攻撃',{a,o});await atkFx(m,a,o)}
   const r=ccb(hitR(m,o,a),a.name,sum(m,'spUp'));await wait(m.ai?350:150);
   if(!good(r)){m._mis=1;log('攻撃は外れた（MPは消費しない）','ng');pop(o,'ミス','ng');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ 外れた`,1);return}
@@ -376,7 +380,8 @@ async function soCounter(o,m,sc){const c=cost(o,sc),r=ccb(rate(o,sc.rate,1),sc.n
 async function doAtk(m,o,a){m.pass=0;if(G.tr)G.tr(m,o,'atk',a.base||a.name);if(chant(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の詠唱を始めた`,'sp');pop(m,'詠唱','sp');draw();return}
   if(isNP(a)&&!ready(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の構え——魔力を溜めている`,'sp');pop(m,'溜め','sp');draw();return}
   if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1;m.tmp.hit=(m.tmp.hit||0)+10}else if(m.charge&&a.kind==='atk'){m.charge=null;log('溜めを解いて別の攻撃に移った','ng')}
-  const e0=ST(o).eva;m._mis=0;await attackL(m,o,a);famRec(m,o,a);if(isNP(a))m._pw=0;const mis=m._mis||ST(o).eva>e0;if(m._pw2){m._pw2=0;if(mis&&!G.over){m.gap=25;m.moved=1;log(`とどめを外した——${esc(m.c.name)}に隙（防御−25）`,'ng')}}if(!G.over)setGap(m,a,mis)}
+  let bu=0;if(a.fx.stock){if(stkFull(m,a)){bu=1;a=Object.assign({},a,{name:a.name+'・全弾',fx:Object.assign({},a.fx,{ignArmor:1,halfSo:1,shots:1})});log(`魔弾のストック${a.fx.stock}を全部込めた——強化された一撃（威力${STKX}倍・装甲無視・相殺値半減）`,'sp');pop(m,'全弾装填','sp')}}
+  const e0=ST(o).eva;m._mis=0;m._sk=0;await attackL(m,o,a);if(a.fx.stock){m.stk=bu?0:Math.min(a.fx.stock,(m.stk||0)+m._sk);if(!bu&&m.stk===a.fx.stock&&m.stk-m._sk<a.fx.stock)log(`${esc(m.c.name)}の魔弾のストックが${m.stk}つ貯まった——次の魔弾は強化される`,'sp')}famRec(m,o,a);if(isNP(a))m._pw=0;const mis=m._mis||ST(o).eva>e0;if(m._pw2){m._pw2=0;if(mis&&!G.over){m.gap=25;m.moved=1;log(`とどめを外した——${esc(m.c.name)}に隙（防御−25）`,'ng')}}if(!G.over)setGap(m,a,mis)}
 /* 令呪（3画）：1ターン1回・手番を使わない。宝具即時解放（溜め不要。必中は2026-12-08 提案書16で外した）／魔力供給（HP最大30%・MP全回復）／撤退（サバイバルのみ。戦闘を終えて両者生存） */
 const CS={np:{b:'宝具を即時解放',s:'このターン、宝具を溜めずに撃てる'},heal:{b:'魔力供給',s:'HPを最大の30%回復、MP全回復'},run:{b:'撤退',s:'この戦闘から退く（両者生き残る）'}};
 async function useCS(m,o,k){if(m.own&&m.ai&&!G.sim&&await ask(`おまかせ：令呪で「${CS[k].b}」を使う？（残り${m.cs}画）`,[{id:'y',k:'atk',b:'使う',s:CS[k].s},{id:'n',b:'使わない',s:'今は温存する'}])!=='y'){m.csT=G.rd;return}m.cs--;m.csT=G.rd;say(m,k==='run'?'撤退':'令呪',{o});log(`令呪をもって命ずる——${CS[k].b}（残り${m.cs}画）`,'sp');pop(m,'令呪','sp');
@@ -512,7 +517,7 @@ const PB=m=>window.AI&&AI.playbooks&&AI.playbooks[m.c.name];const PBK=()=>window
 function pbCtx(m,o){const sk=(x,n)=>Object.keys(x.states).some(k=>k.includes(n)&&x.states[k].left>0);
   return{m,o,hp:m.hp/m.max,ohp:o.hp/o.max,mp:m.mp,near:!far(m,o),st:n=>sk(m,n),ost:n=>sk(o,n),charge:!!o.charge,oNP:!!(o.npRd&&o.npRd>=G.rd-1),
     oBuff:Object.keys(o.states).filter(k=>!k.startsWith('P:')&&o.states[k].left>0).length+(o.shield>0?1:0),
-    oRanged:o.c.acts.some(a=>a.kind==='atk'&&rng(o,a)==='ranged'),oMissile:o.c.acts.some(a=>a.kind==='atk'&&a.fx.missile&&!isNP(a)),used:n=>!!m.used[n],rd:G.rd,oname:o.c.name}}
+    oRanged:o.c.acts.some(a=>a.kind==='atk'&&rng(o,a)==='ranged'),oMissile:o.c.acts.some(a=>a.kind==='atk'&&a.fx.missile&&!isNP(a)),used:n=>!!m.used[n],rd:G.rd,oname:o.c.name,stk:m.stk||0}}
 function pbBonus(m,o,a){const R=PB(m);if(!R||G.opt&&G.opt.pb===false)return[0,''];let c=null,v=0,w='';
   for(const r of R){if(!r.k||!a.name.includes(r.k))continue;c=c||pbCtx(m,o);if(r.if&&!r.if(c))continue;v+=r.v*PBK();if(r.why&&!w)w=r.why}return[v,w]}
 function pbMove(m,o,d){const R=PB(m);if(!R||G.opt&&G.opt.pb===false)return 0;let c=null,v=0;for(const r of R){if(!r.move)continue;c=c||pbCtx(m,o);if(r.if&&!r.if(c))continue;v+=(r.move===d?r.v:-r.v)*PBK()}return v}
