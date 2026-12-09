@@ -938,7 +938,7 @@ async function boot(toMenu){let texts=[],list0=[],bad=[],n=0;const prog=()=>{con
   await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await ftxt('chars/'+c.formFile));c.formCh.lines=c.lines}catch(e){}}));
   if(bad.length)console.warn('読み込めなかったファイル',bad);
   ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。通信を確かめて再読み込みしてください。</p><button class="btn main" onclick="location.reload()">再読み込み</button>';return}
-  OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);toMenu?menu():title()}
+  OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);try{toMenu?menu():title()}catch(e){$('#ctl').innerHTML=`<p class="warn">起動でエラーが出ました：${esc(String(e&&e.message||e))}</p><button class="btn main" onclick="location.reload()">再読み込み</button>`;throw e}}
 window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},getG:()=>G,clashFx,ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
 window.__test={title,menu,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
 boot();
