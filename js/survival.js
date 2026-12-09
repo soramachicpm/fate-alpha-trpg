@@ -111,7 +111,7 @@ function pickServants(me){const R=E().ROSTER(),pool=R.map((r,i)=>i).filter(i=>!R
 async function start(o){await loadMaps();if(window.Masters)await Masters.load();if(o.map)MAP=MAPS.find(m=>m.file===o.map||m.name===o.map)||MAP;if(!MAP)MAP=MAPS[0];const R=E().ROSTER(),sv=pickServants(o.me);
   /* 7人のマスターを生成（あなたも完全ランダム）。拠点の種類（seat）はマップの都合で 名家3・外来2・教会1・一般1
      原作のマスター：その英霊が召喚されたら、設定の確率（おまかせ50%・いつも・出さない）で決まった人物が現れる。枠が空いていなければ普通に生成 */
-  const cp={some:.5,all:1,off:0}[o.canon||CNM()]??.5,pool=SEATS.slice(),seats=new Array(sv.length),want=new Array(sv.length);
+  const cp0={some:.5,all:1,off:0}[o.canon||CNM()],cp=cp0!=null?cp0:.5,pool=SEATS.slice(),seats=new Array(sv.length),want=new Array(sv.length);
   const svN=new Set(sv.map(i=>R[i].name)); /* 英霊として出ている人物（言峰綺礼など）は原作のマスターとして重ねて出さない */
   if(window.Masters&&Masters.canonFor)shuffle(sv.map((i,k)=>k)).forEach(k=>{const c=shuffle(Masters.canonFor(R[sv[k]].name).slice())[0];if(!c||svN.has(c.name)||Math.random()>=cp)return;const st=(Masters.P().aff.find(a=>a.name===c.aff)||{}).seat,j=pool.indexOf(st);if(j<0)return;pool.splice(j,1);seats[k]=st;want[k]=c});
   shuffle(pool);for(let k=0;k<sv.length;k++)if(!seats[k])seats[k]=pool.shift();
