@@ -928,11 +928,16 @@ function editor(src){G=null;setBattle(0);$('#board').innerHTML='';const c=$('#ct
     if(p==='parse')doParse();else if(p==='back')menu();
     else if(p==='save'){doParse();cu[parsed.name]=$('#pt').value;saveCustom(cu);boot(1)}
     else if(p==='del'){delete cu[parsed.name];saveCustom(cu);boot(1)}}}
-async function boot(toMenu){let texts=[],list0=[];try{const list=await(await fetch('chars/index.json',{cache:'no-cache'})).json();list0=list;texts=await Promise.all(list.map(async f=>(await fetch('chars/'+f,{cache:'no-cache'})).text()))}catch(e){}
-  let lines=[];try{lines=await Promise.all(list0.map(async f=>{try{const r=await fetch('lines/'+f,{cache:'no-cache'});return r.ok?await r.text():''}catch(e){return''}}))}catch(e){}
-  const all=new Map();texts.forEach((t,i)=>{const c=Palette.parse(t);if(lines[i])c.lines=parseLines(lines[i]);all.set(c.name,c)});Object.values(loadCustom()).forEach(t=>{const c=Palette.parse(t);c.custom=1;all.set(c.name,c)});
-  await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await(await fetch('chars/'+c.formFile,{cache:'no-cache'})).text());c.formCh.lines=c.lines}catch(e){}}));
-  ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。</p>';editor('');return}
+/* 読み込みは1つ失敗しても止めない：各ファイルに時間切れ（8秒・1回だけ再試行）、壊れたパレットは飛ばす、進み具合を表示（2026-12-09 作者「キャラを読み込んでいますで止まってる」） */
+const ftxt=async(u,opt)=>{for(let k=0;k<2;k++){try{const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),8000);try{const r=await fetch(u,{cache:'no-cache',...(ac?{signal:ac.signal}:{})});if(!r.ok){if(opt)return'';throw new Error(u+' '+r.status)}return await r.text()}finally{clearTimeout(tm)}}catch(e){if(k)throw e}}};
+async function boot(toMenu){let texts=[],list0=[],bad=[],n=0;const prog=()=>{const c=$('#ctl');if(c&&!ROSTER.length)c.innerHTML=`<p class="lead">キャラを読み込み中…（${n}/${list0.length}）</p>`};
+  try{list0=JSON.parse(await ftxt('chars/index.json'))}catch(e){bad.push('chars/index.json')}prog();
+  texts=await Promise.all(list0.map(async f=>{try{return await ftxt('chars/'+f)}catch(e){bad.push(f);return''}finally{n++;prog()}}));
+  const lines=await Promise.all(list0.map(async f=>{try{return await ftxt('lines/'+f,1)}catch(e){return''}}));
+  const all=new Map();texts.forEach((t,i)=>{if(!t)return;try{const c=Palette.parse(t);if(lines[i])try{c.lines=parseLines(lines[i])}catch(e){}all.set(c.name,c)}catch(e){bad.push(list0[i])}});Object.values(loadCustom()).forEach(t=>{try{const c=Palette.parse(t);c.custom=1;all.set(c.name,c)}catch(e){}});
+  await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await ftxt('chars/'+c.formFile));c.formCh.lines=c.lines}catch(e){}}));
+  if(bad.length)console.warn('読み込めなかったファイル',bad);
+  ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。通信を確かめて再読み込みしてください。</p><button class="btn main" onclick="location.reload()">再読み込み</button>';return}
   OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);toMenu?menu():title()}
 window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},getG:()=>G,clashFx,ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
 window.__test={title,menu,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
