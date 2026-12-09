@@ -213,7 +213,7 @@ function applyFx(m,a,o){const f=a.fx;if(f.next&&a.kind!=='atk'){m.pend.push({n:a
   if(f.mpFull){m.mp=m.c.mp;log('MP全回復','ok')}
   if(f.hpCost){m.hp=Math.max(1,m.hp-f.hpCost);log(`反動：HP −${f.hpCost}（残り${m.hp}）`,'dmg')}
   if(f.cleanse)cleanse(m,o);
-  if(f.stun&&a.kind!=='atk')stun(o,f.stun);
+  if(f.stun&&a.kind!=='atk'&&!DOM(a))stun(o,f.stun); /* 領域の行動不能は同時展開を待ってから（domResp） */
   if(f.loseP&&m.states['P:'+f.loseP]){delete m.states['P:'+f.loseP];log(`【${esc(f.loseP)}】を失った`,'ng')}
   if(f.aim)m.aim=1;
   if(a.heal&&a.kind!=='atk')heal(m,a.heal)}
@@ -299,7 +299,19 @@ function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shi
 async function buff(m,a){if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1}const o=opp(m);if(G.tr)G.tr(m,o,a.kind,a.name);const c=cost(m,a),r=ccb(rate(m,a.rate)-(a.fx.vsUp&&o.max>m.max?a.fx.vsUp:0),a.name);if(a.kind==='buff')m.bt[a.name]=1;
   if(good(r)&&(a.mp>=20||/宝具|領域展開/.test((a.note||'')+a.name)||a.fx.free||a.fx.summon))say(m,'宝具',{a,o});
   if(good(r)&&(fxKind(a)||(window.FXV&&FXV.np(a))))await npFx(m,a);else if(good(r))buffFx(m,a);
-  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx()}else log('不発。MPは消費しない','ng');draw()}
+  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx();if(DOM(a)&&!m._dr)await domResp(m,a)}else log('不発。MPは消費しない','ng');draw()}
+/* 領域の同時展開（2026-12-09 作者「領域展開されたら、相手も領域か結界を持っていれば同時に展開して原作みたいに」）：領域が張られた瞬間、
+   相手は手番を使わずに自分の領域（呪術の領域展開・王の軍勢。詠唱の要る無限の剣製は不可）か簡易領域で迎え撃てる。領域なら押し合い（clash）、簡易領域なら必中を防ぐ。行動不能中・領域中・脳の焼尽中は不可 */
+const domOpts=(o,m)=>o.c.acts.filter(x=>x.kind==='buff'&&(DOM(x)&&!x.fx.free||x.fx.domGuard)&&can(o,m,x));
+async function domResp(m,a){const ms=Object.values(m.states).find(s=>s.left>0&&s.dom);if(!ms)return;
+  const harm=Object.keys(ms.fx).some(k=>SUREK.has(k)||k==='vuln'||k==='oppEva'||k==='oppSo'||k==='oppDef')||m.c.autos.some(x=>x.state&&m.states[x.state]===ms);
+  const rs=[m];for(const o of foes(m)){if(G.over||!domOn(m))break;if(o.hp<=0||o.fled||o.stun>0||domOn(o))continue;const L=domOpts(o,m);if(!L.length)continue;
+    const D=L.find(x=>DOM(x)),Gd=L.find(x=>x.fx.domGuard);let pick=null;
+    if(hum(o)&&!G.sim){const id=await ask(`${esc(m.c.name)}が「${esc(a.name)}」を展開した！ 迎え撃つ？（手番は使わない）`,[...(D?[{id:'d',k:'atk',b:'領域で迎え撃つ：'+esc(D.name),s:`押し合い（成功率${D.rate}の判定対決）。押し勝てば相手の領域が消え、拮抗なら互いの必中が消える。MP${cost(o,D)}`}]:[]),...(Gd?[{id:'g',b:'簡易領域で防ぐ',s:`領域の必中（行動不能・回避/相殺不可など）を${Gd.fx.turns||2}ターン防ぐ。MP${cost(o,Gd)}`}]:[]),{id:'n',b:'何もしない',s:'領域の効果をそのまま受ける'}],{cls:'cards'});pick=id==='d'?D:id==='g'?Gd:null}
+    else if(D&&(harm||D.rate>=ms.rate-10))pick=D;else if(Gd&&harm)pick=Gd;
+    if(!pick)continue;log(`${esc(o.c.name)}は即座に${DOM(pick)?'領域を展開して迎え撃つ':'簡易領域で備える'}！`,'sp');pop(o,DOM(pick)?'同時展開':'簡易領域','sp');o._dr=1;try{await buff(o,pick)}finally{o._dr=0}if(domOn(o))rs.push(o)}
+  /* 残った領域の行動不能（無量空処は張った直後の1T＝2026-12-09 作者決定）を、領域・簡易領域で守っていない相手全員に */
+  if(!G.over)for(const x of rs){const st=Object.values(x.states).find(s=>s.left>0&&s.dom);if(!st||!st.fx.stun)continue;for(const y of foes(x))if(!(domOn(y)||Object.values(y.states).some(s=>s.left>0&&s.fx.domGuard)))stun(y,st.fx.stun);else log(`${esc(y.c.name)}は領域の必中を防いだ`,'ok')}}
 const pierce=a=>!!(a.fx.dispel||/空間/.test(a.note||''));
 const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can(o,m,x));
 /* 防御の判定。黄金率（振り直し）を持っていれば、痛い攻撃のときだけ使う */
