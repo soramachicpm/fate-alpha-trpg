@@ -353,6 +353,7 @@ const ATK=[
  [/鎖剣/,chainDagger],[/鎖の拘束/,chainBind],[/ダガー/,c=>G.slash(c,'#ff6ab0')],
  [/赤雷$/,c=>redBolt(c,2)],[/クラレント/,c=>(c.st&&/赤雷/.test(c.st)?redBolt(c,1):G.slash(c,'#ff4050'))],[/喧嘩殺法/,grab],
  [/速射/,c=>rapid(c,2)],[/足止めの矢/,pin],[/狙撃/,c=>rapid(c,1)],[/弓打撃/,c=>G.strike(c,'#b0e0ff')],
+ [/^魔弾$/,c=>aoShots(c,1)],[/魔弾の連射/,c=>aoShots(c,3)],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/黒の聖剣/,c=>G.slash(c,AAB)],[/黒き暴風の突撃/,aaCharge],[/黒い斬撃波/,aaWave],[/踏み砕く剣圧/,c=>G.strike(c,AAB)],[/ナイト・オブ・オーナー|徒手にて死せず/,owner],[/奪った銃/,gunBurst],[/掴んだ鉄柱/,c=>G.strike(c,'#8a8fa0')],[/黒い甲冑の突進/,c=>G.strike(c,LKB)],[/魔弾の連射/,c=>aoShots(c,3)],[/玉犬/,mgDog],[/鵺/,mgNue],[/大蛇/,mgSnake],[/満象/,mgElephant],[/影からの奇襲/,c=>(pool(c,c.B,120,600),G.strike(c,MGB))],[/呪具/,c=>G.slash(c,'#c8ccff')],[/牽制の弾幕/,c=>aoShots(c,2)],[/大出力の魔弾/,aoCannon],[/魔力を込めた拳/,c=>G.strike(c,AOB)],[/踏み込みの蹴り/,c=>G.strike(c,'#9fd0ff')],
  [/流水の太刀/,c=>kjFlow(c,2)],[/虚の構え/,c=>kjFlow(c,1)],[/物干し竿/,c=>G.slash(c,KJB)],
  [/鉄甲作用/,c=>kKeys(c,1,1)],[/^黒鍵$/,c=>kKeys(c,3)],[/黒鍵の投擲/,c=>kKeys(c,1)],[/猛虎硬爬山/,c=>kFist(c,1)],[/^八極拳$/,c=>kFist(c)],[/震脚/,c=>(ring(c,c.A,KRC,140,400,0,3),kFist(c))],
