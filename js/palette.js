@@ -2,13 +2,13 @@
 window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
 const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',domGuard:()=>'領域の必中を防ぐ',normalX:v=>`通常攻撃${v}倍`,stock:v=>`1発ごとにストック+1（${v}で次の1発を強化）`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
-  evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定+${v}`,hitUp:v=>`命中+${v}`,
+  evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定${v>0?'+':''}${v}`,hitUp:v=>`命中+${v}`,
   oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',copyW:()=>'武器（剣・飛び道具）を奪う',noSo:()=>'相殺不可',
   ignArmor:()=>'装甲無視',halfArmor:()=>'装甲半減',ignShield:()=>'シールド無視',halfSo:()=>'相殺値半減',execute:v=>`残りHP${v}以下で即死`,
   armorUp:v=>`装甲+${v}`,soUp:v=>`相殺値+${v}`,cut:v=>`被ダメージ×${v}`,vuln:v=>`相手の被ダメージ×${v}`,selfNoEva:()=>'自分は回避不可',aoe:()=>'全体攻撃（敵全員）',cutNP:v=>`宝具は×${v}`,nbOnly:()=>'新しい戦闘だけ',heavy:()=>'重い',fast:()=>'速い',brk:()=>'崩し',quick:()=>'溜め不要',noAtk:()=>'その間は攻撃できない',form:()=>'本気モードへ移行',mitome:()=>'相手を認めると使える',meleeImm:()=>'近接攻撃を自動回避',healBlock:v=>`相手のHP回復を${v}T封印`,permBind:v=>`${v.join('・')}は脱出不可で永続`,halfShield:()=>'シールド半減',vsUp:v=>`格上には判定-${v}`,
   heal:v=>`HP${v}回復`,healAct:()=>'回復',mpFull:()=>'MP全回復',mpRegen:v=>`毎ターンMP+${v}`,drain:()=>'与ダメージの半分回復',mpTenth:()=>'MP消費1/10',noFumble:()=>'ファンブル無効',
   stun:v=>`相手${v}T行動不能`,stunEach:()=>'相手は毎ターン行動不能',bind:()=>'捕縛（回避・宝具不可）',dispel:()=>'バフ解除',cleanse:()=>'デバフ解除',
-  npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
+  npHalf:()=>'宝具MP半減',mpAlt:v=>`${v.k}時MP${v.mp}`,hpCost:v=>`使うたびHP-${v}`,regenP:v=>`受けたダメージの${Math.round(v*10)}割を即回復`,unburn:()=>'術式の焼き切れを即回復',domRisk:()=>'2回目は30%で領域展開を失う',mpAll:()=>'全MP消費',selfLost:()=>'使用後に自分はロスト',loseP:v=>`使用後【${v}】消失`,
   ally:()=>'味方用（1対1では使えない）',cover:()=>'味方のダメージを肩代わり',allyArmor:v=>`味方の装甲+${v}`,hpBelow:v=>`HP${v}%以下で使える`,shots:v=>v>=99?'何発でも連射':`最大${v}連射`,spUp:v=>`スペシャル範囲+${v}`,defUp:v=>`回避・相殺+${v}`,aim:()=>'次の攻撃で威力2倍か必中',summon:v=>`${v.name}顕現（HP${v.hp}/MP${v.mp}）`,mpPay:()=>'MP肩代わり',guard:()=>'身代わり',next:()=>'次の自分のターンに効く',jutsuX:v=>`術式ダメージ×${v}`,need:v=>`${v.join('か')}の時だけ使える`,barrier:()=>'完全遮断',infinity:()=>'無下限（未実装）',melee:()=>'近接',ranged:()=>'射撃',missile:()=>'飛び道具',sword:()=>'剣'};
 const NOOP=/^(通常攻撃|宝具|戦闘中.?1回(のみ)?|パッシブ|消費MP\s*\d+.*|毎ターン自動追撃)$/;
 function fx(note){
@@ -66,6 +66,7 @@ function fx(note){
     t(/宝具消費\s*(?:50%|半減)/,()=>f.npHalf=1);
     t(/(\S+?)時\s*MP\s*(\d+)/,m=>f.mpAlt={k:m[1],mp:+m[2]});
     t(/使用毎HP\s*(\d+)\s*減少/,m=>f.hpCost=+m[1]);
+    t(/受けたダメージの\s*(\d+)\s*割を?(?:即座に|即時)?回復/,m=>f.regenP=+m[1]/10);t(/自身の全判定\s*-\s*(\d+)/,m=>f.rateUp=-m[1]);t(/焼き切れを即(?:時)?(?:回復|リセット)/,()=>f.unburn=1);t(/領域展開を失う/,()=>f.domRisk=1); // 五条のオート反転術式・脳の反転術式（2026-12-09）
     if(!hit)un.push(seg);
   });
   f.unknown=un;return f}
