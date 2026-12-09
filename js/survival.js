@@ -2,7 +2,7 @@
    戦闘は js/app.js のエンジン（window.Engine）を使う。マップは maps/*.json（作者が増やせる）
    マスターにもHPがあり、倒されるとサーヴァントは「はぐれ」になる（弓クラスは単独行動で3日もつ）。
    サーヴァントを失ったマスターは教会に保護され、はぐれと再契約すれば戦いに戻れる */
-{
+(function(){
 const E=()=>window.Engine,$=s=>document.querySelector(s),esc=s=>E().esc(s);
 let MAPS=null;
 const SVA=()=>{try{return localStorage.getItem('seihai-sva')||'me'}catch(e){return'me'}}; // 夜の戦い：me＝自分で操作／auto＝おまかせ（山場・令呪・退く時だけ選ぶ）
@@ -475,4 +475,4 @@ const WISH={flesh:['サーヴァントの受肉','英霊を現世に留める','
   break:['聖杯を破壊する','この戦いを二度と繰り返させない','{s}の一撃が聖杯を砕いた。街を覆っていた魔力の霧が晴れ、聖杯戦争は終わりを告げた']};
 
 window.Survival={setup,start,SV:()=>SV};
-}
+})();

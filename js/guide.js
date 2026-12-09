@@ -1,5 +1,5 @@
 /* 遊び方ガイド（全体の説明）と、初めての場面で1回だけ出るヒント */
-{
+(function(){
 const GKEY='seihai-guide';
 const load=()=>{try{return JSON.parse(localStorage.getItem(GKEY))||{}}catch(e){return{}}};
 const save=o=>{try{localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}};
@@ -117,4 +117,4 @@ if(document.addEventListener){
     if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='ArrowRight'&&pg<PAGES.length-1){pg++;render()}else if(e.key==='ArrowLeft'&&pg>0){pg--;render()}});
 }
 window.Guide={open,close,coach,reset:()=>save({}),PAGES,COACH};
-}
+})();

@@ -1,5 +1,5 @@
 /* 戦闘エンジンと画面。キャラは chars/*.txt のパレットと、画面から追加したパレットから読み込む */
-{
+(function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let G=null,ROSTER=[];
@@ -948,4 +948,4 @@ function boot(toMenu){const st={list0:[],texts:[],bad:[],n:0,all:new Map(),done:
 window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},getG:()=>G,clashFx,ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
 window.__test={title,menu,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
 boot();
-}
+})();

@@ -1,6 +1,6 @@
 /* マスター生成：masters/parts.txt の部品（名前・所属・生い立ち・性格・理念・願い・魔術・話し方）を組み合わせて、毎回違うマスターを作る。
    性格と理念から行動の傾向（beh：好戦・狡猾・慎重・残酷・誇り・社交、0〜1）を決め、サバイバルのCPUの動きに使う */
-{
+(function(){
 let P=null;
 const rnd=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const clamp=v=>Math.max(0,Math.min(1,v)),BK={好戦:'agg',狡猾:'trick',慎重:'caution',残酷:'cruel',名誉:'honor',社交:'social'};
@@ -78,4 +78,4 @@ const svOf=name=>(P&&P.sv||[]).find(x=>x.name===name)||{name,gi:.5,chu:.5,ki:'�
 function svLine(name,sc,vars={}){const k=svOf(name).ki,L=(P&&P.svl)||[];const c=L.filter(x=>x.sc===sc&&x.st===k);const r=c.length?rnd(c):rnd(L.filter(x=>x.sc===sc&&x.st==='*'));
   return r?r.t.replace(/\{マスター\}/g,vars.m||'マスター'):''}
 window.Masters={load,gen,canon,canonFor,ties,parse,traitTxt,affinity,line,svOf,svLine,P:()=>P};
-}
+})();
