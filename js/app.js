@@ -929,7 +929,7 @@ function editor(src){G=null;setBattle(0);$('#board').innerHTML='';const c=$('#ct
     else if(p==='save'){doParse();cu[parsed.name]=$('#pt').value;saveCustom(cu);boot(1)}
     else if(p==='del'){delete cu[parsed.name];saveCustom(cu);boot(1)}}}
 /* 読み込みは1つ失敗しても止めない：各ファイルに時間切れ（8秒・1回だけ再試行）、壊れたパレットは飛ばす、進み具合を表示（2026-12-09 作者「キャラを読み込んでいますで止まってる」） */
-const ftxt=async(u,opt)=>{for(let k=0;k<2;k++){try{const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),8000);try{const r=await fetch(u,{cache:'no-cache',...(ac?{signal:ac.signal}:{})});if(!r.ok){if(opt)return'';throw new Error(u+' '+r.status)}return await r.text()}finally{clearTimeout(tm)}}catch(e){if(k)throw e}}};
+const ftxt=async(u,opt)=>{for(let k=0;k<2;k++){try{const ac=window.AbortController?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),8000);try{const r=await fetch(u,{cache:'no-cache',...(ac?{signal:ac.signal}:{})});if(r.ok===false){if(opt)return'';throw new Error(u+' '+r.status)}return await r.text()}finally{clearTimeout(tm)}}catch(e){if(k)throw e}}};
 async function boot(toMenu){let texts=[],list0=[],bad=[],n=0;const prog=()=>{const c=$('#ctl');if(c&&!ROSTER.length)c.innerHTML=`<p class="lead">キャラを読み込み中…（${n}/${list0.length}）</p>`};
   try{list0=JSON.parse(await ftxt('chars/index.json'))}catch(e){bad.push('chars/index.json')}prog();
   texts=await Promise.all(list0.map(async f=>{try{return await ftxt('chars/'+f)}catch(e){bad.push(f);return''}finally{n++;prog()}}));
@@ -938,7 +938,7 @@ async function boot(toMenu){let texts=[],list0=[],bad=[],n=0;const prog=()=>{con
   await Promise.all([...all.values()].filter(c=>c.formFile).map(async c=>{try{c.formCh=Palette.parse(await ftxt('chars/'+c.formFile));c.formCh.lines=c.lines}catch(e){}}));
   if(bad.length)console.warn('読み込めなかったファイル',bad);
   ROSTER=[...all.values()];if(!ROSTER.length){$('#ctl').innerHTML='<p class="warn">キャラを読み込めませんでした。通信を確かめて再読み込みしてください。</p><button class="btn main" onclick="location.reload()">再読み込み</button>';return}
-  OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);toMenu?menu():title()}
+  OPT.a=Math.min(OPT.a,ROSTER.length-1);OPT.b=Math.min(OPT.b,ROSTER.length-1);try{toMenu?menu():title()}catch(e){$('#ctl').innerHTML=`<p class="warn">起動でエラーが出ました：${esc(String(e&&e.message||e))}</p><button class="btn main" onclick="location.reload()">再読み込み</button>`;throw e}}
 window.Engine={say,parseLines,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},getG:()=>G,clashFx,ask,draw,boardHTML,log,esc,menu,title,setBattle,snd,recSurv,pers,$};
 window.__test={title,menu,Palette,ROSTER:()=>ROSTER,OPT,F,run,setG:g=>{G=g},boot};
 boot();
