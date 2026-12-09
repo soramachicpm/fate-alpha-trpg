@@ -49,6 +49,8 @@ const DOM=a=>/領域展開|ブレイドワークス|固有結界/.test(a.name),S
 const domOn=m=>Object.values(m.states).some(s=>s.left>0&&s.dom);
 const domSup=m=>{const o=G&&G.f?opp(m):null;return!!o&&(domOn(o)||Object.values(o.states).some(s=>s.left>0&&s.fx.domGuard))};
 const has=(m,k)=>act(m).some(s=>s.fx[k]&&!(s.dom&&SUREK.has(k)&&domSup(m)));
+/* 捕縛は「誰を縛ったか」を状態に持つ（on）。2対1・2対2で、縛った相手とは別の相手を狙っている間も縛られたまま・縛っていない相手は縛られない（2026-12-09） */
+const binds=(x,y)=>act(x).some(s=>s.fx.bind&&!s.hold&&(!s.on||s.on===y)),boundBy=m=>G.f.find(x=>x.team!==m.team&&x.hp>0&&binds(x,m));
 const sum=(m,k)=>act(m).reduce((t,s)=>t+(+s.fx[k]||0),0);
 const prod=(m,k)=>act(m).reduce((t,s)=>t*(s.fx[k]||1),1);
 const inState=(m,n)=>!!(m.states[n]&&m.states[n].left>0);
@@ -185,7 +187,7 @@ const dieUp=m=>sum(m,'dieUp')+(m.tmp.die||0);
 const plusF=m=>[...(m.tmp.dmg||[]),...act(m).filter(s=>s.fx.dmgPlus).map(s=>s.fx.dmgPlus)].join('+');
 const expDmg=(m,o,a)=>{const f=formula(m,o,a);return f?(avg(f)+dieN(f)*dieUp(m)+(a.addArmor?arm(m):0))*mult(m,a)+avg(plusF(m)):0};
 const burnt=(m,a)=>m.burn>0&&/術式|虚式|領域/.test(a.name);
-const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&has(o,'bind'))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
+const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&boundBy(m))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
 function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy){const w=a.fx.copyW?'武器（剣・飛び道具）':'剣・剣技';p.push(cpOK(o,a)?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は${w}ではないのでコピーできない`:`相手が${w}で攻撃するとコピーできる`)}else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${+x.toFixed(2)}`)}
   if(a.heal)p.push(`${a.heal.res==='mp'?'MP':'HP'}回復 ${a.heal.f}`);
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
@@ -206,7 +208,7 @@ function clash(m,key){const ms=m.states[key];for(const o of foes(m)){const e=Obj
   if(l===m)return}}
 function applyFx(m,a,o){const f=a.fx;if(f.next&&a.kind!=='atk'){m.pend.push({n:a.stateName||a.base,fx:{...f,next:0}});return}
   if(f.summon){m.sum={...f.summon,state:a.stateName,mpPay:!!f.mpPay,guard:!!f.guard};log(`${esc(f.summon.name)}が顕現した（HP${f.summon.hp}・MP${f.summon.mp}）`,'ok')}
-  if(f.turns){m.states[a.stateName]={left:f.turns+(a.kind==='atk'?1:0),fx:f};if(DOM(a)){Object.assign(m.states[a.stateName],{dom:1,rate:a.rate,dname:a.name});clash(m,a.stateName)}if(f.permBind&&f.permBind.includes(o.c.name)){m.states[a.stateName].left=999;m.states[a.stateName].noEsc=1;log(`${esc(o.c.name)}は脱出できない（永続）`,'sp')}}
+  if(f.turns){m.states[a.stateName]={left:f.turns+(a.kind==='atk'?1:0),fx:f};if(DOM(a)){Object.assign(m.states[a.stateName],{dom:1,rate:a.rate,dname:a.name});clash(m,a.stateName)}if(f.bind&&o){const s=m.states[a.stateName];s.on=o;if(a.kind==='atk')s.hold=1;else if(!(f.permBind&&f.permBind.includes(o.c.name)))log(`${esc(o.c.name)}は捕縛された（${f.turns}ターン・宝具と離脱ができない）`,'ng')}if(f.permBind&&f.permBind.includes(o.c.name)){m.states[a.stateName].left=999;m.states[a.stateName].noEsc=1;log(`${esc(o.c.name)}は脱出できない（永続）`,'sp')}}
   if(f.form&&m.c.formCh)transform(m);
   if(f.shield){m.shield=f.shield;m.cover=!!f.cover}if(f.halfNext)m.halfNext=1;if(f.evaUp&&!f.turns)m.tmp.eva={v:f.evaUp,left:2};
   if(!f.turns){if(f.dmgPlus)m.tmp.dmg.push(f.dmgPlus);if(f.dieUp)m.tmp.die=(m.tmp.die||0)+f.dieUp;if(f.hitUp)m.tmp.hit=(m.tmp.hit||0)+f.hitUp}
@@ -228,7 +230,7 @@ const bar=(v,m,k,g)=>`<div class="bar ${k}${k==='hp'&&v/m<.3?' low':''}">${g!==u
 const ICON=f=>f.bind||f.stun||f.stunEach||f.permBind?'縛':f.dispel||f.cleanse?'祓':f.heal||f.mpRegen||f.drain||f.healAct?'癒':f.armorUp||f.cut||f.soUp||f.defUp||f.shield||f.cutNP||f.barrier||f.infinity?'守':f.evaUp||f.evaRanged||f.meleeImm||f.antiSure?'避':f.normalX||f.dmgPlus||f.dieUp||f.hitUp||f.sure||f.free||f.ignArmor||f.jutsuX?'攻':f.oppDef||f.oppEva||f.oppSo||f.vuln||f.healBlock?'呪':'術';
 const chip=(ic,t,left,tip,red)=>`<button type="button" class="chip${red?' r':''}" data-tip="${esc(tip||t)}"><em>${ic}</em>${esc(t)}${left!==undefined&&left!==''?`<sup>${left}</sup>`:''}</button>`;
 const fxTip=(n,fx)=>`${n}：${Palette.labels(fx||{}).filter(x=>!/^状態/.test(x)).join('・')||'効果あり'}`;
-function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" style="opacity:.4"><div class="row"><span class="sig dead">${esc(m.c.cls)}</span><div><div class="num">戦闘不能</div><h3>${esc(m.c.name)}</h3></div></div></div>`;const ch=Object.entries(m.states).filter(([,s])=>s.left>0).map(([n,s])=>n.startsWith('P:')?chip(ICON(s.fx),n.slice(2),'',fxTip('パッシブ「'+n.slice(2)+'」',s.fx)):chip(ICON(s.fx),n,s.left>=900?'∞':s.left,fxTip(n,s.fx)+(s.left>=900?'（永続）':`（残り${s.left}ターン）`),s.fx.bind||s.fx.stunEach)).join('')+m.c.guts.map((g,i)=>chip('命',g.name,m.gl[i],`${g.name}：HP0になっても判定で踏みとどまる（残り${m.gl[i]}回）`)).join('');
+function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" style="opacity:.4"><div class="row"><span class="sig dead">${esc(m.c.cls)}</span><div><div class="num">戦闘不能</div><h3>${esc(m.c.name)}</h3></div></div></div>`;const ch=Object.entries(m.states).filter(([,s])=>s.left>0&&!s.hold).map(([n,s])=>n.startsWith('P:')?chip(ICON(s.fx),n.slice(2),'',fxTip('パッシブ「'+n.slice(2)+'」',s.fx)):chip(ICON(s.fx),n,s.left>=900?'∞':s.left,fxTip(n,s.fx)+(s.left>=900?'（永続）':`（残り${s.left}ターン）`),s.fx.bind||s.fx.stunEach)).join('')+m.c.guts.map((g,i)=>chip('命',g.name,m.gl[i],`${g.name}：HP0になっても判定で踏みとどまる（残り${m.gl[i]}回）`)).join('');
   const T=[];if(m.tmp.eva&&m.tmp.eva.left>0)T.push(chip('避','回避+'+m.tmp.eva.v,'','一時的に回避が上がっている'));if(m.tmp.dmg.length)T.push(chip('攻','ダメージ+'+m.tmp.dmg.join('+'),'','このターンの攻撃に加算'));if(m.tmp.die)T.push(chip('攻','ダイス毎+'+m.tmp.die,'','ダメージダイス1個ごとに加算'));
   if(sumOn(m))T.push(chip('従',m.sum.name,'',`${m.sum.name}：HP${m.sum.hp}・MP${m.sum.mp}。ダメージを先に受け、MPを先に払う`));if(m.pend.length)T.push(chip('予','次ターン：'+m.pend.map(x=>x.n).join('・'),'','次の自分のターンだけ効く'));
   if(NB()&&m.gap>0)T.push(chip('隙','隙','',`隙：次の自分の手番まで回避・相殺・パリィ −${m.gap}。速い技で×1.3`,1));
@@ -279,9 +281,9 @@ function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(
   c.onclick=e=>{const tb=e.target.closest('[data-t]');if(tb){OPT.tab=tb.dataset.t;snd('click');render();return}const t=e.target.closest('[data-i]');if(!t||t.disabled)return;snd('click');c.onclick=null;c.innerHTML='<p class="lead">処理中…</p>';res(opts[+t.dataset.i].id)}})}
 
 /* 戦闘の振り返り：戦闘中に数えて、決着画面に表で出す */
-const ST=m=>m.st||(m.st={dmg:0,big:0,taken:0,np:0,eva:0,yw:0,yl:0});
+const ST=m=>m.st||(m.st={dmg:0,big:0,taken:0,np:0,eva:0,yw:0,yl:0,yd:0});
 const nmW=n=>esc(n).replace(/・/g,'・<wbr>'); // 名前は「・」の後でだけ折り返す（.kp と組で）
-function recap(){if(!G||!G.f)return'';const L=[...G.f].sort((x,y)=>x.team-y.team),best=Math.max(...L.map(x=>ST(x).dmg)),cols=[['与えた',x=>ST(x).dmg],['最大の一撃',x=>ST(x).big],['受けた',x=>ST(x).taken],['宝具',x=>ST(x).np],['回避',x=>ST(x).eva],['読み合い',x=>`${ST(x).yw}勝${ST(x).yl}敗`]];
+function recap(){if(!G||!G.f)return'';const L=[...G.f].sort((x,y)=>x.team-y.team),best=Math.max(...L.map(x=>ST(x).dmg)),cols=[['与えた',x=>ST(x).dmg],['最大の一撃',x=>ST(x).big],['受けた',x=>ST(x).taken],['宝具',x=>ST(x).np],['回避',x=>ST(x).eva],['読み合い',x=>`${ST(x).yw}勝${ST(x).yl}敗${ST(x).yd?`${ST(x).yd}分`:''}`]];
   return`<details class="pnl recap" open><summary><b>振り返り</b><span class="num">${G.rd}ラウンド</span></summary><table><thead><tr><th></th>${L.map(x=>`<th class="${x.ai?'':'me'}"><span class="sig">${esc(x.c.cls)}</span><br><span class="kp">${nmW(x.c.name)}</span>${ST(x).dmg===best&&best>0?'<br><span class="chip">最多</span>':''}</th>`).join('')}</tr></thead><tbody>${cols.map(c=>`<tr><th>${c[0]}</th>${L.map(x=>`<td class="${x.ai?'':'me'}">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`}
 /* ---------- 戦闘処理 ---------- */
 function guts(o,over){for(const [i,g] of o.c.guts.entries()){const left=o.gl[i];if(left<=0)continue;const need=1+(g.over?Math.floor(over/g.over):0);
@@ -360,7 +362,7 @@ async function attack(m,o,a,counter,free){if(a.fx.stock&&!counter)m._sk=(m._sk||
   const dt=dType(dc),em=st?EM[st]:0;
   if(st){m.sh=m.sh||{};o.dh=o.dh||{};memo(m.sh,st);if(dt!=='n')memo(o.dh,dt);m.lastSt=st;
     const w=(st==='pow'&&dt==='g')||(st==='poke'&&dt==='e')||(st==='feint'&&dt==='m'),l=(st==='pow'&&dt==='e')||(st==='poke'&&dt==='g')||(dt==='m'&&st!=='feint');
-    log(`読み合い：${esc(m.c.name)}の${STN[st]} 対 ${esc(o.c.name)}の${DTN[dt]} → ${w?`${esc(m.c.name)}の読み勝ち`:l?`${esc(o.c.name)}の読み勝ち`:'互角'}`,w||l?'sp':'sys2');if(w){ST(m).yw++;ST(o).yl++}else if(l){ST(o).yw++;ST(m).yl++}if(w){pop(m,'読み勝ち','sp');say(m,'読み勝ち',{o,a});say(o,'読み負け',{o:m,a})}else if(l){pop(o,'読み勝ち','sp');say(o,'読み勝ち',{o:m,a});say(m,'読み負け',{o,a})}}
+    log(`読み合い：${esc(m.c.name)}の${STN[st]} 対 ${esc(o.c.name)}の${DTN[dt]} → ${w?`${esc(m.c.name)}の読み勝ち`:l?`${esc(o.c.name)}の読み勝ち`:'互角'}`,w||l?'sp':'sys2');if(w){ST(m).yw++;ST(o).yl++}else if(l){ST(o).yw++;ST(m).yl++}else{ST(m).yd++;ST(o).yd++}if(w){pop(m,'読み勝ち','sp');say(m,'読み勝ち',{o,a});say(o,'読み負け',{o:m,a})}else if(l){pop(o,'読み勝ち','sp');say(o,'読み勝ち',{o:m,a});say(m,'読み負け',{o,a})}}
   if(dc==='mk'){if(st==='feint'){log(`${esc(o.c.name)}はフェイントに引っかかった！`,'ng');pop(o,'崩し','ng')}
     else{const rr=dchk(o,mkR(o,m,a),'見切り',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は攻撃を見切った！`,'ok');say(o,'見切り',{o:m,a});pop(o,'見切り','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が見切り`,1);if(!counter){log('見切り：カウンター！','sp');await counterAtk(o,m)}m.stCur=null;draw();return}}}
   if(dc==='eva'||dc==='evb'){const bo=dc==='evb'?eb:null;if(bo)pay(o,bo.mp);const rr=dchk(o,evaR(o,m,a)+(bo?bo.v:0)+em,bo?'回避（呪力強化）':'回避',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は回避した！`,'ok');say(o,'回避',{o:m,a});pop(o,'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が回避`,1);if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
@@ -371,6 +373,7 @@ async function attack(m,o,a,counter,free){if(a.fx.stock&&!counter)m._sk=(m._sk||
   else if(dc==='so'){const rr=dchk(o,soR(o,m,a),'相殺',big);if(good(rr)){const d=roll(`${ar}+${sdf}`);red=d.t+soAdd;if(a.fx.halfSo)red=Math.floor(red/2);if((st==='pow'||heavy(m,a))&&red>ar){red=ar+Math.floor((red-ar)/2);log(st==='pow'?'強攻：相殺の守りを崩した':'重い一撃：相殺を押し切った',st==='pow'?'sp':'sp det')}log(`<span class="cmd">【相殺判定】</span> ${d.s}${soAdd?` +${soAdd}`:''}${a.fx.halfSo?' ×1/2':''}`);lab='相殺';
     const sc=o.c.acts.find(x=>x.kind==='soCounter');if(sc&&o.mp>=cost(o,sc)&&!counter&&(o.ai||await ask(`相殺成功！ 「${esc(sc.base)}」で反撃する？（MP${cost(o,sc)}）`,[{id:'y',b:'反撃する',k:'atk'},{id:'n',b:'しない'}])==='y'))await soCounter(o,m,sc)}}
   if(G.over)return;
+  for(const k of Object.keys(m.states)){const s=m.states[k];if(s.hold&&s.on===o){s.hold=0;log(`${esc(o.c.name)}は捕縛された（${s.left-1}ターン・宝具と離脱ができない）`,'ng')}} // 攻撃の捕縛は守りを抜けた時だけ（回避・パリィ・遮断されたら縛らない。2026-12-09）
   const dm=roll(f),bonus=dieN(f)*du+(a.addArmor?arm(m):0),pr=pf?roll(pf):null,cr=(r==='sp'&&a.crit)?roll(a.crit):null;
   const sm=dmS(st,dt)*fastX(m,a,o),v=Math.floor(((dm.t+bonus)*x+(pr?pr.t:0)+(cr?cr.t:0))*sm);if(sm!==1)log(st?`${STN[st]}：ダメージ×${+sm.toFixed(2)}`:`速い一撃：隙を突いた ×${+sm.toFixed(2)}`,st?'sys2':'sys2 det');
   log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${bonus?` +${a.addArmor?'装甲・':''}補正${bonus}`:''}${x>1?` ×${+x.toFixed(2)}`:''}${pr?` ＋ ${pr.s.replace(/^(\d+) ＞ \1 ＞ \1$/,'$1')}`:''}`); /* ダイスのない「ダメージ+6」は「＋ 6」とだけ出す */
@@ -414,7 +417,7 @@ async function mSup(m,o){const s=m.msup;m.msupU=1;m.mexp=1;log(`マスターの�
 async function aiMS(m,o){if(!msOK(m)||G.over)return;const s=m.msup,lo=m.hp<m.max*.5,w=Math.random()<s.p;if(!w)return;
   if((s.k==='癒'&&lo)||(s.k==='守'&&m.hp<m.max*.6)||((s.k==='撃'||s.k==='呪')&&G.rd>=2&&(o.hp<=12||Math.random()<.35))||((s.k==='看'||s.k==='励')&&G.rd>=2&&Math.random()<.4))await mSup(m,o)}
 /* 退く（サバイバルのみ・令呪なし）：手番を使う判定。成功で戦闘終了・両者生存。遠いほど・相手より速いほど成功しやすい */
-const escOK=m=>!!G.surv&&!G.final&&!G.noEsc&&!has(opp(m),'bind'),escRate=m=>Math.max(20,Math.min(85,(foes(m).every(x=>far(m,x))?60:40)+(m.c.sp-Math.max(...foes(m).map(x=>x.c.sp)))*5));
+const escOK=m=>!!G.surv&&!G.final&&!G.noEsc&&!boundBy(m),escRate=m=>Math.max(20,Math.min(85,(foes(m).every(x=>far(m,x))?60:40)+(m.c.sp-Math.max(...foes(m).map(x=>x.c.sp)))*5));
 async function flee(m){const r=ccb(escRate(m),'戦場から退く');if(good(r)){say(m,'撤退');if(leave(m))log(`${esc(m.c.name)}は戦場から退いた（残りの者で戦いは続く）`,'sys2');else{G.over=true;G.retreat=m;log(`${esc(m.c.name)}は戦場から退いた`,'sys2')}}else log('退けなかった','ng');draw()}
 /* CPUの令呪：倒されそうな時に回復、溜めずに宝具で倒し切れる時に即時解放、サバイバルで負けが見えたら撤退 */
 async function aiCS(m,o,p){if(!m.cs||m.csT===G.rd)return;const th=threat(o,m),np=m.c.acts.filter(a=>isNP(a)&&!ready(m,a)&&can(m,o,a));
@@ -558,7 +561,7 @@ function buffVal(m,o,a,p,mv,bestNow){const f=a.fx;if(a.fx.stun&&(o.stun||o.stunI
 function distVal(m,o,p,d){const k=dGet(m,o);dSet(m,o,d);try{const b=Math.max(0,...atkList(m,o).map(a=>est(m,o,a,shotsOf(m,o,a))*(ready(m,a)?1:.6)));let t=threat(o,m);if(d==='far'&&mvOK(o,m)){const pc=mvRate(o,m)/100;dSet(m,o,'near');t=Math.max(t,threat(o,m)*pc)}return b-t*(.4+p.caution)}finally{dSet(m,o,k)}}/* 遠くても相手が詰めて来られるなら、詰める成功率ぶんの脅威は残る（近接どうしで離れては様子見を繰り返すのを直す） */
 const atkAt=(m,o,d)=>{const k=dGet(m,o);dSet(m,o,d);try{return atkList(m,o).length}finally{dSet(m,o,k)}};
 const noAtkPen=(m,o,d,e)=>!atkAt(m,o,d)&&atkAt(m,o,e)?3+(m.pass||0)*3:0;
-const mvOK=(m,o)=>!has(o,'bind')||far(m,o); // 捕縛中は離せないが、鎖を手繰って詰めることはできる（2026-12-08 作者決定）
+const mvOK=(m,o)=>!binds(o,m)||far(m,o); // 捕縛中は離せないが、鎖を手繰って詰めることはできる（2026-12-08 作者決定）
 async function aiMove(m,o,p){if(m.moved||!mvOK(m,o))return;const cur=dGet(m,o),oth=cur==='far'?'near':'far',g=distVal(m,o,p,oth)-distVal(m,o,p,cur)+(pbMove(m,o,oth)-pbMove(m,o,cur))/2+(oth==='near'&&(m.pass||0)>=2?m.pass*3:0)+noAtkPen(m,o,cur,oth)-noAtkPen(m,o,oth,cur)+sgMove(m,o,oth)-sgMove(m,o,cur);/* 攻撃が1つも使えない間合いには留まらない・移らない。自分が2ターン以上攻めていなければ間合いを詰める（提案2） */if(g*mvRate(m,o)/100>2){await move(m,o);await wait(300)}}
 /* ---------- 心眼（docs/shingan.md 段階1・2） ----------
    ① 局面を読む sit：体力・資源・間合い・時間・相手の傾向を数個の数字にまとめる
@@ -695,7 +698,7 @@ async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(
     if(atk&&can(m,o,atk)){atk=await mcPick(m,o,atk,p);pbLog(m,o,atk);await doAtk(m,o,atk)}}else{m.pass=(m.pass||0)+1;log(has(m,'noAtk')?`${esc(m.c.name)}は守りに徹した（攻撃不可）`:`${esc(m.c.name)}は様子を見た`)}}
 const why=(m,o,a)=>{if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
   if(a.once&&m.used[a.name]||a.uses&&(m.used[a.name]||0)>=a.uses)return'戦闘中の使用回数を使い切った';if(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)return`回復は戦闘中${HEALMAX}回まで`;if(a.kind==='buff'&&m.bt[a.name])return'このターンはもう使った';
-  if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&has(o,'bind'))return'捕縛中は宝具を使えない';
+  if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&boundBy(m))return'捕縛中は宝具を使えない';
   if(a.kind==='atk'&&has(m,'noAtk'))return'この状態では攻撃できない';if(a.kind==='aim'&&m.aim)return'すでに狙いを定めている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hb>0)return'HP回復を封じられている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hp>=m.max)return'HPは満タン';
   if(a.kind==='ally')return'味方がいない・使えない状態';if(!needOK(m,a))return'使用条件を満たしていない';if(a.kind==='atk'&&!formula(m,o,a))return a.fx.copy?(a.fx.copyW?'奪える武器がまだない':'コピーできる剣技がまだない'):'この状態では使えない';return'今は使えない'};
 const tabOf=a=>a.kind==='atk'?'攻撃':a.kind==='buff'?'バフ':'回復・他';
@@ -731,7 +734,8 @@ async function playerTurn(m,o){OPT.tab='攻撃';let ab0=0;while(!G.over){o=opp(m
   if(a.kind==='buff')await buff(m,a);else if(a.kind==='heal'||a.kind==='aim'){await buff(m,a);return}else{if(ready(m,a)){await plBuffs(m,o,true);if(G.over)return;if(!can(m,o,a))continue}await doAtk(m,o,a);return}}}
 
 /* ---------- ターン進行 ---------- */
-async function autoFx(m,o,au){if(au.mp){if(m.mp<au.mp)return;m.mp-=au.mp}
+async function autoFx(m,o,au){if((au.type==='dmg'||au.type==='drain')&&au.state&&m.states[au.state]&&m.states[au.state].dom&&domOn(o)){log(`<span class="cmd">【${esc(au.key)}】</span> 領域が拮抗——追撃は打ち消された`,'sys2');return} /* 互いの領域が残っている（拮抗）間は、領域の追撃も消える。刀剣乱舞・攻撃MP0などバフの部分は残る（2026-12-09 作者） */
+  if(au.mp){if(m.mp<au.mp)return;m.mp-=au.mp}
   if(au.type==='dmg'){const k={fx:au.fx||{}},ar=arm(o,k),r=roll(au.f);let v=Math.max(0,r.t-ar);const ds=au.state&&m.states[au.state]&&m.states[au.state].dom&&domSup(m);if(ds){v=Math.floor(v/2);log('必中が打ち消され、半分を防いだ','ok')}const mul=prod(m,'vuln')*prod(o,'cut');if(mul!==1)v=Math.floor(v*mul);
     log(`<span class="cmd">【${esc(au.key)}】</span> ${r.s} − 装甲${ar}${mul!==1?` ×${+mul.toFixed(2)}`:''} ＞ <b>${v}</b>`,'dmg');const d=damage(o,v,k);if(d>0&&has(m,'drain'))heal(m,{f:String(Math.floor(d/2)),res:'hp'});return}
   if(au.type==='drain'){const r=roll(au.f),v=Math.min(o.mp,r.t);o.mp-=v;log(`<span class="cmd">【${esc(au.key)}】</span> ${r.s} ＞ ${esc(o.c.name)}のMP −${v}`,'ok');if(v>0)heal(m,{f:String(v),res:m.hp<m.max?'hp':'mp'});return}
@@ -808,7 +812,7 @@ function ymLast(x,c,w){x._ymL={d:YDIM[c]||'',r:w===x?1:w?-1:0}}
 const ymHint=h=>{if(!h)return'相手の山場の癖はまだ読めない';const k=Object.keys(h).sort((x,y)=>h[y]-h[x])[0];return h[k]>=1.5?`相手は山場で「${YM[k]}」が多い`:'相手の山場の癖はまだ読めない'};
 const YM1=()=>!(window.AI&&AI.ym1===false); // 山場Aは溜め1回につき1回（false で以前の「3回目は撃つだけ」）
 async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const rows=m.charge.n>=3?['S']:['S','K','T'];
-  const cols=['M'];if(qBest(o,m))cols.unshift('B');if(!has(m,'bind')&&!far(m,o))cols.push('R');else if(far(m,o))cols.push('R');
+  const cols=['M'];if(qBest(o,m))cols.unshift('B');if(!binds(m,o)&&!far(m,o))cols.push('R');else if(far(m,o))cols.push('R');
   const P=ymPay(m,o);log(`〔山場〕${esc(m.c.name)}が「${esc(a.base||a.name)}」を溜めている——${esc(o.c.name)}はどう動く？`,'sp');pop(m,'山場','sp');if(G.tr)G.tr(m,o,'yama','A');
   const ask1=async(me,isC)=>{const own=isC?rows:cols,op=isC?o:m;if(me.ai&&!me.own)return ymAI(me,isC,P,rows,cols,op);
     return ask(`山場：${isC?`溜めた「${esc(a.base||a.name)}」をどうする？`:`${esc(m.c.name)}の宝具の溜めにどう動く？`}（相手には見えない）・${ymHint(isC?op.yhD:op.yhC)}`,own.map(k=>({id:k,k:k==='S'||k==='B'?'atk':'',b:YM[k],s:ymS(k)+(k==='M'&&o.ymMc?`<br>続けて守っているので、今回は防御+${ymG(o)}`:'')})),{coach:'yama',head:dscB()+ymTbl(rows,cols,isC)})};
@@ -816,10 +820,10 @@ async function yamaA(m,o){const a=m.charge.a;m.charge.n=(m.charge.n||0)+1;const 
   ymMem(m,'yhC',cc);ymMem(o,'yhD',dc);
   const w=cc+dc==='SM'&&!gM?null:YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）。守りが続いて上乗せ0なら読み勝ちなし
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}${dc==='M'&&gM<40?`（守りの上乗せ+${gM}）`:''}——${cc+dc==='SM'&&!gM?'守りを続けすぎて読まれた':YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
-  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}
+  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l,a});say(l,'読み負け',{o:w,a})}else{ST(m).yd++;ST(o).yd++}
   ymLast(m,cc,w);ymLast(o,dc,w);o.ymSkip=dc==='B'?1:0;const hb=async(x,v,fn)=>{if(!v)return fn();x.tmp.hit=(x.tmp.hit||0)+v;try{await fn()}finally{x.tmp.hit-=v}}; // キャラの例外（ymB：崩すの命中+、ymK：迎え撃つのカウンター命中+）
   const qa=async()=>{const q=qBest(o,m);if(q&&!G.over)await hb(o,pers(o).ymB,()=>attack(o,m,q,false,true))};
-  const away=async()=>{if(!far(o,m)&&!has(m,'bind')){o.moved=0;await move(o,m)}};
+  const away=async()=>{if(!far(o,m)&&!binds(m,o)){o.moved=0;await move(o,m)}};
   G.ym=1;try{
     if(cc==='S'){if(dc==='B'){m._nobrk=1;await qa();m._nobrk=0}else if(dc==='M')o._guard=gM;else o._guard=15;
       if(!G.over&&m.hp>0&&m.charge&&can(m,o,a))await doAtk(m,o,a);else if(m.charge){m.charge=null;m._pw=0;log('宝具は届かなかった','ng')}
@@ -849,7 +853,7 @@ async function yamaB(m,o){o.ybRd=G.rd;const rows=['F','P','W'],cols=['G','H'];if
   ymMem(m,'yhC',cc);ymMem(o,'yhD',dc);
   const w=YWN[cc+dc]===1?m:YWN[cc+dc]===2?o:null; // 読み勝ちはガイドの表どおり（YWN）
   log(`〔山場〕${esc(m.c.name)}：${YM[cc]} ／ ${esc(o.c.name)}：${YM[dc]}——${YR[cc+dc]||''}${w?` → ${esc(w.c.name)}の読み勝ち`:''}`,w?'sp':'sys2');
-  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}
+  if(w){const l=w===m?o:m;ymWin(w,l);ST(w).yw++;ST(l).yl++;pop(w,'読み勝ち','sp');say(w,'読み勝ち',{o:l});say(l,'読み負け',{o:w})}else{ST(m).yd++;ST(o).yd++}
   ymLast(m,cc,w);ymLast(o,dc,w);o.ymSkip=1; // 追われる側の選択は次の手番の代わり
   if(cc==='F')m._pw2=1.3;if(cc==='W'&&dc!=='X')m.noAtkT=1;
   if(dc==='G')o._guard=30;
@@ -866,9 +870,10 @@ async function turn(m,o,res){if(res){G.cur=m;await doAtk(m,o,res);if(G.over)retu
   if(m.stun>0){m.stun--;m.stunImm=1;skip=true;log(`${esc(m.c.name)}は行動できない`,'ng')}
   else if(party()?foes(m).some(x=>has(x,'stunEach')):has(o,'stunEach')){skip=true;log(`${esc(m.c.name)}は領域の中で行動できない`,'ng')}
   else m.stunImm=0;
-  if(!skip&&has(o,'bind')&&Object.values(o.states).some(s=>s.left>0&&s.fx.bind&&s.noEsc))log(`${esc(m.c.name)}は鎖から逃れられない`,'ng');
-  else if(!skip&&has(o,'bind')){const b=Math.max(m.c.checks.STR||0,m.c.checks.DEX||0)||50,r=ccb(b,'捕縛からの脱出（STR/DEX）');
-    if(good(r)){for(const k of Object.keys(o.states))if(o.states[k].fx.bind)delete o.states[k];log('捕縛から脱出した','ok')}}
+  const bd=skip?null:boundBy(m),bk=bd?Object.keys(bd.states).filter(k=>{const s=bd.states[k];return s.left>0&&s.fx.bind&&!s.hold&&(!s.on||s.on===m)}):[];
+  if(bd&&bk.some(k=>bd.states[k].noEsc))log(`${esc(m.c.name)}は鎖から逃れられない`,'ng');
+  else if(bd){const b=Math.max(m.c.checks.STR||0,m.c.checks.DEX||0)||50,r=ccb(b,`捕縛からの脱出（${esc(bk.join('・'))}・STR/DEX）`);
+    if(good(r)){for(const k of bk)delete bd.states[k];log(`${esc(m.c.name)}は捕縛から脱出した`,'ok')}else log(`${esc(m.c.name)}は${esc(bd.c.name)}に縛られたまま（宝具・離脱ができない）`,'ng')}
   if(!skip&&m.ymSkip){m.ymSkip=0;skip=true;log(`${esc(m.c.name)}は山場で動いた（このターンの行動は済んでいる）`,'sys2')}
   if(!skip&&!G.over&&NB()&&!NBX('yama')&&m.charge&&m.charge.a.kind==='atk'&&isNP(m.charge.a)&&!m.charge.a.fx.selfLost&&m.charge.rd<G.rd&&can(m,o,m.charge.a)&&!(o.stun>0)&&o.hp>0){
     if(YM1()&&m.charge.n>0){log(`${esc(m.c.name)}は溜めた「${esc(m.charge.a.base||m.charge.a.name)}」を解放する`,'sp');await doAtk(m,o,m.charge.a);skip=true} /* 山場は溜め1回につき1回。迎え撃つ・溜め続けるの後は、次の手番で必ず撃つ（2026-12-08 提案書5） */
