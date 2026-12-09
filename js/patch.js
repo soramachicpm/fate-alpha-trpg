@@ -1,7 +1,9 @@
 /* 更新履歴（パッチノート）。タイトルの「更新履歴」から開く。新しい版があると「NEW」と未読の数を出す（localStorage seihai-patch に読んだ版の番号）
    PRを作るたびに先頭へ1件足す（CLAUDE.md「更新履歴」）。id はPRの番号、t は見出し、n はプレイヤー向けの短い箇条（仕組みの名前・数字の細部は書かない） */
-{
+(function(){
 const PATCH=[
+{id:79,d:'2026-12-09',t:'iPadのSafariで開けないのを直す（その2）',n:[
+ '起動時に「Can\'t find variable」で止まる不具合を、スクリプトの包み方を変えて直した']},
 {id:78,d:'2026-12-09',t:'古いiPad・iPhoneで開けないのを直す',n:[
  '古いSafariで起動が止まる・読めない書き方を直した（キャラの読み込み、技の効果の読み取り、演出）']},
 {id:75,d:'2026-12-09',t:'起動の読み込みを丈夫に',n:[
@@ -163,4 +165,4 @@ if(document.addEventListener){
   document.addEventListener('keydown',e=>{const o=document.getElementById('patch');if(!o||!o.classList.contains('on'))return;if(e.key==='Escape'){e.preventDefault();close()}});
 }
 window.Patch={open,close,badge,unread,PATCH};
-}
+})();
