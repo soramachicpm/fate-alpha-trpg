@@ -146,3 +146,18 @@ select,textarea,.inp{border-radius:3px;background:#0b0d14}
 .fv .drill{display:block;width:100%;height:100%;background:repeating-linear-gradient(115deg,#e8f6ff 0 6px,#5ab8e8 6px 10px,#1a3a5a 10px 14px);background-size:28px 100%;clip-path:polygon(100% 50%,0 18%,6% 50%,0 82%);filter:drop-shadow(0 0 10px #7fe8ff);animation:drill .12s linear infinite}
 @keyframes drill{to{background-position:28px 0}}
 .banner.nb{top:auto;bottom:8%;padding:6px 10px;font-size:clamp(16px,4.4vw,24px);z-index:4;animation:ban 1.6s ease-out forwards}
+/* 狙い（パーティー戦で敵が2人以上の時、技を撃つ相手を選ぶ。2026-12-09） */
+.trgrow{display:flex;align-items:stretch;gap:6px;margin:4px 0 8px}
+.trgrow>.num{flex:none;align-self:center;writing-mode:vertical-rl;letter-spacing:2px;color:#e9a0ab}
+.trg{flex:1 1 0;min-width:0;min-height:48px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:5px 8px;border-radius:3px;border:1px solid #343a4a;background:linear-gradient(180deg,#161b28,#0d1018);color:var(--bone);cursor:pointer;font:inherit}
+.trg .sig{grid-row:1/3;width:30px;height:30px;font-size:14px;border-width:2px}
+.trg .tn{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trg .th{font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trg.on{border-color:#e0485e;box-shadow:0 0 0 1px #e0485e,0 0 14px #e0485e55;background:linear-gradient(180deg,#2a1520,#140c12)}
+.trg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.card.tgt{border-color:#e0485e;box-shadow:0 0 0 1px #e0485e,0 0 16px #e0485e40}
+.tok.tgt{box-shadow:0 0 0 3px #e0485e,0 0 12px #e0485e}
+/* 1陣営3人：カードを3列に（スマホは詰める） */
+.grid2.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:999px){.grid2.g3 .card{padding:6px}.grid2.g3 .card .row .sig{width:28px;height:28px;font-size:13px}.grid2.g3 .card h3{font-size:13px}.grid2.g3 .card .row .num{display:none}.grid2.g3 .card .hm{grid-template-columns:1fr;gap:2px}.grid2.g3 .card .hm .num{font-size:10px}}
+@media(max-width:999px){.trg{padding:4px 6px;column-gap:4px}.trg .sig{width:24px;height:24px;font-size:12px}.trg .tn{font-size:12px}}

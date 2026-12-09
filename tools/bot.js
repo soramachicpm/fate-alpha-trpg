@@ -1,7 +1,7 @@
 // 画面の通しプレイ用ボット（Playwright）。エラー・詰まり・横はみ出しを1行のJSONで出す
 // 先にリポジトリの直下で  python3 -m http.server 8765  を起動しておく
 // 使い方: node tools/bot.js <scenario> <幅> <高さ> <回数>
-// scenario: v1=1対1 / v2=2対2 / sf=サバイバル冬木 / sk=サバイバル京都（例: node tools/bot.js sf 390 780 2）
+// scenario: v1=1対1 / v2=2対2 / v3=3対3 / sf=サバイバル冬木 / sk=サバイバル京都（例: node tools/bot.js sf 390 780 2）
 // 環境変数: LS='seihai-lv=0' で設定（localStorage）を入れてから始める。SHOT=1 で画面ごとのスクリーンショット（OUT のフォルダ、既定は一時フォルダ）
 //           PRI=正規表現 で、合うボタンを優先して押す（例: PRI='同盟|暗殺|裏切'）
 const {chromium}=require('playwright');
@@ -19,8 +19,8 @@ for(let run=0;run<+runs;run++){
  const pick=()=>{let i;do{i=Math.floor(Math.random()*R.length)}while(R[i].endsWith('*')&&Math.random()<.7);return i};
  let label='';
  if(sc[0]==='v'){await p.click('[data-p="vs"]');await p.waitForTimeout(200);
-   const o={a:pick(),b:pick(),a2:sc==='v2'?pick():-1,b2:sc==='v2'?pick():-1};
-   await p.evaluate(o=>{Object.assign(Engine.OPT,o);Engine.menu()},o);label=[o.a,o.a2,o.b,o.b2].filter(x=>x>=0).map(i=>R[i]).join(',');
+   const n=sc==='v3'?3:sc==='v2'?2:1,o={a:pick(),b:pick(),a2:n>1?pick():-1,b2:n>1?pick():-1,a3:n>2?pick():-1,b3:n>2?pick():-1};
+   await p.evaluate(o=>{Object.assign(Engine.OPT,o);Engine.menu()},o);label=[o.a,o.a2,o.a3,o.b,o.b2,o.b3].filter(x=>x>=0).map(i=>R[i]).join(',');
    await p.click('[data-p="go"]')}
  else{await p.click('[data-p="surv"]');await p.waitForTimeout(400);
    if(sc==='sk')await p.click('[data-map="kyoto.json"]');
