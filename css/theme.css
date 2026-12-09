@@ -161,3 +161,9 @@ select,textarea,.inp{border-radius:3px;background:#0b0d14}
 .grid2.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:999px){.grid2.g3 .card{padding:6px}.grid2.g3 .card .row .sig{width:28px;height:28px;font-size:13px}.grid2.g3 .card h3{font-size:13px}.grid2.g3 .card .row .num{display:none}.grid2.g3 .card .hm{grid-template-columns:1fr;gap:2px}.grid2.g3 .card .hm .num{font-size:10px}}
 @media(max-width:999px){.trg{padding:4px 6px;column-gap:4px}.trg .sig{width:24px;height:24px;font-size:12px}.trg .tn{font-size:12px}}
+/* UIの手入れ（2026-12-09）：防御の長い名前（宝具相殺：〇〇）は小さく／手番を使わない行は詰める／3人並びの名前 */
+.btns.def .btn.lg b{font-size:14px;line-height:1.35}
+@media(max-width:999px){body.battle #ctl .btns.fixed{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}body.battle #ctl .btns.fixed .btn{min-height:38px;padding:5px 8px}body.battle #ctl .btns.fixed .btn b{font-size:14px}body.battle #ctl .btns.fixed .btn small{font-size:11px}
+ .grid2.g3 .card .row{gap:4px}.grid2.g3 .card .row .sig{width:24px;height:24px;font-size:12px}.grid2.g3 .card h3{font-size:12px;letter-spacing:0;line-height:1.25}}
+@media(max-width:999px){.trg{column-gap:3px}.trg .sig{width:22px;height:22px;font-size:11px}.trg .tn{font-size:11.5px;letter-spacing:0}.trg .th{font-size:10.5px;letter-spacing:0}}
+@media(max-width:999px){.grid2.g3 .card h3.ln{font-size:10.5px}.trgrow.n3 .trg{grid-template-columns:minmax(0,1fr)}.trgrow.n3 .trg .sig{display:none}}

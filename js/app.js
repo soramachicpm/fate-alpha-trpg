@@ -240,7 +240,7 @@ function card(m){const o=opp(m);if(party()&&m.hp<=0)return`<div class="card" sty
   if(m.hb>0)T.push(chip('封','HP回復封印',m.hb,'HPを回復できない',1));if(m.stun)T.push(chip('縛','行動不能',m.stun,'次のターンは行動できない',1));if(m.aim)T.push(chip('狙','狙い済み','','次の攻撃に「威力2倍」か「必中」を付ける'));
   if(stkMax(m))T.push(chip('弾','魔弾',(m.stk||0)+'/'+stkMax(m),`魔弾のストック：魔弾を1発撃つたびに1つ貯まり、${stkMax(m)}つ貯まった次の1発は威力${STKX}倍・装甲無視・相殺値半減`,0));
   if(m.burn)T.push(chip('焼','術式使用不可',m.burn,'脳の焼尽：術式・領域・遮断が使えない',1));if(m.pen)T.push(chip('呪','判定−'+m.pen,'','すべての判定にマイナス',1));if(m.half||m.halfNext)T.push(chip('半','MP半減','','このターン（次ターン）の消費MPが半分',1));if(m.fat)T.push(chip('疲','回避疲労 −'+m.fat,'','回避に成功するたびに次の回避が下がる',1));
-  return`<div class="card${G.cur===m?' turn':''}${isTg(m)?' tgt':''}" id="cd-${G.f.indexOf(m)}"><div class="row"><span class="sig">${esc(m.c.cls)}</span><div style="flex:1"><div class="num">${m.own?(m.ai?'おまかせ':'あなた'):m.ai?'AI':'あなた'} ・ SP${m.c.sp} ・ 装甲${arm(m)} ・ 回避${Math.max(0,evaR(m,o))} ・ 相殺${Math.max(0,soR(m,o))}</div><h3>${esc(m.c.name)}</h3></div></div>
+  return`<div class="card${G.cur===m?' turn':''}${isTg(m)?' tgt':''}" id="cd-${G.f.indexOf(m)}"><div class="row"><span class="sig">${esc(m.c.cls)}</span><div style="flex:1"><div class="num">${m.own?(m.ai?'おまかせ':'あなた'):m.ai?'AI':'あなた'} ・ SP${m.c.sp} ・ 装甲${arm(m)} ・ 回避${Math.max(0,evaR(m,o))} ・ 相殺${Math.max(0,soR(m,o))}</div><h3 class="kp${Math.max(...m.c.name.split('・').map(x=>x.length))>5?' ln':''}">${nmW(m.c.name)}</h3></div></div>
   <div class="hm"><div><div class="num">HP ${m.hp}/${m.max}</div>${bar(m.hp,m.max,'hp',m._gh)}</div><div><div class="num">MP ${m.mp}/${m.c.mp}</div>${bar(m.mp,m.c.mp,'mp')}</div></div>
   ${m.shield>0?`<div class="shr"><div class="num">シールド ${m.shield}</div>${bar(m.shield,100,'sh')}</div>`:''}<div class="chs">${ch}${T.join('')}</div></div>`}
 const boardHTML=()=>`<div class="arena" id="arena"><div class="slot" id="s-top"></div><div class="field" id="field"><div class="track"></div><div class="dlab" id="dlab"></div>
@@ -271,10 +271,10 @@ function draw(){if(!G||G.sim||!G.f)return;setBattle(1);const me=meF(),T=t=>G.f.f
     if(m._chv&&!m.charge&&!m._rel){const e=document.createElement('span');e.className='brk';k.appendChild(e);setTimeout(()=>e.remove(),700);snd('break')}if(!m.charge)m._rel=0;m._chv=!!m.charge});
   const d=$('#dlab');if(d){const dm=G.cur||meF(),dn=far(dm,opp(dm));d.className='dlab'+(dn?'':' near');const nm=x=>{const n=mask(x.c.name);return n===x.c.name?n.slice(0,6):n.replace('のサーヴァント','')};/* サバイバルの伏せた真名は漏らさない（クラス名だけ） */d.textContent=`間合い${party()?'（'+nm(dm)+'↔'+nm(opp(dm))+'）':''}：${dn?'遠い':'近い'}`}const ab=$('#aub'),ow=G.f.find(y=>y.own);if(ab&&ow&&ab.setAttribute){ab.textContent=ow.ai?'自分で操作':'おまかせ';ab.setAttribute('aria-pressed',String(!!ow.ai));ab.title=ow.ai?'今はおまかせ中（山場・令呪・退く時だけ選ぶ）':'CPUに任せ、山場・令呪・退く時だけ選ぶ'}updHud()}
 function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(0);setBattle(!!(document.getElementById&&document.getElementById('arena')));
-  if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(-?\d+)%）$/);if(x){o.pc=Math.min(100,Math.max(0,+x[1]))+'%';o.b=o.b.replace(/（-?\d+%）$/,'')}});
+  if(cfg.cls==='def')opts.forEach(o=>{const x=String(o.b).match(/（(-?\d+)%）$/);if(x){o.pc=Math.min(100,Math.max(0,+x[1]))+'%';o.b=o.b.replace(/（-?\d+%）$/,'')}if(String(o.b).replace(/<[^>]*>/g,'').length>6)o.k=(o.k||'')+' lg'});
   const btn=(o,i)=>`<button class="btn ${o.k||''}" data-i="${i}" ${o.dis?'disabled':''}${o.esc||o.id==='__back'?' data-esc="1"':''}>${o.ic?`<span class="ic">${o.ic}</span>`:''}${o.pc?`<span class="pc">${o.pc}</span>`:''}<b>${o.b}</b>${o.s?`<small>${o.s}</small>`:''}</button>`;
   const TO=['攻撃','バフ','回復・他'],tabs=[...new Set(opts.filter(o=>o.tab).map(o=>o.tab))].sort((x,y)=>TO.indexOf(x)-TO.indexOf(y)),ix=opts.map((o,i)=>[o,i]);
-  const tgs=ix.filter(([o])=>o.row==='tg'),tgH=tgs.length?`<div class="trgrow" role="group" aria-label="狙う相手"><span class="num">狙い</span>${tgs.map(([o,i])=>`<button class="trg${o.on?' on':''}" data-i="${i}" aria-pressed="${!!o.on}">${o.b}</button>`).join('')}</div>`:'';
+  const tgs=ix.filter(([o])=>o.row==='tg'),tgH=tgs.length?`<div class="trgrow${tgs.length>2?' n3':''}" role="group" aria-label="狙う相手"><span class="num">狙い</span>${tgs.map(([o,i])=>`<button class="trg${o.on?' on':''}" data-i="${i}" aria-pressed="${!!o.on}">${o.b}</button>`).join('')}</div>`:'';
   const render=()=>{let h=`<h3>${title}</h3>${cfg.coach&&window.Guide?Guide.coach(cfg.coach):''}${cfg.head||''}${tgH}`;
     if(tabs.length>1){if(!tabs.includes(OPT.tab))OPT.tab=tabs[0];const fx=ix.filter(([o])=>!o.tab&&!o.row);
       h+=`${fx.length?`<div class="btns fixed">${fx.map(([o,i])=>btn(o,i)).join('')}</div>`:''}<div class="tabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" data-t="${t}" class="${t===OPT.tab?'on':''}" aria-selected="${t===OPT.tab}">${t}<span>${opts.filter(o=>o.tab===t&&!o.dis).length}</span></button>`).join('')}</div><div class="btns">${ix.filter(([o])=>o.tab===OPT.tab).map(([o,i])=>btn(o,i)).join('')}</div>`}
@@ -709,9 +709,9 @@ async function playerTurn(m,o){OPT.tab='攻撃';let ab0=0;while(!G.over){o=opp(m
   if(m.c.flurry)ops.push({id:'__fl',k:'atk',tab:'攻撃',dis:!flOK(m,o),b:esc(m.c.flurry.name),s:esc(`領域中のみ・模倣技を${m.c.flurry.f}回、MP0${m.c.flurry.noSo?'・相殺不可':''}で連続発動`)});
   if(!m.moved&&mvOK(m,o))ops.push({id:'__mv',b:far(m,o)?'間合いを詰める':'間合いを離す',s:`${mvRate(m,o)}% ・ 手番は使わない`});
   if(party()&&foes(m).length>1)foes(m).forEach(f=>ops.push({id:'__tg:'+G.f.indexOf(f),row:'tg',on:f===o,b:`<span class="sig">${esc(f.c.cls)}</span><span class="tn">${esc(f.c.name)}</span><span class="th">HP${Math.round(f.hp/f.max*100)}% ${far(m,f)?'遠':'近'}${f.charge?' 溜':''}</span>`})); /* 狙い（2026-12-09 作者「だれに技を打つか選べるように」）：敵が2人以上の時だけ。押すと技の期待・成功率がその相手で出し直される */
-  if(msOK(m))ops.push({id:'__ms',k:'atk',b:`マスターの援護（${esc(m.msup.name)}）`,s:`${esc(MSK[m.msup.k]||'')} ・ 1戦1回・手番は使わない。使うと戦いの後、マスターが流れ弾を受けることがある`});
+  if(msOK(m))ops.push({id:'__ms',k:'atk',b:`マスターの援護（${esc(m.msup.name)}）`,s:`1戦1回・手番は使わない<span class="dsc"> ・ ${esc(MSK[m.msup.k]||'')}。使うと戦いの後、マスターが流れ弾を受けることがある</span>`});
   if(m.cs>0&&m.csT!==G.rd)ops.push({id:'__cs',k:'atk',b:`令呪（残り${m.cs}画）`,s:'1ターン1回・手番は使わない'});
-  if(escOK(m))ops.push({id:'__esc',b:'戦場から退く',s:`${escRate(m)}% ・ 手番を使う。成功すると戦闘終了（両者生き残る）`});
+  if(escOK(m))ops.push({id:'__esc',b:'戦場から退く',s:`${escRate(m)}% ・ 手番を使う<span class="dsc">。成功すると戦闘終了（両者生き残る）</span>`});
   ops.push({id:'__end',b:'ターン終了',s:'攻撃せずに終える'});
   let id=await ask(`あなたのターン：移動・バフは各1回、攻撃か回復で終了`,ops,{coach:'turn',head:dscB()});if(id==='__end')return;if(id==='__mv'){await move(m,o);continue}
   if(id.startsWith('__cm:')){id=id.slice(5);await move(m,o);if(G.over)return;const a=m.c.acts.find(x=>x.name===id);if(!a||!can(m,o,a))continue}
