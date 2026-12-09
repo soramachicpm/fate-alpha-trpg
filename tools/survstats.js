@@ -1,12 +1,17 @@
 // サバイバル全自動（全員CPU）をCPUの数だけ並列に回し、キャラごとの出場回数と優勝率を数える。
-// 使い方: node tools/survstats.js [回数=200] [並列数=CPU数] [出力=surv.json]   MAP=京都 などでマップを指定（無ければ冬木と京都を交互）
+// 使い方: node tools/survstats.js [回数=200] [並列数=CPU数] [出力=surv.json]   MAP=京都 などでマップを指定（無ければ冬木と京都を交互）。PATCH=案.json で修正案を入れて測る
 var fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');var root=path.join(__dirname,'..');
 if(process.argv[2]==='--shard'){
  var els={};var mk=function(){return{innerHTML:'',value:'',scrollTop:0,scrollHeight:0,appendChild:function(){},onclick:null,querySelectorAll:function(){return[]}}};
  global.window=global;global.document={querySelector:function(s){return els[s]||(els[s]=mk())},createElement:function(){return{className:'',innerHTML:''}}};
  global.localStorage={getItem:function(){return null},setItem:function(){}};
- global.fetch=function(p){var f=path.join(root,p);return Promise.resolve({json:function(){return Promise.resolve(JSON.parse(fs.readFileSync(f,'utf8')))},text:function(){return Promise.resolve(fs.readFileSync(f,'utf8'))}})};
- ['js/palette.js','js/ai.js','js/app.js','js/masters.js','js/survival.js'].forEach(function(f){eval(fs.readFileSync(path.join(root,f),'utf8'))});
+ // PATCH=案.json は tools/stats.js と同じ（chars・app・js）
+ var PT=process.env.PATCH?JSON.parse(fs.readFileSync(process.env.PATCH,'utf8')):{};
+ var rd=function(p){var t=fs.readFileSync(path.join(root,p),'utf8'),m=/^chars\/(.+)$/.exec(p),L=m&&PT.chars&&PT.chars[m[1]];if(L)L.forEach(function(r){if(t.indexOf(r[0])<0)throw new Error('PATCH: '+m[1]+' に「'+r[0]+'」が無い');t=t.split(r[0]).join(r[1])});return t};
+ global.fetch=function(p){return Promise.resolve({json:function(){return Promise.resolve(JSON.parse(rd(p)))},text:function(){return Promise.resolve(rd(p))}})};
+ var app=fs.readFileSync(path.join(root,'js/app.js'),'utf8');(PT.app||[]).forEach(function(r){if(app.indexOf(r[0])<0)throw new Error('PATCH: app.js に「'+r[0]+'」が無い');app=app.split(r[0]).join(r[1])});
+ eval(fs.readFileSync(path.join(root,'js/palette.js'),'utf8'));eval(fs.readFileSync(path.join(root,'js/ai.js'),'utf8'));if(PT.js)eval(PT.js);eval(app);
+ ['js/masters.js','js/survival.js'].forEach(function(f){eval(fs.readFileSync(path.join(root,f),'utf8'))});
  var S=+process.argv[3],K=+process.argv[4],N=+process.argv[5];
  setTimeout(function(){var R=Engine.ROSTER(),nb=R.map(function(r,j){return j}).filter(function(j){return!R[j].boss});var maps=JSON.parse(fs.readFileSync(path.join(root,'maps/index.json'),'utf8'));
   var o={ap:{},win:{},n:0,nd:0,days:0,map:{}},p=Promise.resolve();
