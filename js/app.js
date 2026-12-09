@@ -303,7 +303,7 @@ function damage(o,v,k){if(v>0&&party()){const cv=mates(o).find(t=>t.cover&&t.shi
 async function buff(m,a){if(m.charge&&m.charge.a===a){m.charge=null;m._rel=1}const o=opp(m);if(G.tr)G.tr(m,o,a.kind,a.name);const c=cost(m,a),r=ccb(rate(m,a.rate)-(a.fx.vsUp&&o.max>m.max?a.fx.vsUp:0),a.name);if(a.kind==='buff')m.bt[a.name]=1;
   if(good(r)&&(a.mp>=20||/宝具|領域展開/.test((a.note||'')+a.name)||a.fx.free||a.fx.summon))say(m,'宝具',{a,o});
   if(good(r)&&(fxKind(a)||(window.FXV&&FXV.np(a))))await npFx(m,a);else if(good(r))buffFx(m,a);
-  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx();if(DOM(a)&&!m._dr)await domResp(m,a)}else log('不発。MPは消費しない','ng');draw()}
+  if(good(r)){if(r!=='sp')pay(m,c);else if(c)log('スペシャル：MP消費なし','sp');if(a.once||a.uses||a.kind==='heal')m.used[a.name]=(m.used[a.name]||0)+1;log(`${esc(a.name)}：${esc(Palette.labels(a.fx).join('・')||(a.heal?'回復':'発動'))}`,'ok');applyFx(m,a,o);await clashFx();if(DOM(a)&&a.fx.free&&!m._dr&&G.cur===m){m.noAtkT=1;log('結界を張ったこの手番は攻撃できない','sys2')}if(DOM(a)&&!m._dr)await domResp(m,a)} /* UBW（攻撃MP0の固有結界）は詠唱なしで張れるが、自分の手番で張るとその手番は攻撃できない（2026-12-09 作者B）。張り返しは手番を使わない */else log('不発。MPは消費しない','ng');draw()}
 /* 領域の同時展開（2026-12-09 作者「領域展開されたら、相手も領域か結界を持っていれば同時に展開して原作みたいに」）：領域が張られた瞬間、
    相手は手番を使わずに自分の領域（呪術の領域展開・王の軍勢・無限の剣製）か簡易領域で迎え撃てる。領域なら押し合い（clash）、簡易領域なら必中を防ぐ。行動不能中・領域中・脳の焼尽中は不可 */
 const domOpts=(o,m)=>o.c.acts.filter(x=>x.kind==='buff'&&(DOM(x)||x.fx.domGuard)&&can(o,m,x));
@@ -698,7 +698,7 @@ async function aiTurn(m,o){await wait(500);const p=pers(m);await aiCS(m,o,p);if(
   if(atk||flOK(m,o)){if(!(atk&&!ready(m,atk)))await buffs(true);if(G.over)return;const [b,bs]=chooseAtk(m,o,p,mpVal(m,o,p));if(b)atk=b;
     if(flOK(m,o)){const fs=avg(m.c.flurry.f)*Math.max(...flList(m,o).map(y=>est(m,o,flAct(m,y))));if(!atk||fs>bs){await flurry(m,o);return}}
     if(atk&&can(m,o,atk)){atk=await mcPick(m,o,atk,p);pbLog(m,o,atk);await doAtk(m,o,atk)}}else{m.pass=(m.pass||0)+1;log(has(m,'noAtk')?`${esc(m.c.name)}は守りに徹した（攻撃不可）`:`${esc(m.c.name)}は様子を見た`)}}
-const why=(m,o,a)=>{if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
+const why=(m,o,a)=>{if(a.kind==='atk'&&m.noAtkT)return'この手番は攻撃できない';if(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')return'遠いので届かない（間合いを詰める）';if(a.fx.mpAll&&m.mp<=0||cost(m,a)>mpAvail(m))return`MPが足りない（必要${cost(m,a)}・残り${mpAvail(m)}）`;
   if(a.once&&m.used[a.name]||a.uses&&(m.used[a.name]||0)>=a.uses)return'戦闘中の使用回数を使い切った';if(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)return`回復は戦闘中${HEALMAX}回まで`;if(a.kind==='buff'&&m.bt[a.name])return'このターンはもう使った';
   if(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))return'すでに効いている';if(a.fx.hpBelow&&m.hp>m.max*a.fx.hpBelow/100)return`HP${a.fx.hpBelow}%以下で使える`;if(burnt(m,a))return'脳の焼尽で使えない';if(isNP(a)&&boundBy(m))return'捕縛中は宝具を使えない';
   if(a.kind==='atk'&&has(m,'noAtk'))return'この状態では攻撃できない';if(a.kind==='aim'&&m.aim)return'すでに狙いを定めている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hb>0)return'HP回復を封じられている';if(a.kind==='heal'&&a.heal&&a.heal.res==='hp'&&m.hp>=m.max)return'HPは満タン';
