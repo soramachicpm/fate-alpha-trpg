@@ -90,7 +90,11 @@
   'スカサハ':{a:'#1a0a24',b:'#c02848',c:'#c8a8f0',w:'交差する二本の紅い槍と、影の国の門を示す紫のルーンの環',
    m:C(50,50,32,0,'#c8a8f088',1.6)+rot(8,i=>S('M50 16 L53 22 L50 20 L47 22Z','#c8a8f0'))+
     [-30,30].map(r=>`<g transform="rotate(${r} 50 50)">${S('M50 26V90','','#c02848',3.6)}${S('M50 10 L57 28 L50 24 L43 28Z','#c02848')}${S('M50 34 L56 40 M50 34 L44 40','','#c02848',2)}</g>`).join('')+
-    S('M50 44 L56 52 L50 60 L44 52Z','#1a0a24','#c8a8f0',2)}
+    S('M50 44 L56 52 L50 60 L44 52Z','#1a0a24','#c8a8f0',2)},
+  'エルキドゥ':{a:'#06201a',b:'#3fbf8a',c:'#e8d8a0',w:'天の鎖の輪と、大地から芽吹く若葉（神が造った泥人形）',
+   m:rot(12,i=>`<ellipse cx="50" cy="17" rx="3.2" ry="6" fill="none" stroke="#e8d8a0" stroke-width="1.8"${i%2?' transform="rotate(90 50 17)"':''}/>`)+
+    S('M28 66 Q50 58 72 66','','#8a6a3a',3)+S('M50 64 V40','','#3fbf8a',2.6)+
+    S('M50 46 Q36 40 34 28 Q46 30 50 44Z','#3fbf8a','#e8d8a0',1.2)+S('M50 40 Q62 32 68 22 Q58 22 50 38Z','#3fbf8a','#e8d8a0',1.2)+C(50,68,3,'#e8d8a0')}
  };
  const svg=k=>{const x=CREST[k];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="${x.b}" stop-opacity=".22"/><stop offset=".55" stop-color="${x.a}"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/>${C(50,50,46,0,x.b+'44',1)}${x.m}</svg>`};
  const U={};const uri=k=>U[k]||(U[k]='url("data:image/svg+xml,'+encodeURIComponent(svg(k))+'")');
