@@ -350,7 +350,7 @@ const NP=[
 const ATK=[
  [/大地の武具/,c=>babylon(c,5,0,EKG)],[/変容の刃/,c=>G.slash(c,EKG)],[/大地の楔/,c=>G.strike(c,'#b08a50')], [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/二槍の連撃/,scDual],[/原初のルーン/,c=>rune(c,SCR)],[/影の国の踏み込み/,c=>G.strike(c,SCB)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
- [/王の財宝.*原典/,c=>babylon(c,6,0,'#ff8060')],[/王の財宝/,c=>babylon(c,7)],[/ヴィマーナ光弾/,vimanaShot],
+ [/宝具の豪雨/,c=>babylon(c,14,1)],[/全門開放/,c=>babylon(c,12)],[/王の財宝.*原典/,c=>babylon(c,6,0,'#ff8060')],[/王の財宝/,c=>babylon(c,7)],[/ヴィマーナ光弾/,vimanaShot],
  [/蒼/,ao],[/赫/,aka],[/体術|領域展延打撃/,c=>kokusen(c)],[/解・散/,sanCut],[/解/,c=>kai(c)],[/捌/,hachi],[/呪力放射/,cursedBeam],[/踏み込み/,c=>(beam(c,c.A,c.B,{w:8,col:'#a0b8ff',dur:240}),G.slash(c,'#c0d0ff'))],
  [/斧剣/,axe],[/巨人の咆哮/,roar],[/掴み投げ/,grab],
  [/聖旗の突撃/,charge],[/旗の石突き/,c=>flag(c,1)],[/聖旗/,c=>flag(c)],

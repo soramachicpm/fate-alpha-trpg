@@ -295,7 +295,7 @@ function ask(title,opts,cfg={}){return new Promise(res=>{const c=$('#ctl');logX(
 
 /* 戦闘の振り返り：戦闘中に数えて、決着画面に表で出す */
 const ST=m=>m.st||(m.st={dmg:0,big:0,taken:0,np:0,eva:0,yw:0,yl:0,yd:0});
-const nmW=n=>esc(n).replace(/・/g,'・<wbr>'); // 名前は「・」の後でだけ折り返す（.kp と組で）
+const nmW=n=>esc(n).replace(/・/g,'・<wbr>').replace(/^英雄王/,'英雄王<wbr>'); // 名前は「・」の後でだけ折り返す（.kp と組で）
 function recap(){if(!G||!G.f)return'';const L=[...G.f].sort((x,y)=>x.team-y.team),best=Math.max(...L.map(x=>ST(x).dmg)),cols=[['与えた',x=>ST(x).dmg],['最大の一撃',x=>ST(x).big],['受けた',x=>ST(x).taken],['宝具',x=>ST(x).np],['回避',x=>ST(x).eva],['読み合い',x=>`${ST(x).yw}勝${ST(x).yl}敗${ST(x).yd?`${ST(x).yd}分`:''}`]];
   return`<details class="pnl recap" open><summary><b>振り返り</b><span class="num">${G.rd}ラウンド</span></summary><table><thead><tr><th></th>${L.map(x=>`<th class="${x.ai?'':'me'}"><span class="sig">${esc(x.c.cls)}</span><br><span class="kp">${nmW(x.c.name)}</span>${ST(x).dmg===best&&best>0?'<br><span class="chip">最多</span>':''}</th>`).join('')}</tr></thead><tbody>${cols.map(c=>`<tr><th>${c[0]}</th>${L.map(x=>`<td class="${x.ai?'':'me'}">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`}
 /* ---------- 戦闘処理 ---------- */
