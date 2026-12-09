@@ -54,7 +54,9 @@ function rivals(){let n=0;for(const p of shuffle(alive().filter(x=>mOf(x))))for(
 /* 英霊どうしの原作の因縁（2026-12-08、Claude案）：英霊が相手の真名を知ると、一度だけ因縁の報せが出て、マスター同士の関係が少し険しくなる（宿敵になりやすい）。
    報せは、あなたが両方の真名を知っている時だけ（正体を漏らさない）。[英霊, 相手の英霊, 台詞, 関係の変化] */
 const SRT=[['スカサハ','クー・フーリン','セタンタ……お前もこの戦いに呼ばれたか。ならば、師として最後まで見届けよう',-.3],
- ['クー・フーリン','スカサハ','師匠まで来てやがるとはな。……上等だ、今度こそ超えてやる',-.3]];
+ ['クー・フーリン','スカサハ','師匠まで来てやがるとはな。……上等だ、今度こそ超えてやる',-.3],
+ ['エルキドゥ','ギルガメッシュ','……ギル。君もこの戦いに呼ばれていたんだね。なら、また全力でぶつかろう',-.3],
+ ['ギルガメッシュ','エルキドゥ','フ、貴様まで呼ばれたか。よかろう、友よ。この戦、退屈はせぬな',-.3]];
 function servTies(){if(!SV.st)SV.st={};for(const[a,b,t,d]of SRT){const p=alive().find(x=>x.c.name===a),q=alive().find(x=>x.c.name===b);if(!p||!q)continue;const k=a+'>'+b;
   if(SV.st[k]||!knowsName(p,q))continue;SV.st[k]=1;grudge(p,q,d);if(SV.auto||(p.me||p.tn)&&(q.me||q.tn))SV.news.push(`因縁：${esc(nm(p))}「${esc(t)}」`)}}
 const isRiv=(p,q)=>mOf(p)&&mOf(q)&&rel(p,q)<=-.5;

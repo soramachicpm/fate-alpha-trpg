@@ -332,9 +332,15 @@ function scSpear(c){const A=c.A,B=c.B,up=c.top?c.H+60:-60;circ(c,A,120,SCR,900);
   for(let i=0;i<2;i++){const s={x:B.x+(i?-c.W*.3:c.W*.3),y:c.top?c.H+20:-20};proj(c,s,B,SPEAR(SCB),{w:140,h:16,dur:420,dl:800+i*90})}
   later(1300,()=>{for(let i=0;i<12;i++)beamDeg(c,B,i*30,RND(50,100),SCB,0);c.hit(c.o);c.flash()});ring(c,B,SCR,200,700,1300,3);
   text(c,'死翔の槍',{y:.1,size:Math.min(24,c.W/12),dur:1700,dl:200,col:'#f0e0ff',glow:SCB});return done(2000)}
+/* エルキドゥ：大地から芽吹く緑の光と天の鎖（宝具は鎖で繋ぎ止めてから光の楔を打ち込む） */
+const EKG='#3fbf8a',EKC='#e8d8a0';
+function ekNP(c){const A=c.A,B=c.B;c.snd('np');tint(c,'radial-gradient(circle at 50% 60%,#0a3a2acc,#000d 80%)',2600,0,.9);circ(c,A,140,EKG,1400,0);parts(c,A,22,{col:EKC,inward:1,r:160,dur:800});
+  for(let i=0;i<6;i++){const t=i*1.047+RND(-.2,.2),p={x:B.x+Math.cos(t)*Math.min(c.W*.42,190),y:B.y+Math.sin(t)*90};portal(c,p,36,EKG,1500,300+i*70);chain(c,p,B,EKC,500+i*70,1200)}
+  later(1200,()=>c.snd('np'));beam(c,A,B,{w:Math.min(90,c.W*.22),col:EKG,over:c.H,dl:1200,dur:900,bg:'linear-gradient(180deg,'+EKG+',#c8ffe0 40%,#fff 50%,#c8ffe0 60%,'+EKG+')'});
+  later(1350,()=>{c.flash();c.hit(c.o)});ring(c,B,EKC,200,700,1350,3);text(c,'人よ、神を繋ぎ止めよう',{y:.1,size:Math.min(22,c.W/14),dur:2000,dl:200,col:'#eafff4',glow:EKG});return done(2500)}
 /* 技名（の一部）→ 演出。上から順に探す。np＝大技、atk＝通常の攻撃、buff＝バフ */
 const NP=[
- [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
+ [/人よ、神を繋ぎ止めよう/,ekNP], [/アンリミテッドブレイドワークス/,c=>ubw(c)],[/螺旋剣|カラドボルグ/,caladbolg],[/ロー・アイアス/,aias],
  [/エクスカリバー・モルガン/,aaMorgan],[/約束された勝利の剣/,excalibur],[/刺し穿つ死棘の槍/,gaeBolgHeart],[/突き穿つ死翔の槍/,gaeBolgFly],
  [/天地乖離す開闢の星/,enuma],[/大宝具射出|神話級宝具一斉掃射/,c=>babylon(c,6,1)],[/最大展開/,c=>babylon(c,16)],[/ヴィマーナ\)?$|天翔る王の御座/,vimana],[/天の鎖/,heavenChain],[/王の矜持/,kingPride],
  [/茈/,murasaki],[/無量空処/,voidDomain],[/世界を断つ/,worldCut],[/伏魔御廚子/,shrine],[/竈/,kamado],
@@ -342,7 +348,7 @@ const NP=[
  [/日輪よ、死に随え|ヴァサヴィ/,vasavi],[/ルールブレイカー|破戒すべき/,ruleBreaker],[/鮮血神殿/,bloodFort],[/騎英の手綱|ベルレフォーン/,bellerophon],
  [/クラレント・ブラッド・アーサー|父への叛逆/,clarentBlood],[/リカ/,rika],[/真贋相愛/,trueLove],[/流星一条|ステラ/,stella],[/第五魔法/,aoMagic],[/燕返し/,tsubame],[/洗礼詠唱/,kBaptism],[/破魔の紅薔薇|ゲイ・ジャルグ/,c=>dmRose(c,DMR,'破魔の紅薔薇',1)],[/必滅の黄薔薇|ゲイ・ボウ/,c=>dmRose(c,DMY,'必滅の黄薔薇')],[/紅黄の薔薇/,dmBoth],[/妄想心音|ザバーニーヤ/,zabaniya],[/遥かなる蹂躙制覇|ヴィア・エクスプグナティオ/,ikVia],[/王の軍勢|アイオニオン・ヘタイロイ/,ikArmy],[/点を穿つ/,skPoint],[/嵌合暗翳庭/,mgDomain],[/魔虚羅/,mgGeneral],[/アロンダイト|無毀なる湖光/,arondight],[/貫き穿つ死翔の槍/,scSpear]];
 const ATK=[
- [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
+ [/大地の武具/,c=>babylon(c,5,0,EKG)],[/変容の刃/,c=>G.slash(c,EKG)],[/大地の楔/,c=>G.strike(c,'#b08a50')], [/壊れた幻想/,broken],[/投影射撃/,projShot],[/トレース・オン/,tracing],[/双剣/,dualSlash],[/風王結界|インビジブル・エア/,c=>windSword(c)],[/風王鉄槌|ストライク・エア/,c=>windSword(c,1)],
  [/二槍の連撃/,c=>dmTwin(c,2)],[/石突の打ち払い/,c=>G.strike(c,DMY)],[/跳び込みの刺突/,c=>stabs(c,1,DMR)],[/二槍の連撃/,scDual],[/原初のルーン/,c=>rune(c,SCR)],[/影の国の踏み込み/,c=>G.strike(c,SCB)],[/^槍術$/,c=>stabs(c,2)],[/刺突の連撃/,c=>stabs(c,5)],[/アンサズ|ルーン/,c=>rune(c)],
  [/王の財宝.*原典/,c=>babylon(c,6,0,'#ff8060')],[/王の財宝/,c=>babylon(c,7)],[/ヴィマーナ光弾/,vimanaShot],
  [/蒼/,ao],[/赫/,aka],[/体術|領域展延打撃/,c=>kokusen(c)],[/解・散/,sanCut],[/解/,c=>kai(c)],[/捌/,hachi],[/呪力放射/,cursedBeam],[/踏み込み/,c=>(beam(c,c.A,c.B,{w:8,col:'#a0b8ff',dur:240}),G.slash(c,'#c0d0ff'))],
@@ -361,7 +367,7 @@ const ATK=[
  [/戦車の蹂躙/,c=>ikCharge(c,0)],[/神牛の雷撃/,c=>(bolt(c,c.A,c.B,IKB,0,380,3,30),boomS(c,c.B,IKB,200),done(480))],[/キュプリオトの剣|覇王の剣閃/,c=>G.slash(c,IKG)],[/王の踏み込み/,c=>G.strike(c,IKG)],
  [/線をなぞる|術の線を断つ/,c=>skLine(c)],[/踏み込みの一閃/,c=>G.slash(c,'#dfe8ff')],[/^ナイフ$/,c=>G.slash(c,'#cfd8ee')],
  [/刀剣/,c=>G.slash(c,c.st&&/聖剣/.test(c.st)?'#ffe080':'#a8d0ff')],[/近接戦闘\(刀\)/,c=>G.slash(c,'#e0e8ff')]];
-const BUFF=[[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
+const BUFF=[[/^天の鎖$/,chainBind],[/^変容/,c=>(ring(c,c.A,EKG,170,600,0,3),done(0))],[/狂化/,berserk],[/魔力放出\(炎\)/,flameAura],[/魔力放出\(黒\)/,c=>(ring(c,c.A,AAB,180,600,0,3),glow(c,c.A,AAK,120,600),done(0))],[/魔力放出\(赫\)|赤雷の騎士|ペディグリー/,redAura],[/魔力放出/,c=>G.buff(c,'#6ea4ec')],[/直感|千里眼/,c=>eyeGlint(c)],
  [/直死の魔眼/,c=>eyeGlint(c,SKB)],[/魔眼/,mystic],[/神威の車輪|ゴルディアス/,c=>(ikBolts(c,c.A,4),ring(c,c.A,IKG,180,600,0,3),done(0))],[/気配遮断/,hsShade],[/脱兎/,mgRabbit],[/原初のルーン/,c=>(ring(c,c.A,SCR,170,600,0,3),done(0))],[/魔境の智慧/,c=>eyeGlint(c,SCR)],[/魔術回路全開/,c=>(ring(c,c.A,AOB,180,600,0,3),done(0))],[/心眼\(偽\)/,c=>eyeGlint(c,KJB)],[/預託令呪/,c=>(G.buff(c,'#e04050'),done(0))],[/強化魔術/,c=>G.buff(c,KRC)],[/全知全能の星/,c=>eyeGlint(c,'#ffd060')],[/簡易領域/,easyDomain],[/呪言/,jugon],[/狙いを定める/,aimAt],[/矢よけの加護/,c=>G.buff(c,'#9fffd8')],[/掌印|呪詩/,c=>(text(c,'掌印',{y:.42,size:28,dur:800,glow:'#c01020'}),ring(c,c.A,'#ff4050',160,700),done(0))]];
 const find=(L,a)=>{const n=a.name||'';for(const[r,f]of L)if(r.test(n))return f;return null};
 window.FXV={
