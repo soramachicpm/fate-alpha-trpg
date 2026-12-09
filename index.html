@@ -316,7 +316,7 @@ body.battle #ctl .btns.def .btn{min-height:72px}
  .pkrow{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}.pkrow .pkd{margin-top:10px} /* 準備画面：キャラの詳細を印章の横に置き「戦闘開始」に隠れないように */
 }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=101">
+<link rel="stylesheet" href="css/theme.css?v=102">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -326,16 +326,16 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="hud"></div><div id="tip" role="status"></div>
 <script>/* どこかで素の $ を参照しても止まらないように（iPadのSafariで「Can't find variable: $」。2026-12-09） */if(!window.$)window.$=s=>document.querySelector(s);</script>
 <script>/* 読み込み中に止まったら原因を画面に出す（2026-12-09） */window.addEventListener('unhandledrejection',e=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.innerHTML='<p class="warn">読み込みでエラーが出ました：'+String((e.reason&&e.reason.message||e.reason||'')+(e.reason&&e.reason.stack?'（'+String(e.reason.stack).split('\n')[0].slice(-80)+'）':'')).replace(/[<>&]/g,'')+'</p><button class="btn main" onclick="location.reload()">再読み込み</button>'});window.addEventListener('error',e=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.innerHTML='<p class="warn">読み込みでエラーが出ました：'+String((e.message||(e.target&&e.target.src)||'')+(e.filename?'（'+e.filename.split('/').pop()+':'+e.lineno+'）':'')).replace(/[<>&]/g,'')+'</p><button class="btn main" onclick="location.reload()">再読み込み</button>'},true);setTimeout(()=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.insertAdjacentHTML('beforeend','<p class="warn">時間がかかっています。通信を確かめて再読み込みしてください。</p><button class="btn main" onclick="location.reload()">再読み込み</button>')},20000)</script>
-<script src="js/theme.js?v=101"></script>
-<script src="js/crest.js?v=101"></script>
-<script src="js/sfx.js?v=101"></script>
-<script src="js/fx.js?v=101"></script>
-<script src="js/palette.js?v=101"></script>
-<script src="js/ai.js?v=101"></script>
-<script src="js/guide.js?v=101"></script>
-<script src="js/patch.js?v=101"></script>
-<script src="js/app.js?v=101"></script>
-<script src="js/masters.js?v=101"></script>
-<script src="js/matchup.js?v=101"></script>
-<script src="js/survival.js?v=101"></script>
+<script src="js/theme.js?v=102"></script>
+<script src="js/crest.js?v=102"></script>
+<script src="js/sfx.js?v=102"></script>
+<script src="js/fx.js?v=102"></script>
+<script src="js/palette.js?v=102"></script>
+<script src="js/ai.js?v=102"></script>
+<script src="js/guide.js?v=102"></script>
+<script src="js/patch.js?v=102"></script>
+<script src="js/app.js?v=102"></script>
+<script src="js/masters.js?v=102"></script>
+<script src="js/matchup.js?v=102"></script>
+<script src="js/survival.js?v=102"></script>
 </body></html>
