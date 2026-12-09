@@ -1,7 +1,7 @@
 /* ココフォリアのチャットパレットを読み込んでキャラデータにする */
 window.Palette=(()=>{
 const base=n=>n.replace(/\(.*?\)/g,'').trim();
-const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',domGuard:()=>'領域の必中を防ぐ',normalX:v=>`通常攻撃${v}倍`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
+const LABEL={turns:v=>v>=999?'永続':`${v}T持続`,state:v=>`状態「${v}」`,sure:()=>'必中',noEva:()=>'回避不可',antiSure:()=>'必中無効',domGuard:()=>'領域の必中を防ぐ',normalX:v=>`通常攻撃${v}倍`,stock:v=>`1発ごとにストック+1（${v}で次の1発を強化）`,free:()=>'攻撃MP0',halfNext:()=>'次T MP半減',
   evaUp:v=>`回避+${v}`,evaRanged:v=>`対射撃 回避+${v}`,dmgPlus:v=>`ダメージ+${v}`,dieUp:v=>`ダイス毎+${v}`,rateUp:v=>`判定+${v}`,hitUp:v=>`命中+${v}`,
   oppDef:v=>`相手の回避/相殺-${v}`,oppEva:v=>`相手の回避-${v}`,oppSo:v=>`相手の相殺-${v}`,shield:v=>`シールド${v}`,copy:()=>'技コピー',copyW:()=>'武器（剣・飛び道具）を奪う',noSo:()=>'相殺不可',
   ignArmor:()=>'装甲無視',halfArmor:()=>'装甲半減',ignShield:()=>'シールド無視',halfSo:()=>'相殺値半減',execute:v=>`残りHP${v}以下で即死`,
@@ -31,6 +31,7 @@ function fx(note){
     t(/「回避」使用不可/,()=>f.selfNoEva=1)||t(/回避・?宝具不可/,()=>{f.noEva=1;f.bind=1})||(!sure&&t(/回避不可/,()=>f.noEva=1));
     t(/捕縛/,()=>f.bind=1);
     t(/通常攻撃\s*(\d+)\s*倍/,m=>f.normalX=+m[1]);
+    t(/ストック\s*(\d+)/,m=>f.stock=+m[1]); // 蒼崎青子の魔弾：使うたびに1つ貯まり、n個で次の1発が強化（2026-12-09 作者）
     t(/MP消費\s*0/,()=>f.free=1);
     t(/次T.*MP半減/,()=>f.halfNext=1);
     t(/最大\s*(\d+)\s*連射/,m=>f.shots=+m[1])||t(/任意回数連射/,()=>f.shots=99);
