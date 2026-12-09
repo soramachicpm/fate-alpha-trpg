@@ -225,7 +225,7 @@ function applyFx(m,a,o){const f=a.fx;if(f.next&&a.kind!=='atk'){m.pend.push({n:a
 /* 王の眼（2026-12-09 作者「相手の格・強さを判断して本気に」）：注記「相手を認め」の技（fx.mitome＝ギルガメッシュの王の矜持）を持つキャラは、
    相手の格（KAKU・ボス）＋戦いで見せた強さ（最大HPの15%以上の一撃＋1・30%以上＋2、自分に向けた宝具＋1）を数え、MTH 点で相手を認める＝HPに関わらず本気へ移れる。
    認めていない相手にはHP20%以下（パレット）。7点・20%は総当たりで総合が変わらない値（48.5→48.8%、Claude案） */
-const KAKU={'セイバー':2,'イスカンダル':2,'ヘラクレス':1,'カルナ':1,'スカサハ':1,'アルトリア・オルタ':1},MTH=7;
+const KAKU={'セイバー':2,'イスカンダル':2,'ヘラクレス':1,'カルナ':1,'スカサハ':1,'アルトリア・オルタ':1,'エルキドゥ':2,'アキレウス':1,'アルジュナ':1,'ネロ・クラウディウス':1},MTH=7;
 const mtHas=m=>!m.serious&&m.c.acts.some(a=>a.fx.mitome);
 function mtAdd(m,o,n,why){if(!m||!o||!mtHas(m)||m.mitome)return;if(m.mtP==null)mtInit(m);m.mtP+=n;if(m.mtP>=MTH){m.mitome=1;log(`〔認める〕${esc(m.c.name)}は${esc(o.c.name)}を${why}——王の矜持を解ける`,'sp');pop(m,'認める','sp')}}
 function mtInit(m){m.mtP=0;const F=foes(m);let b=null,v=0;for(const f of F){const k=KAKU[f.c.name]||(f.c.boss?2:0);if(k>v){v=k;b=f}}if(b){m.mtP=v;if(v>=MTH){m.mitome=1;log(`〔認める〕${esc(m.c.name)}は${esc(b.c.name)}を一目で認めた——王の矜持を解ける`,'sp')}}}
