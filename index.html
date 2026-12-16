@@ -125,6 +125,11 @@ body.logx .log{position:fixed;left:8px;right:8px;top:90px;bottom:8px;z-index:40;
 /* 技カードは2行。説明はスマホでは「技の説明を表示」で開く（提案書3） */
 .dscb{min-height:30px!important;padding:3px 10px!important;font-size:12px;margin:0 0 6px;width:auto}
 @media(max-width:999px){body:not(.dscon) #ctl .dsc{display:none}}@media(min-width:1000px){.dscb{display:none}}
+/* 戦闘画面の情報量（2026-12-16 作者「情報量が多いと言われた」）：スマホでは常に要る物だけ。カードの数値（SP・装甲・回避・相殺）はログの「詳細を表示」の時だけ、説明は見出し横の「説明」で開く */
+@media(max-width:999px){body:not(.fulld) .card .stx{display:none}}
+.ahd{display:flex;align-items:flex-start;gap:8px}.ahd h3{flex:1;min-width:0}.ahd .dscb{flex:none;margin:2px 0 0}
+#ctl .btn small:empty{display:none}
+@media(max-width:999px){body:not(.dscon) #ctl .btn small.sd{display:none}}
 body.battle .logbar{flex:0 0 auto;margin-top:6px}body.battle .logbar .btn{min-height:30px;padding:3px 10px;font-size:12px}
 body.battle .log{flex:1 1 auto;height:auto;min-height:72px;margin-top:4px}
 body.battle #ctl{flex:0 0 auto;position:relative;z-index:5;margin:6px calc(-1*max(3vw,10px)) 0;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:#0b1315;border-top:1px solid var(--line);max-height:48vh;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
@@ -322,7 +327,7 @@ body.battle #ctl .btns.def .btn{min-height:72px}
  .pkrow{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}.pkrow .pkd{margin-top:10px} /* 準備画面：キャラの詳細を印章の横に置き「戦闘開始」に隠れないように */
 }
 </style>
-<link rel="stylesheet" href="css/theme.css?v=122">
+<link rel="stylesheet" href="css/theme.css?v=123">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <main class="wrap">
@@ -332,17 +337,17 @@ body.battle #ctl .btns.def .btn{min-height:72px}
 <div id="hud"></div><div id="tip" role="status"></div>
 <script>/* どこかで素の $ を参照しても止まらないように（iPadのSafariで「Can't find variable: $」。2026-12-09） */if(!window.$)window.$=s=>document.querySelector(s);</script>
 <script>/* 読み込み中に止まったら原因を画面に出す（2026-12-09） */window.addEventListener('unhandledrejection',e=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.innerHTML='<p class="warn">読み込みでエラーが出ました：'+String((e.reason&&e.reason.message||e.reason||'')+(e.reason&&e.reason.stack?'（'+String(e.reason.stack).split('\n')[0].slice(-80)+'）':'')).replace(/[<>&]/g,'')+'</p><button class="btn main" onclick="location.reload()">再読み込み</button>'});window.addEventListener('error',e=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.innerHTML='<p class="warn">読み込みでエラーが出ました：'+String((e.message||(e.target&&e.target.src)||'')+(e.filename?'（'+e.filename.split('/').pop()+':'+e.lineno+'）':'')).replace(/[<>&]/g,'')+'</p><button class="btn main" onclick="location.reload()">再読み込み</button>'},true);setTimeout(()=>{const c=document.getElementById('ctl');if(c&&/読み込み中/.test(c.textContent))c.insertAdjacentHTML('beforeend','<p class="warn">時間がかかっています。通信を確かめて再読み込みしてください。</p><button class="btn main" onclick="location.reload()">再読み込み</button>')},20000)</script>
-<script src="js/theme.js?v=122"></script>
-<script src="js/crest.js?v=122"></script>
-<script src="js/sfx.js?v=122"></script>
-<script src="js/fx.js?v=122"></script>
-<script src="js/palette.js?v=122"></script>
-<script src="js/ai.js?v=122"></script>
-<script src="js/guide.js?v=122"></script>
-<script src="js/patch.js?v=122"></script>
-<script src="js/app.js?v=122"></script>
-<script src="js/masters.js?v=122"></script>
-<script src="js/matchup.js?v=122"></script>
-<script src="js/survival.js?v=122"></script>
-<script src="js/net.js?v=122"></script>
+<script src="js/theme.js?v=123"></script>
+<script src="js/crest.js?v=123"></script>
+<script src="js/sfx.js?v=123"></script>
+<script src="js/fx.js?v=123"></script>
+<script src="js/palette.js?v=123"></script>
+<script src="js/ai.js?v=123"></script>
+<script src="js/guide.js?v=123"></script>
+<script src="js/patch.js?v=123"></script>
+<script src="js/app.js?v=123"></script>
+<script src="js/masters.js?v=123"></script>
+<script src="js/matchup.js?v=123"></script>
+<script src="js/survival.js?v=123"></script>
+<script src="js/net.js?v=123"></script>
 </body></html>
