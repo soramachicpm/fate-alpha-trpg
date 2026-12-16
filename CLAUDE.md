@@ -17,6 +17,7 @@ Fate＋他作品キャラのクロスオーバー二次創作ブラウザゲー�
 - `js/crest.js` キャラごとのオリジナル紋章（2026-12-08 作者「それぞれのキャラのオリジナル紋章」）。`CREST[名前]` に色と図案のSVG。印章（`.sig`・帯の `.tok`）の横の名前が一致した時だけ紋章に替え、クラスの字は右下の小札に残す。伏せた真名は一致しないので漏れない。一覧は `crests.html`。原作の絵・ロゴは写さない
 - `js/fx.js` 技ごとの演出（`FXV.np`＝宝具・大技、`FXV.atk`＝通常の攻撃、`FXV.buff`）。技名の正規表現→演出の表（`NP`・`ATK`・`BUFF`）。部品は glow/ring/beam/slash/proj/bolt/text/circ（色付きの魔術陣）など。CSSとSVGの図形だけでキャラの絵は描かない
 - `js/sfx.js` 効果音（Web Audioで合成）
+- `js/net.js` 合言葉の対戦（2026-12-16 作者）。同じ合言葉の2台を PeerJS（WebRTC。公開の無料サーバーで相手を探すだけ、アカウント不要）でつなぐ。先に入った方がA（ホスト）。両方の端末で同じ種の乱数（app.js の `rnd()`・`RNGF`）で同じ戦闘を動かし、キャラの選択（`ask` の `cfg.who`）だけを通し番号つきで送る（`netWait`・`netGot`）。**戦闘の判定・選択の乱数は `rnd()`、演出・セリフは `Math.random`**（混ぜるとずれる）。この端末のキャラは `loc(m)`。防御・バフのおまかせは各自の設定を `m.pad`・`m.pbf` に載せて両方で同じに動かす。`js/peerjs.min.js` は peerjs 1.5.5 を esbuild で ES2019 に変換したもの。検証は `tools/net.js`（ローカルのPeerJSサーバー、`?peer=ホスト:ポート`）
 - `js/patch.js` 更新履歴（タイトルの「更新履歴」。`PATCH` の配列、読んだ版は localStorage `seihai-patch`、未読は NEW バッジ）
 - `js/guide.js` 遊び方ガイド（`Guide.open()`、11ページ）と初回ヒント（`ask(…,{coach:'turn'})` で1回だけ出る。localStorage `seihai-guide`）
 - `js/palette.js` ココフォリアのチャットパレット → キャラデータ（`Palette.parse`）
