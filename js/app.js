@@ -337,6 +337,9 @@ async function domResp(m,a){const ms=Object.values(m.states).find(s=>s.left>0&&s
     if(!pick)continue;log(`${esc(o.c.name)}は即座に${DOM(pick)?'領域を展開して迎え撃つ':'簡易領域で備える'}！`,'sp');pop(o,DOM(pick)?'同時展開':'簡易領域','sp');o._dr=1;try{await buff(o,pick)}finally{o._dr=0}if(domOn(o))rs.push(o)}
   /* 残った領域の行動不能（無量空処は張った直後の1T＝2026-12-09 作者決定）を、領域・簡易領域で守っていない相手全員に */
   if(!G.over)for(const x of rs){const st=Object.values(x.states).find(s=>s.left>0&&s.dom);if(!st||!st.fx.stun)continue;for(const y of foes(x))if(!(domOn(y)||Object.values(y.states).some(s=>s.left>0&&s.fx.domGuard)))stun(y,st.fx.stun);else log(`${esc(y.c.name)}は領域の必中を防いだ`,'ok')}}
+/* 剣技相殺（2026-12-18 作者「相手が剣撃または剣の形状を用いる宝具を使用した時、投影を用いて相殺が可能。完全相殺か80%相殺かの判定」）：
+   `剣` の攻撃にだけ・相殺不可には使えない。MPは判定の成否に関わらず払う（スペシャルは無料）。成功でダメージ0、失敗でも受けるダメージ×0.2 */
+const SWK=.2,swOk=(o,a,noSo)=>{const w=o.c.swSo;return !!(w&&a.fx.sword&&!noSo&&o.mp>=w.mp)},swR=(o,m,a)=>o.c.swSo.rate+famB(o,m,a)-gapV(o)+(o._guard||0);
 const pierce=a=>!!(a.fx.dispel||/空間/.test(a.note||''));
 const npList=(o,m)=>o.c.acts.filter(x=>isNP(x)&&!x.fx.selfLost&&!x.fx.loseP&&can(o,m,x));
 /* 防御の判定。黄金率（振り直し）を持っていれば、痛い攻撃のときだけ使う */
@@ -345,7 +348,7 @@ function dchk(o,rt,name,big){let r=ccb(rt,name);if(!good(r)&&big&&o.rr>0&&o.c.re
    強攻＝相殺に強く回避に弱い／牽制＝回避に強く相殺に弱い／フェイント＝見切りに強い。見切り＝強攻・牽制を読めばダメージ0＋カウンター */
 const STN={pow:'強攻',poke:'牽制',feint:'フェイント'},STD={pow:'ダメージ×1.3。相殺の軽減を半分にする（パリィ−20）。ただし大振りで回避+15、見切られるとカウンター',poke:'ダメージ×0.7。素早く回避−20。ただし相殺に受け止められやすく、見切られるとカウンター',feint:'見切りを必ず崩す（ダメージ×1.2）。回避・相殺されるとダメージ×0.8'};
 const EM={pow:15,poke:-20,feint:0},dmS=(st,t)=>!st?1:st==='pow'?1.3:st==='poke'?.7:t==='m'?1.2:t==='n'?1:.8;
-const dType=dc=>/^(eva|evb|alt)$/.test(dc)?'e':/^(so|par|np)/.test(dc)?'g':dc==='mk'?'m':'n',DTN={e:'回避',g:'相殺',m:'見切り',n:'無防備'};
+const dType=dc=>/^(eva|evb|alt)$/.test(dc)?'e':/^(so|par|np|sw)/.test(dc)?'g':dc==='mk'?'m':'n',DTN={e:'回避',g:'相殺',m:'見切り',n:'無防備'};
 const mkR=(o,m,a)=>Math.min(95,evaR(o,m,a)+5);
 const memo=(h,k)=>{for(const x of Object.keys(h))h[x]*=.75;h[k]=(h[k]||0)+1};
 const freq=(h,ks)=>{const t=ks.reduce((u,k)=>u+(h&&h[k]||0),0)+ks.length;return Object.fromEntries(ks.map(k=>[k,((h&&h[k]||0)+1)/t]))};
@@ -377,11 +380,12 @@ async function attack(m,o,a,counter,free,ao){const sub=!!(ao&&ao.i>0);if(a.fx.st
   const eb=o.c.evaBoost,ebOk=eb&&!blockE&&mpAvail(o)>=eb.mp;if(ebOk)opts.splice(1,0,{id:'evb',b:`回避＋MP${eb.mp}（${evaR(o,m,a)+eb.v}%）`,s:`MP${eb.mp}を払って判定+${eb.v}`});
   const par=o.c.parry&&rg==='melee'&&!blockE;if(par)opts.push({id:'par',b:`パリィ（${parR(o,m,a)}%）`,s:'近接攻撃のみ。成功でダメージ0'});
   const al=o.c.altEva,alOk=al&&o.mp>=al.mp&&((al.barrier?!pierce(a):!blockE)&&!burnt(o,al));if(alOk)opts.push({id:'alt',b:`${esc(al.name)}（${altR(o,m,a)}%）`,s:`${al.mp?`MP${al.mp}・`:''}成功でダメージ0${al.barrier?'（必中でも使える）':''}`});
+  const sw=swOk(o,a,noSo);if(sw)opts.push({id:'sw',b:`${esc(o.c.swSo.name)}（${swR(o,m,a)}%）`,s:`MP${o.c.swSo.mp}・剣を投影して相殺。成功で完全相殺（0）、失敗でも80%相殺`});
   if(st)opts.push({id:'mk',b:`見切り（${mkR(o,m,a)}%）`,s:blockE?'必中のため使えない':'強攻・牽制を読み切ればダメージ0＋カウンター。フェイントには必ず引っかかる',dis:blockE});
   const nps=isNP(a)&&!noSo&&G.opt.np!=='off'?npList(o,m):[];nps.forEach((n,i)=>opts.push({id:'np'+i,b:`宝具相殺：${esc(n.base)}（${rate(o,n.rate,1)}%）`,s:`MP${cost(o,n)}・成功でダメージ −（装甲${ar}+${formula(o,m,n)}）`}));
   /* 防御のおまかせ（2026-12-08 提案書6）：設定「痛い時だけ選ぶ」なら、宝具・必中・最大HPの25%以上・MPを払う守り・宝具相殺・山場の読み合いの時だけ聞き、ほかはCPUと同じ判断で守る */
-  const autoD=!o.ai&&(o.pad||OPT.ad)!=='all'&&!G.sim&&!isNP(a)&&!sure&&exp-ar<o.max*.25&&!ebOk&&!(alOk&&al.mp>0)&&!nps.length&&!st;
-  let dc=(blockE&&noSo&&!alOk)?'none':(o.ai||autoD)?aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps,!!st):await ask(`${esc(m.c.name)}の「${esc(a.name)}」が来る！`,opts.map(q=>({...q,s:q.dis?q.s:(q.id==='so'?`成功で約${Math.max(0,Math.round(exp-ar-avg(String(sdf))-soAdd))}`:/^(eva|evb|par|alt)$/.test(q.id)?'成功で0':q.id==='mk'?'読めば0＋反撃':'')+`<span class="dsc"> ・ ${q.s}</span>`})),{who:o,cls:'def',coach:'def',dsc:1,head:`<p class="incoming">守れないと 約${Math.max(0,Math.round(exp-ar))}${dbl?'（威力2倍）':''}${sure?'・必中':''} ／ あなたのHP ${o.hp}${st?`<br>攻め方は見えない・${atHint(m.sh)}`:''}</p>`});
+  const autoD=!o.ai&&(o.pad||OPT.ad)!=='all'&&!G.sim&&!isNP(a)&&!sure&&exp-ar<o.max*.25&&!ebOk&&!(alOk&&al.mp>0)&&!sw&&!nps.length&&!st;
+  let dc=(blockE&&noSo&&!alOk)?'none':(o.ai||autoD)?aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps,!!st):await ask(`${esc(m.c.name)}の「${esc(a.name)}」が来る！`,opts.map(q=>({...q,s:q.dis?q.s:(q.id==='so'?`成功で約${Math.max(0,Math.round(exp-ar-avg(String(sdf))-soAdd))}`:/^(eva|evb|par|alt|sw)$/.test(q.id)?'成功で0':q.id==='mk'?'読めば0＋反撃':'')+`<span class="dsc"> ・ ${q.s}</span>`})),{who:o,cls:'def',coach:'def',dsc:1,head:`<p class="incoming">守れないと 約${Math.max(0,Math.round(exp-ar))}${dbl?'（威力2倍）':''}${sure?'・必中':''} ／ あなたのHP ${o.hp}${st?`<br>攻め方は見えない・${atHint(m.sh)}`:''}</p>`});
   await wait(o.ai?350:100);let red=ar,lab=a.fx.ignArmor?'装甲無視':a.fx.halfArmor?'装甲半減':'装甲';
   const dt=dType(dc),em=st?EM[st]:0;
   if(st){m.sh=m.sh||{};o.dh=o.dh||{};memo(m.sh,st);if(dt!=='n')memo(o.dh,dt);m.lastSt=st;
@@ -392,6 +396,9 @@ async function attack(m,o,a,counter,free,ao){const sub=!!(ao&&ao.i>0);if(a.fx.st
   if(dc==='eva'||dc==='evb'){const bo=dc==='evb'?eb:null;if(bo)pay(o,bo.mp);const rr=dchk(o,evaR(o,m,a)+(bo?bo.v:0)+em,bo?'回避（呪力強化）':'回避',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は回避した！`,'ok');say(o,'回避',{o:m,a});pop(o,'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}が回避`,1);if(G.opt.fat)o.fat+=15;if(rr==='sp'&&!counter){log('回避スペシャル：カウンター発生！','sp');await counterAtk(o,m)}draw();return}}
   else if(dc==='par'){const rr=dchk(o,parR(o,m,a)-(st==='pow'?20:0),'パリィ',big);if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}はパリィで受け流した！`,'ok');say(o,'回避',{o:m,a});pop(o,'パリィ','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}がパリィ`,1);draw();return}}
   else if(dc==='alt'){const rr=dchk(o,altR(o,m,a)+(al.barrier?0:em),al.name,big);if(good(rr)){if(rr!=='sp')pay(o,al.mp);log(`${esc(o.c.name)}の${esc(al.name)}：${al.barrier?'攻撃は届かない':'回避した'}！`,'ok');pop(o,al.barrier?'遮断':'回避','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}の${esc(al.name)}`,1);draw();return}}
+  else if(dc==='sw'){const w=o.c.swSo,rr=dchk(o,swR(o,m,a),w.name,big);if(rr!=='sp')pay(o,w.mp);
+    if(good(rr)){ST(o).eva++;log(`${esc(o.c.name)}は剣を投影して打ち合わせた——完全相殺！`,'ok');say(o,'回避',{o:m,a});pop(o,'完全相殺','ok');sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}の${esc(w.name)}で完全相殺`,1);draw();return}
+    o._swc=1;lab=w.name+'（80%）';log(`${esc(o.c.name)}の投影した剣が砕けた——80%を相殺`,'sys2')}
   else if(/^np/.test(dc)){const n=nps[+dc.slice(2)],rr=dchk(o,rate(o,n.rate,1),'宝具相殺：'+n.base,big);
     if(good(rr)){if(rr!=='sp')pay(o,cost(o,n));if(n.once)o.used[n.name]=1;const d=roll(formula(o,m,n)),dv=G.opt.np==='half'?Math.floor(d.t/2):d.t;red=ar+(st==='pow'?Math.floor(dv/2):dv);lab='宝具相殺';log(`<span class="cmd">【宝具相殺：${esc(n.base)}】</span> 装甲${ar} + ${d.s}${dv!==d.t?` ×1/2`:''}`)}}
   else if(dc==='so'){const rr=dchk(o,soR(o,m,a),'相殺',big);if(good(rr)){const d=roll(`${ar}+${sdf}`);red=d.t+soAdd;if(a.fx.halfSo)red=Math.floor(red/2);if((st==='pow'||heavy(m,a))&&red>ar){red=ar+Math.floor((red-ar)/2);log(st==='pow'?'強攻：相殺の守りを崩した':'重い一撃：相殺を押し切った',st==='pow'?'sp':'sp det')}log(`<span class="cmd">【相殺判定】</span> ${d.s}${soAdd?` +${soAdd}`:''}${a.fx.halfSo?' ×1/2':''}`);lab='相殺';
@@ -402,7 +409,7 @@ async function attack(m,o,a,counter,free,ao){const sub=!!(ao&&ao.i>0);if(a.fx.st
   const sm=dmS(st,dt)*fastX(m,a,o),v=Math.floor(((dm.t+bonus)*x+(pr?pr.t:0)+(cr?cr.t:0))*sm);if(sm!==1)log(st?`${STN[st]}：ダメージ×${+sm.toFixed(2)}`:`速い一撃：隙を突いた ×${+sm.toFixed(2)}`,st?'sys2':'sys2 det');
   log(`<span class="cmd">【ダメージ：${esc(a.name)}】</span> ${dm.s}${bonus?` +${a.addArmor?'装甲・':''}補正${bonus}`:''}${x>1?` ×${+x.toFixed(2)}`:''}${pr?` ＋ ${pr.s.replace(/^(\d+) ＞ \1 ＞ \1$/,'$1')}`:''}`); /* ダイスのない「ダメージ+6」は「＋ 6」とだけ出す */
   if(cr)log(`黒閃！ <span class="cmd">【追加ダメージ】</span> ${cr.s}`,'sp');
-  let fin=Math.max(0,v-red);log(`${lab}で −${red} ＞ <b>${fin}ダメージ</b>`,'dmg det');
+  let fin=Math.max(0,v-red);if(o._swc){o._swc=0;fin=Math.floor(fin*SWK)}log(`${lab}で −${red} ＞ <b>${fin}ダメージ</b>`,'dmg det');
   const vu=prod(m,'vuln'),cu=cutF(o,a);if(fin>0&&(vu!==1||cu!==1)){fin=Math.floor(fin*vu*cu);log(`${vu!==1?`被ダメージ×${vu} `:''}${cu!==1?`軽減×${+cu.toFixed(2)} `:''}＞ <b>${fin}ダメージ</b>`,'dmg')}
   const dealt=damage(o,fin,a);sumL(`${esc(m.c.name)}「${esc(a.name)}」→ ${esc(o.c.name)}に${dealt}ダメージ${lab!=='装甲'?`（${lab}）`:''}`);
   if(dealt>0&&m.c.mimic&&!G.over)mimic(m,o);
@@ -483,6 +490,7 @@ if(!l.length)return;
 function aiDef(o,m,blockE,noSo,exp,a,par,alOk,nps,yomi){if(yomi)return aiDefY(o,m,blockE,noSo,exp,a,par,alOk,nps);const ar=arm(o,a),hit=v=>Math.max(0,exp-v),L={};
   if(!blockE)L.eva=(1-evaR(o,m,a)/100)*hit(ar);const eb=o.c.evaBoost;if(!blockE&&eb&&mpAvail(o)>=eb.mp)L.evb=(1-Math.min(100,evaR(o,m,a)+eb.v)/100)*hit(ar)+eb.mp*(o.mp>100?.1:.8);if(par)L.par=(1-parR(o,m,a)/100)*hit(ar);
   if(alOk){const al=o.c.altEva;L.alt=(1-altR(o,m,a)/100)*hit(ar)+al.mp*.8}
+  if(swOk(o,a,noSo))L.sw=(1-Math.min(100,swR(o,m,a))/100)*hit(ar)*SWK+o.c.swSo.mp*.8;
   if(!noSo){const s=Math.min(1,soR(o,m,a)/100);let sa=ar+avg(sdF(o))+sum(o,'soUp');if(a.fx.halfSo)sa/=2;L.so=s*hit(sa)+(1-s)*hit(ar);
     (nps||[]).forEach((n,i)=>{const s2=Math.min(1,rate(o,n.rate,1)/100);L['np'+i]=s2*hit(ar+avg(formula(o,m,n))*(G.opt.np==='half'?.5:1))+(1-s2)*hit(ar)+cost(o,n)*.5})}
   const p=pers(o);if(L.eva!=null)L.eva*=p.eva;if(L.so!=null)L.so*=p.so;if(L.alt!=null)L.alt*=p.alt;
@@ -494,6 +502,7 @@ function aiDefY(o,m,blockE,noSo,exp,a,par,alOk,nps){const ar=arm(o,a),P=blockE?{
   if(!blockE)L.eva=E(s=>(1-Math.min(100,evaR(o,m,a)+EM[s])/100)*hit(s,'e',ar));const eb=o.c.evaBoost;if(!blockE&&eb&&mpAvail(o)>=eb.mp)L.evb=E(s=>(1-Math.min(100,evaR(o,m,a)+eb.v+EM[s])/100)*hit(s,'e',ar))+eb.mp*(o.mp>100?.1:.8);
   if(par)L.par=E(s=>(1-(parR(o,m,a)-(s==='pow'?20:0))/100)*hit(s,'g',ar));
   if(alOk){const al=o.c.altEva;L.alt=E(s=>(1-Math.min(100,altR(o,m,a)+(al.barrier?0:EM[s]))/100)*hit(s,'e',ar))+al.mp*.8}
+  if(swOk(o,a,noSo))L.sw=E(s=>(1-Math.min(100,swR(o,m,a))/100)*hit(s,'g',ar)*SWK)+o.c.swSo.mp*.8;
   if(!blockE)L.mk=E(s=>s==='feint'?hit(s,'m',ar):(1-mkR(o,m,a)/100)*hit(s,'m',ar)-mkR(o,m,a)/100*cv);
   if(!noSo){const s1=Math.min(1,soR(o,m,a)/100);let sa=avg(sdF(o))+sum(o,'soUp');if(a.fx.halfSo)sa=(ar+sa)/2-ar;L.so=E(s=>s1*hit(s,'g',ar+sa*(s==='pow'?.5:1))+(1-s1)*hit(s,'g',ar));
     (nps||[]).forEach((n,i)=>{const s2=Math.min(1,rate(o,n.rate,1)/100),nv=avg(formula(o,m,n))*(G.opt.np==='half'?.5:1);L['np'+i]=E(s=>s2*hit(s,'g',ar+nv*(s==='pow'?.5:1))+(1-s2)*hit(s,'g',ar))+cost(o,n)*.5})}
@@ -518,6 +527,7 @@ function est(m,o,a,shots){const ex=expDmg(m,o,a);if(!ex||rng(o,a)==='melee'&&has
   if(!noSo){const s=Math.max(0,Math.min(1,soR(o,m,a)/100));let sa=ar+avg(sdF(o))+sum(o,'soUp');if(a.fx.halfSo)sa/=2;if(heavy(m,a))sa=ar+(sa-ar)/2;L.push(s*hit(sa)+(1-s)*hit(ar))}
   if(o.c.parry&&rng(o,a)==='melee'&&!blockE)L.push((1-parR(o,m,a)/100)*hit(ar));
   const al=o.c.altEva;if(al&&o.mp>=al.mp&&((al.barrier?!pierce(a):!blockE)&&!burnt(o,al)))L.push((1-altR(o,m,a)/100)*hit(ar));
+  if(swOk(o,a,noSo))L.push((1-Math.min(100,swR(o,m,a))/100)*hit(ar)*SWK);
   let v=Math.min(...L)*Math.max(0,Math.min(100,hitR(m,o,a)))/100*prod(m,'vuln')*cutF(o,a)*fastX(m,a,o);
   if(a.fx.execute)v+=(o.hp<=a.fx.execute+v?o.hp*.3:0);
   return v*(shots||1)}
