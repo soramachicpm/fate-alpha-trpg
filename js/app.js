@@ -419,7 +419,7 @@ async function soCounter(o,m,sc){const c=cost(o,sc),r=ccb(rate(o,sc.rate,1),sc.n
    命中の判定とMPは1回、守り（回避・相殺・装甲）とダメージは相手ごと（分けない）。1対1では普通の攻撃と同じ。狙っている敵から順に */
 const AOEK=()=>window.AI&&AI.aoeX!=null?AI.aoeX:1; /* 全体攻撃で2人以上に当たる時の1人ごとの倍率（既定1＝分けない。検証用） */
 /* UBW（2026-12-18 作者「UBW時は全射撃系の攻撃を全体攻撃化、追撃ダメージも」）：注記 `射撃は敵全員に`（fx.aoeR）の状態中は射撃の攻撃も全体攻撃 */
-const isAoe=(m,a)=>!!(a&&a.fx&&(a.fx.aoe||(has(m,'aoeR')&&rng(m,a)==='ranged')));
+const isAoe=(m,a)=>!!(a&&a.fx&&!a.fx.copy&&(a.fx.aoe||(has(m,'aoeR')&&rng(m,a)==='ranged'))); // コピー技は相手の技の式を使うので全体攻撃にしない（UBW中のトレース・オンで2人目の式が無く止まった）
 const aoeT=(m,o,a)=>!isAoe(m,a)||!party()?[o]:[o,...foes(m).filter(x=>x!==o&&!(far(m,x)&&rng(x,a)==='melee'))];
 /* 攻撃の入口：宝具は溜め→次の自分のターンに解放（命中+10）。溜め中は相手に見え、行動不能か最大HP25%以上の被弾で崩れる */
 async function doAtk(m,o,a){m.pass=0;if(G.tr)G.tr(m,o,'atk',a.base||a.name);if(chant(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の詠唱を始めた`,'sp');pop(m,'詠唱','sp');draw();return}
