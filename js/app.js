@@ -191,7 +191,7 @@ const expDmg=(m,o,a)=>{const f=formula(m,o,a);return f?(avg(f)+dieN(f)*dieUp(m)+
 /* 術式の焼き切れ（脳の焼尽）：領域が切れた後、生得術式の技が使えない。反転術式・簡易領域・領域展延は術式ではないので使える（2026-12-09 作者「呪術師は全員」） */
 const JT=/術式|無下限|虚式|領域|^解|捌|竈|斬撃|式神|蝦蟇|魔虚羅/,burnt=(m,a)=>m.burn>0&&JT.test(a.name)&&!/反転術式|簡易領域|展延/.test(a.name);
 const can=(m,o,a)=>!!a&&!(a.fx.nbOnly&&(!NB()||NBX('moves')))&&!(a.kind==='atk'&&m.noAtkT)&&!(a.kind==='atk'&&far(m,o)&&rng(o,a)==='melee')&&!(a.fx.hpBelow&&m.hp>m.max*hpThr(m,a)/100)&&(a.kind!=='ally'||party()&&mates(m).length>0)&&a.kind!=='soCounter'&&!(a.kind==='aim'&&m.aim)&&!burnt(m,a)&&!(a.fx.unburn&&!(m.burn>0))&&!(m.noDom&&DOM(a))&&cost(m,a)<=mpAvail(m)&&!(a.fx.mpAll&&m.mp<=0)&&!(a.once&&m.used[a.name])&&!(a.uses&&(m.used[a.name]||0)>=a.uses)&&needOK(m,a)&&!(a.kind==='atk'&&has(m,'noAtk'))&&!(a.kind==='heal'&&(m.used[a.name]||0)>=HEALMAX)&&!(a.kind==='buff'&&a.stateName&&inState(m,a.stateName))&&!(a.kind==='buff'&&m.bt[a.name])&&!(a.kind==='atk'&&!formula(m,o,a))&&!(isNP(a)&&boundBy(m))&&!(a.kind==='heal'&&a.heal.res==='hp'&&(m.hp>=m.max||m.hb>0)&&!a.fx.cleanse);
-function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy){const w=a.fx.copyW?'武器（剣・飛び道具）':'剣・剣技';p.push(cpOK(o,a)?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は${w}ではないのでコピーできない`:`相手が${w}で攻撃するとコピーできる`)}else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${+x.toFixed(2)}`)}
+function desc(m,o,a){const p=[];if(a.kind==='atk'&&NAT(m,a))p.push(`［${NAT(m,a)}］`);if(a.kind==='atk'){if(a.fx.copy){const w=a.fx.copyW?'武器（剣・飛び道具）':'剣・剣技';p.push(cpOK(o,a)?`コピー：${o.last.n}（${o.last.f}）`:o.last?`「${o.last.n}」は${w}ではないのでコピーできない`:`相手が${w}で攻撃するとコピーできる`)}else p.push(formula(m,o,a));const x=mult(m,a);if(x>1)p.push(`×${+x.toFixed(2)}`);if(!a.fx.aoe&&isAoe(m,a)&&party())p.push('全体攻撃（敵全員）')}
   if(a.heal)p.push(`${a.heal.res==='mp'?'MP':'HP'}回復 ${a.heal.f}`);
   const l=Palette.labels(a.fx).filter(s=>!/^状態/.test(s));if(l.length)p.push(l.join('・'));if(a.once)p.push('戦闘中1回');return p.join(' ・ ')}
 const DEBUFF=['oppEva','oppDef','oppSo','stunEach','bind','vuln','noEva','noSo'];
@@ -418,7 +418,9 @@ async function soCounter(o,m,sc){const c=cost(o,sc),r=ccb(rate(o,sc.rate,1),sc.n
 /* 全体攻撃（2026-12-09 作者「宿儺の領域の必中攻撃・竈・解の拡散攻撃を全体攻撃に」）：注記 `全体攻撃`（fx.aoe）。敵が2人以上なら届く敵全員に当たる。
    命中の判定とMPは1回、守り（回避・相殺・装甲）とダメージは相手ごと（分けない）。1対1では普通の攻撃と同じ。狙っている敵から順に */
 const AOEK=()=>window.AI&&AI.aoeX!=null?AI.aoeX:1; /* 全体攻撃で2人以上に当たる時の1人ごとの倍率（既定1＝分けない。検証用） */
-const aoeT=(m,o,a)=>!a.fx.aoe||!party()?[o]:[o,...foes(m).filter(x=>x!==o&&!(far(m,x)&&rng(x,a)==='melee'))];
+/* UBW（2026-12-18 作者「UBW時は全射撃系の攻撃を全体攻撃化、追撃ダメージも」）：注記 `射撃は敵全員に`（fx.aoeR）の状態中は射撃の攻撃も全体攻撃 */
+const isAoe=(m,a)=>!!(a&&a.fx&&(a.fx.aoe||(has(m,'aoeR')&&rng(m,a)==='ranged')));
+const aoeT=(m,o,a)=>!isAoe(m,a)||!party()?[o]:[o,...foes(m).filter(x=>x!==o&&!(far(m,x)&&rng(x,a)==='melee'))];
 /* 攻撃の入口：宝具は溜め→次の自分のターンに解放（命中+10）。溜め中は相手に見え、行動不能か最大HP25%以上の被弾で崩れる */
 async function doAtk(m,o,a){m.pass=0;if(G.tr)G.tr(m,o,'atk',a.base||a.name);if(chant(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の詠唱を始めた`,'sp');pop(m,'詠唱','sp');draw();return}
   if(isNP(a)&&!ready(m,a)){m.charge={a,rd:G.rd};say(m,'溜め',{a,o});log(`${esc(m.c.name)}は「${esc(a.base||a.name)}」の構え——魔力を溜めている`,'sp');pop(m,'溜め','sp');draw();return}
@@ -539,7 +541,7 @@ function atkScore(m,o,a,p,mv){const sh=shotsOf(m,o,a,{...p,slow:slowed(m,p)});le
   if(a.fx.stun&&!(o.stun||o.stunImm))s+=threat(o,m)*a.fx.stun*(.5+p.trick);
   if(a.fx.halfNext&&!m.halfNext&&!m.half){const big=m.c.acts.filter(x=>x.kind==='buff'&&x.mp>=20&&!(x.once&&m.used[x.name])&&!(x.stateName&&inState(m,x.stateName))).reduce((t,x)=>t+x.mp,0);if(big&&m.mp-cost(m,a)>=big/2)s+=.5*big*Math.max(mv,.3)*(.5+p.caution)}
   if(a.fx.turns&&!a.fx.selfLost)s+=withS(m,{...a,fx:{...a.fx,shield:0}},()=>Math.max(0,...atkList(m,o).filter(x=>x!==a).map(x=>est(m,o,x))))*.3*Math.min(a.fx.turns,3)*(a.fx.oppDef||a.fx.oppEva?1:0);
-  if(a.fx.aoe&&party())for(const x of aoeT(m,o,a).slice(1)){const e=est(m,x,a);s+=e+((expDmg(m,x,a)-arm(x,a))>=effHP(x,a)?effHP(x,a)*.3*Math.min(100,hitR(m,x,a))/100:0)} /* 全体攻撃：巻き込む敵の分も足す */
+  if(isAoe(m,a)&&party())for(const x of aoeT(m,o,a).slice(1)){const e=est(m,x,a);s+=e+((expDmg(m,x,a)-arm(x,a))>=effHP(x,a)?effHP(x,a)*.3*Math.min(100,hitR(m,x,a))/100:0)} /* 全体攻撃：巻き込む敵の分も足す */
   s-=cost(m,a)*mv;if(a.fx.hpCost)s-=a.fx.hpCost*(.3+p.caution);
   return s}
 function chooseAtk(m,o,p,mv){if(!m.spam)return chooseAtk0(m,o,p,mv);const n0=G.nf;G.nf=1;try{return chooseAtk0(m,o,p,mv)}finally{G.nf=n0}} // m.spam：見切られを気にしない（検証用 tools/b2.js）
