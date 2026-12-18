@@ -79,7 +79,7 @@ function guts(name,rate,note){const g={name,rate,hp:1,max:1,pen:0,over:0};let m;
   return g}
 function parse(src){
   const text=String(src).normalize('NFKC');
-  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',sdVars:{},startChecks:[],reroll:null,altEva:null,burnout:null,boss:0,shield:0,parry:0,checks:{},acts:[],autos:[],passives:[],guts:[],skipped:[],src:String(src)};
+  const ch={name:'',cls:'',hp:0,mp:0,armor:0,sp:0,eva:50,so:80,sd:'1D6',sdVars:{},startChecks:[],reroll:null,altEva:null,swSo:null,burnout:null,boss:0,shield:0,parry:0,checks:{},acts:[],autos:[],passives:[],guts:[],skipped:[],src:String(src)};
   const MAP={名前:'name',クラス:'cls',HP:'hp',MP:'mp',装甲:'armor',SP:'sp',回避:'eva',相殺:'so',シールド:'shield',ボス:'boss',本気:'formFile'};
   let once=false,lastState=null;const dm=[],heals=[];
   for(const raw of text.split(/\r?\n/)){
@@ -101,6 +101,7 @@ function parse(src){
       if(/HP\s*0/.test(note)){ch.guts.push(guts(base(name),+m[1]||0,note));continue}
       if(/^毎ターン開始時/.test(note)){ch.startChecks.push({name:base(name),rate:+m[1]||0,fx:fx(note)});continue}
       if(/振り直/.test(note)){ch.reroll={name:base(name),rate:+m[1]||0};continue}
+      if(/剣技相殺/.test(name)){ch.swSo={name:base(name),rate:+m[1]||0,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1])};continue} /* 剣技相殺（エミヤ、2026-12-18 作者）：剣の攻撃を投影で相殺。成功で完全相殺、失敗でも80%相殺 */
       if(/特殊回避|完全遮断/.test(note)||/^回避\s*:/.test(name)){ch.altEva={name:base(name.replace(/^回避\s*:\s*/,'')),rate:+m[1]||0,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),barrier:/完全遮断/.test(note)};continue}
       const a={name,base:base(name),rate:+m[1]||0,note,mp:+((note.match(/消費MP\s*(\d+)/)||[0,0])[1]),once:once||/戦闘中.?1回/.test(note),uses:+((note.match(/(\d+)\s*回まで/)||[0,0])[1]),fx:fx(note),dmg:null,vars:[]};
       if(a.fx.turns){a.stateName=a.fx.state||a.base;lastState=a.stateName}
