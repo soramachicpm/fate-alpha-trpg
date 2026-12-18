@@ -9,7 +9,7 @@ const LV0=()=>{if(typeof process!=='undefined'&&process.versions&&process.versio
 const LVN=['見習い','英霊','心眼'],LVS=['作戦も先読みもせず、ゆらぐ','今までのCPU','作戦を立て、数手先とあなたの癖を読む'];
 const NB0=()=>{if(typeof process!=='undefined'&&process.versions&&process.versions.node)return process.env.NB!=='0';try{return true /* 2026-12-08 提案書8：従来の戦闘は設定から外した（検証の NB=0 だけ残す） */}catch(e){return true}}; /* 2026-12-07 作者決定：新を標準に（従来は NB=0 ／ 設定で選ぶ） */ // 新しい戦闘（試作）。初期は従来
 const LSG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
-const OPT={a:0,b:1,a2:-1,b2:-1,a3:-1,b3:-1,ctl:'a',hpMul:2,fat:false,np:'full',cs:false,lv:LV0(),nb:NB0(),dsc:LSG('seihai-dsc','0')==='1',ad:LSG('seihai-ad','big'),bf:LSG('seihai-bf','auto')}; // dsc：技の説明を出す（スマホ）／ad：防御を聞く時 big＝痛い時だけ・all＝毎回／bf：バフ auto＝おまかせ・self＝自分で選ぶ
+const OPT={a:0,b:1,a2:-1,b2:-1,a3:-1,b3:-1,ctl:'a',hpMul:2,fat:false,np:'full',cs:false,lv:LV0(),nb:NB0(),dsc:LSG('seihai-dsc','0')==='1',ad:LSG('seihai-ad','big'),bf:LSG('seihai-bf','auto'),mo:LSG('seihai-mo','auto')}; // dsc：技の説明を出す（スマホ）／ad：防御を聞く時 big＝痛い時だけ・all＝毎回／bf：バフ auto＝おまかせ・self＝自分で選ぶ
 const KEY='seihai-custom-palettes';
 const loadCustom=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 const saveCustom=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
@@ -117,7 +117,9 @@ function fxCtx(m,a,o){const l=$('#fxl');if(!l||!window.FXV)return null;const R=l
   const pt=x=>{const e=x&&$('#cd-'+G.f.indexOf(x));if(!e)return{x:R.width/2,y:side(x||m)==='top'?R.height*.15:R.height*.85};const r=e.getBoundingClientRect();return{x:r.left-R.left+r.width/2,y:r.top-R.top+r.height/2}};
   return{l,W:R.width,H:R.height,A:pt(m),B:pt(o),top:side(m)==='top',col:(window.THEME&&THEME.CC[m.c.cls])||'#e3d6b8',m,a,o,st:Object.keys(m.states||{}).filter(k=>m.states[k].left>0).join(','),
     snd,hit:x=>x&&bump($(side(x)==='top'?'#s-top':'#s-bot'),'hit'),flash:()=>bump($('#arena'),'flash')}}
-const RMO=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RMQ=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); // 端末の「動きを減らす」
+const RMO=()=>OPT.mo!=='on'&&RMQ(); // 演出：auto＝端末に合わせる／on＝常に出す（localStorage seihai-mo）
+const moSet=()=>{try{document.documentElement.classList.toggle('mo',OPT.mo==='on')}catch(e){}};moSet();
 /* 通常の攻撃の短い演出（斬撃・打撃・矢・魔弾、技によっては専用） */
 async function atkFx(m,a,o){if(!G||G.sim||RMO())return;const c=fxCtx(m,a,o);if(!c)return;try{await FXV.atk(a)(c)}catch(e){console.warn(e)}}
 /* バフ・回復の演出（待たない。大技は npFx） */
@@ -1015,17 +1017,19 @@ function menu(){netEnd();G=null;setBattle(0);if(document.body)document.body.clas
   <p class="num" style="margin:8px 0 0">${lab(PICK)}の枠を選び中：下の印章をタップ${PICK.length>1?'（味方は任意。1陣営3人まで）':''}</p>
   <div class="pkrow"><div class="pkcol">${cfBar()}<div class="pickgrid">${PICK.length>1?`<button class="pk${OPT[PICK]<0?' a':''}" data-p="pick:-1"><span class="sig" style="opacity:.35">－</span>なし</button>`:''}${pkGrid()}</div></div>
   <div class="card pkd">${detail(SHOW)}</div></div>
-  <details class="pnl opts" data-ui="menuopts" ${uiOpen('menuopts')?'open':''}><summary><b>設定</b><span class="num">${OPT.ctl==='ai'?'AI同士で観戦':OPT.ctl.toUpperCase()+'を操作'} ・ HP×${OPT.hpMul} ・ 令呪${OPT.cs?'あり':'なし'} ・ 回避疲労${OPT.fat?'あり':'なし'} ・ CPU ${LVN[OPT.lv]}${OPT.ad==='all'?' ・ 防御は毎回選ぶ':''}${OPT.bf==='self'?' ・ バフは自分で選ぶ':''}</span></summary>
+  <details class="pnl opts" data-ui="menuopts" ${uiOpen('menuopts')?'open':''}><summary><b>設定</b><span class="num">${OPT.ctl==='ai'?'AI同士で観戦':OPT.ctl.toUpperCase()+'を操作'} ・ HP×${OPT.hpMul} ・ 令呪${OPT.cs?'あり':'なし'} ・ 回避疲労${OPT.fat?'あり':'なし'} ・ CPU ${LVN[OPT.lv]}${OPT.ad==='all'?' ・ 防御は毎回選ぶ':''}${OPT.bf==='self'?' ・ バフは自分で選ぶ':''}${RMO()?' ・ 演出は省略中':''}</span></summary>
   <label>操作</label><div class="btns three"><button class="btn pick${OPT.ctl==='a'?' on':''}" data-p="ctl:a"><b>Aを操作</b></button><button class="btn pick${OPT.ctl==='b'?' on':''}" data-p="ctl:b"><b>Bを操作</b></button><button class="btn pick${OPT.ctl==='ai'?' on':''}" data-p="ctl:ai"><b>AI同士で観戦</b></button></div>
   <label>防御</label><div class="btns">${[['big','痛い時だけ選ぶ（標準）','宝具・必中・大きな一撃（最大HPの25%以上）だけ聞く。それ以外はCPUと同じ判断で守る'],['all','毎回選ぶ','攻撃を受けるたびに回避・相殺などを選ぶ']].map(([k,n,d])=>`<button class="btn pick${OPT.ad===k?' on':''}" data-p="ad:${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
   <label>バフ</label><div class="btns">${[['auto','おまかせ（標準）','持続するバフは手番の始め、そのターン限りのバフは攻撃の前に、CPUと同じ判断で自動で使う。MP20以上・戦闘中1回・領域・本気などの大技は自分で選ぶ'],['self','自分で選ぶ','バフを毎回自分で押して使う']].map(([k,n,d])=>`<button class="btn pick${OPT.bf===k?' on':''}" data-p="bf:${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+  <label>演出</label><div class="btns">${[['auto','端末に合わせる（標準）','端末の「動きを減らす」（Androidの「アニメーションを削除」など）がオンなら戦闘の演出を省く'],['on','常に出す','端末の設定に関わらず戦闘の演出を出す']].map(([k,n,d])=>`<button class="btn pick${OPT.mo===k?' on':''}" data-p="mo:${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>${RMQ()?'<p class="num" style="margin:6px 0 0">この端末は「動きを減らす」がオンです</p>':''}
   <label>CPUの強さ</label><div class="btns three">${LVN.map((n,i)=>`<button class="btn pick${OPT.lv===i?' on':''}" data-p="lv:${i}"><b>${n}</b><small>${LVS[i]}</small></button>`).join('')}</div>
   <label>バランス調整</label><div class="btns three"><button class="btn pick${OPT.hpMul===2?' on':''}" data-p="hp:2"><b>HP×2</b><small>標準</small></button><button class="btn pick${OPT.hpMul===1?' on':''}" data-p="hp:1"><b>HP×1</b><small>パレットのまま</small></button><button class="btn pick${OPT.hpMul===3?' on':''}" data-p="hp:3"><b>HP×3</b><small>長期戦</small></button><button class="btn pick${OPT.cs?' on':''}" data-p="cs"><b>令呪 ${OPT.cs?'あり':'なし'}</b><small>3画。サバイバルでは常にあり</small></button><button class="btn pick${OPT.fat?' on':''}" data-p="fat"><b>回避疲労 ${OPT.fat?'あり':'なし'}</b><small>回避成功ごとに次の回避−15%</small></button></div>
   <div class="btns" style="margin-top:14px"><button class="btn" data-p="sim"><b>バランス検証</b><small>AI同士500戦して勝率を出す</small></button><button class="btn" data-p="add"><b>パレットからキャラを追加</b><small>ココフォリアのパレットを貼り付ける</small></button></div></details>
+  ${RMO()?'<p class="num" style="margin:10px 0 0">端末の「動きを減らす」がオンなので、戦闘の演出を省いています。<button class="btn" data-p="mo:on" style="display:inline-block;width:auto;padding:4px 10px;margin-left:4px"><b>演出を出す</b></button></p>':''}
   <div id="simres"></div><div class="gobar"><button class="btn main" data-p="go">戦闘開始</button></div>`;updHud();
   c.onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;snd('click');const[p,v]=t.dataset.p.split(':');
     if(p==='go'){c.onclick=null;start()}else if(p==='title'){c.onclick=null;title()}else if(p==='sim')simulate();else if(p==='add')editor('');else if(p==='edit')editor(ROSTER[+v].src);
-    else{if(p==='cf'){CF=v;try{localStorage.setItem('seihai-cf',v)}catch(e){}}if(p==='slot'){PICK=v;SHOW=OPT[v]>=0?OPT[v]:SHOW}if(p==='pick'){OPT[PICK]=+v;if(+v>=0)SHOW=+v;if(PICK==='a')PICK='b'}if(p==='ctl')OPT.ctl=v;if(p==='hp')OPT.hpMul=+v;if(p==='fat')OPT.fat=!OPT.fat;if(p==='cs')OPT.cs=!OPT.cs;if(p==='lv'){OPT.lv=+v;try{localStorage.setItem('seihai-lv',v)}catch(e){}}if(p==='ad'){OPT.ad=v;try{localStorage.setItem('seihai-ad',v)}catch(e){}}if(p==='bf'){OPT.bf=v;try{localStorage.setItem('seihai-bf',v)}catch(e){}}menu()}}}
+    else{if(p==='cf'){CF=v;try{localStorage.setItem('seihai-cf',v)}catch(e){}}if(p==='slot'){PICK=v;SHOW=OPT[v]>=0?OPT[v]:SHOW}if(p==='pick'){OPT[PICK]=+v;if(+v>=0)SHOW=+v;if(PICK==='a')PICK='b'}if(p==='ctl')OPT.ctl=v;if(p==='hp')OPT.hpMul=+v;if(p==='fat')OPT.fat=!OPT.fat;if(p==='cs')OPT.cs=!OPT.cs;if(p==='lv'){OPT.lv=+v;try{localStorage.setItem('seihai-lv',v)}catch(e){}}if(p==='ad'){OPT.ad=v;try{localStorage.setItem('seihai-ad',v)}catch(e){}}if(p==='bf'){OPT.bf=v;try{localStorage.setItem('seihai-bf',v)}catch(e){}}if(p==='mo'){OPT.mo=v;moSet();try{localStorage.setItem('seihai-mo',v)}catch(e){}}menu()}}}
 const TEMPLATE=`//=== ステータス ===
 名前:クー・フーリン クラス:槍 HP:45 MP:50 装甲:4 SP:20 回避:60
 
